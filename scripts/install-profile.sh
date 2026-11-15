@@ -108,6 +108,23 @@ BASE_PLUGINS=(
   dcg-guard.js
   shell-agents.js
 )
+# Snippets install as individual managed files; other files in the target
+# snippet directory, including snippet/config.jsonc, are left alone.
+SNIPPET_SOURCE_DIR="${BASE_PAYLOAD_DIR}/snippet"
+BASE_SNIPPETS=(
+  autonomous.md
+  braver.md
+  deepen.md
+  higher-abstraction.md
+  merge-to-main.md
+  new-checkout.md
+  root-target.md
+  state-machine.md
+  sync-only.md
+  teach-me.md
+  test-scope.md
+  untangle.md
+)
 ENABLE_OPTIONAL_SCRIPT="${SCRIPT_DIR}/enable-optional.sh"
 LEGACY_PROMPT_COMMANDS=(
   approve-sync-plan
@@ -282,6 +299,174 @@ plan_tui_plugin() {
   python3 "${TUI_MERGE_SCRIPT}" plan "${TUI_SOURCE}" "${TARGET_DIR}"
 }
 
+# Checks the packaged snippet set and the target snippet paths without writing.
+# Source: exactly BASE_SNIPPETS, each a readable regular UTF-8 file with LF line
+# endings, a nonempty body, and frontmatter limited to a strict subset that YAML
+# reads as strings without type resolution: a `description: ` line and an
+# optional `aliases:` block of `  - ` lines, nothing else. A description is
+# nonempty plain text whose first character is a letter (any script) and whose
+# characters are all printable (no control, tab, or other non-space separator
+# characters); it contains no ': ' or ' #' and does not end with ':'. An alias is
+# a lowercase ASCII slug that starts with a letter. Neither may be a YAML
+# null or boolean word (null, true, false, yes, no, on, off, y, n, in any case).
+# A letter-led value cannot be a YAML number or date, and quoted, block, flow,
+# and indicator forms cannot start with a letter, so this is not a YAML parser.
+# Target: snippet/ and each managed file, when present, must be a real directory
+# and regular files, not links. The install writes into snippet/ and backs it up
+# whole with `cp -a`, so snippet/ must be readable, writable, and searchable,
+# and every entry below it must be readable (directories also searchable); links
+# are copied, not followed. `install` replaces a managed file by unlinking it,
+# which a sticky snippet/ owned by another user permits only to the file's owner
+# or root, so that combination is refused too. An inspection error other than a
+# missing path is a refusal.
+plan_snippets() {
+  check_command python3
+  python3 - "${SNIPPET_SOURCE_DIR}" "${TARGET_DIR}/snippet" "${BASE_SNIPPETS[@]}" <<'PY'
+import os
+import re
+import stat
+import sys
+
+source, target, names = sys.argv[1], sys.argv[2], sys.argv[3:]
+slug = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
+# Letter-led plain words that YAML 1.1 or 1.2 reads as null or boolean.
+reserved_words = {"null", "true", "false", "yes", "no", "on", "off", "y", "n"}
+
+
+def refuse(message):
+    print(f"ERROR: {message}", file=sys.stderr)
+    raise SystemExit(1)
+
+
+def check_description(path, value):
+    if not value:
+        refuse(f"snippet source {path} has empty description")
+    if not value[0].isalpha() or not value.isprintable():
+        refuse(f"snippet source {path} description must start with a letter and contain only printable characters: {value!r}")
+    if ": " in value or " #" in value or value.endswith(":"):
+        refuse(f"snippet source {path} description must not contain ': ', ' #', or a trailing ':': {value}")
+    if value.lower() in reserved_words:
+        refuse(f"snippet source {path} description is a YAML null or boolean word, not text: {value}")
+
+
+def check_frontmatter(path, text):
+    lines = text.split("\n")
+    if lines[0] != "---":
+        refuse(f"snippet source {path} is missing opening --- frontmatter delimiter")
+    try:
+        end = lines.index("---", 1)
+    except ValueError:
+        refuse(f"snippet source {path} has unterminated frontmatter")
+    description = None
+    aliases = None
+    index = 1
+    while index < end:
+        line = lines[index]
+        if line == "description:" or line.startswith("description: "):
+            if description is not None:
+                refuse(f"snippet source {path} has duplicate description key")
+            description = line[len("description:"):].strip(" ")
+            check_description(path, description)
+        elif line == "aliases:":
+            if aliases is not None:
+                refuse(f"snippet source {path} has duplicate aliases key")
+            aliases = []
+            while index + 1 < end and lines[index + 1].startswith("  - "):
+                index += 1
+                alias = lines[index][len("  - "):]
+                if not slug.fullmatch(alias) or alias in reserved_words:
+                    refuse(f"snippet source {path} has invalid alias: {alias!r}; aliases are lowercase slugs starting with a letter and are not YAML null or boolean words")
+                aliases.append(alias)
+            if not aliases:
+                refuse(f"snippet source {path} has an empty aliases list")
+        else:
+            refuse(f"snippet source {path} has unknown or malformed frontmatter line: {line}")
+        index += 1
+    if description is None:
+        refuse(f"snippet source {path} has empty description")
+    if not "\n".join(lines[end + 1:]).strip():
+        refuse(f"snippet source {path} has an empty body")
+
+
+if os.path.islink(source) or not os.path.isdir(source):
+    refuse(f"snippet source {source} must be a real directory")
+try:
+    present = set(os.listdir(source))
+except OSError as error:
+    refuse(f"snippet source {source} is not readable: {error.strerror}")
+extra = sorted(present - set(names))
+if extra:
+    refuse(f"snippet source {source} has entries outside the managed set: {' '.join(extra)}")
+for name in names:
+    path = os.path.join(source, name)
+    if os.path.islink(path) or not os.path.isfile(path):
+        refuse(f"snippet source {path} is missing or is not a regular file")
+    try:
+        with open(path, "rb") as handle:
+            data = handle.read()
+    except OSError as error:
+        refuse(f"snippet source {path} is not readable: {error.strerror}")
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        refuse(f"snippet source {path} is not valid UTF-8")
+    if "\r" in text:
+        refuse(f"snippet source {path} must use LF line endings")
+    if not text.endswith("\n"):
+        refuse(f"snippet source {path} must end with a newline")
+    check_frontmatter(path, text)
+
+def target_lstat(path):
+    try:
+        return os.lstat(path)
+    except FileNotFoundError:
+        return None
+    except OSError as error:
+        refuse(f"snippet target {path} cannot be inspected: {error.strerror}")
+
+
+def check_backup_readable(directory):
+    try:
+        entries = sorted(os.listdir(directory))
+    except OSError as error:
+        refuse(f"snippet target {directory} cannot be listed for backup: {error.strerror}")
+    for entry in entries:
+        path = os.path.join(directory, entry)
+        mode = target_lstat(path)
+        if mode is None:
+            continue
+        if stat.S_ISDIR(mode.st_mode):
+            if not os.access(path, os.R_OK | os.X_OK, effective_ids=os.access in os.supports_effective_ids):
+                refuse(f"snippet target {path} is not readable and searchable for backup")
+            check_backup_readable(path)
+        elif stat.S_ISREG(mode.st_mode):
+            if not os.access(path, os.R_OK, effective_ids=os.access in os.supports_effective_ids):
+                refuse(f"snippet target {path} is not readable for backup")
+
+
+target_mode = target_lstat(target)
+if target_mode is not None:
+    if not stat.S_ISDIR(target_mode.st_mode):
+        refuse(f"snippet target {target} exists and is not a real directory")
+    if not os.access(target, os.R_OK | os.W_OK | os.X_OK, effective_ids=os.access in os.supports_effective_ids):
+        refuse(f"snippet target {target} must be readable, writable, and searchable")
+    # In a sticky directory, unlink needs the caller to own the directory or the
+    # file, or to be root. The check uses the effective UID, which is the
+    # filesystem UID for ordinary processes.
+    euid = os.geteuid()
+    sticky_foreign = bool(target_mode.st_mode & stat.S_ISVTX) and euid not in (0, target_mode.st_uid)
+    for name in names:
+        path = os.path.join(target, name)
+        mode = target_lstat(path)
+        if mode is not None and not stat.S_ISREG(mode.st_mode):
+            refuse(f"snippet target {path} exists and is not a regular file")
+        if mode is not None and sticky_foreign and mode.st_uid != euid:
+            refuse(f"snippet target {path} cannot be replaced: {target} is sticky and owned by another user, so only the file's owner or root may unlink it")
+    check_backup_readable(target)
+print(f"Would install {len(names)} snippets into {target}; other files there are kept")
+PY
+}
+
 if [[ "${MODE}" == preview ]]; then
   abort_if_agents_skills_aliased "${TARGET_DIR}" "OpenCode TARGET_DIR"
   abort_if_agents_skills_aliased "${TARGET_DIR}/skills" "OpenCode TARGET_DIR/skills"
@@ -290,9 +475,11 @@ if [[ "${MODE}" == preview ]]; then
   printf 'AGENTS profile: %s; mode: %s\n' "${AGENTS_PROFILE}" "${AGENTS_MODE}"
   tui_status=0
   plan_tui_plugin || tui_status=$?
+  snippet_status=0
+  plan_snippets || snippet_status=$?
   printf 'Run with --apply to install.\n'
   report_opencode_skill_decisions
-  if [[ "${tui_status}" -ne 0 ]]; then
+  if [[ "${tui_status}" -ne 0 || "${snippet_status}" -ne 0 ]]; then
     exit 1
   fi
   exit_if_skill_decisions
@@ -605,6 +792,7 @@ preflight_source_readable() {
 }
 preflight_source_readable
 plan_tui_plugin >/dev/null || exit 1
+plan_snippets >/dev/null || exit 1
 
 BACKUP_DIR=""
 
@@ -668,6 +856,7 @@ mkdir -p "${TARGET_DIR}"
 backup_path "${TARGET_DIR}/opencode.json"
 backup_path "${TARGET_DIR}/agent_hive.json"
 backup_path "${TARGET_DIR}/tui.json"
+backup_path "${TARGET_DIR}/snippet"
 for plugin_name in "${BASE_PLUGINS[@]}"; do
   backup_path "${TARGET_DIR}/plugins/${plugin_name}"
 done
@@ -686,6 +875,10 @@ python3 "${TUI_MERGE_SCRIPT}" apply "${TUI_SOURCE}" "${TARGET_DIR}" || exit 1
 mkdir -p "${TARGET_DIR}/plugins"
 for plugin_name in "${BASE_PLUGINS[@]}"; do
   install -m 0644 "${BASE_PAYLOAD_DIR}/plugins/${plugin_name}" "${TARGET_DIR}/plugins/${plugin_name}"
+done
+mkdir -p "${TARGET_DIR}/snippet"
+for snippet_name in "${BASE_SNIPPETS[@]}"; do
+  install -m 0644 "${SNIPPET_SOURCE_DIR}/${snippet_name}" "${TARGET_DIR}/snippet/${snippet_name}"
 done
 if [[ "${AGENTS_MODE}" == "install" ]]; then
   install -m 0644 "${AGENTS_SOURCE}" "${TARGET_DIR}/AGENTS.md"
@@ -781,6 +974,7 @@ else
 fi
 printf 'Installed canonical Agent Hive config\n'
 printf 'Installed dcg-guard and shell-agents plugins\n'
+printf 'Installed %s snippets into %s\n' "${#BASE_SNIPPETS[@]}" "${TARGET_DIR}/snippet"
 if profile_needs_context_improved; then
   printf 'Auto-applied optional bundle: context-improved\n'
 fi

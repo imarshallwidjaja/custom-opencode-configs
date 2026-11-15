@@ -1,0 +1,16 @@
+Merge the intended work into its main branch, reviewed and verified on the result. Any operator-provided text from runtime arguments is further context and steering in plain words, not options to parse.
+
+Start by working out what is being merged and where it is going: the source (a worktree, a work branch, another checkout, or local changes), the real main destination, and any dirty state on either side. If the source or destination is ambiguous in a way that matters, ask before changing anything, and leave unrelated edits alone.
+
+This command is the operator's request for the local integration under the default Agent Rules. It grants no push, pull request, publish, or release authority, and it does not authorize rewriting published history, discarding a branch, or deleting anything the Rules or the host would otherwise ask about.
+
+Work from the target that was meant. For a source placed for this work, that is the path, full ref, and commit recorded at placement or at the last accepted handoff; compare it with the destination as it stands now. A different branch at the same commit is still a different target, and any movement is drift to handle under the Rules' Git And SCM guidance; do not adopt whatever is checked out now as what was meant. If you cannot establish the original target, say what evidence is missing and stop. When the source was placed for a work branch rather than for main, finish it into that work branch first, then deliver the work branch to main as the onward step. The first step uses the work branch's recorded checkpoint, and the onward step records and rechecks main's own checkpoint. Until that second step lands, main is not done.
+
+Load `finishing-a-development-branch` and run its Integration Procedure for the delivery to main, whether the source goes straight to main or arrives as the onward step from a work branch, and whether it is committed or an uncommitted change set. The procedure owns the baseline, the combined candidate in a temporary placement, destination collision checks, history intent and the ancestry proof, the checks on the actual destination result, the source hold, and cleanup of only what this work owns. This command adds:
+
+- Resolve conflicts by what both sides were meant to do, including conflicts Git does not flag. When a conflict resolution carries real risk and you are unsure it is right, ask a fresh reviewer or `approach-advisor` to try to break it before going on.
+- Review the combined candidate with `code-reviewer` and `simplicity-reviewer` together, with complexity covered inside the simplicity review. Add another pass only when the operator asked for one or a named risk needs it. Review evidence still counts while the candidate and range it covered are unchanged; a conflict resolution or new combined change needs review of what it touched.
+- Keep published history intact: its ancestry stays, and squash or rebase only private history you have authority to rewrite.
+- Do not push unless the operator asks.
+
+End with: the source and destination with their commits, the baseline, how the work was integrated and the resulting commit or applied file set, the review findings and what happened to each, the checks on the candidate and on the destination with their results, what was cleaned up and what was kept, and anything still blocking.

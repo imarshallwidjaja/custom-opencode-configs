@@ -23,7 +23,9 @@ A score is diagnostic, not a substitute for user testing.
 | Brand structure | mostly color | some recurring form | recognizable through type/geometry/density/etc. |
 | Accessibility | visible issues | baseline | contrast/focus/targets/scaling/order deliberately handled |
 
-## Mandatory tests
+## Review tests
+
+Run these tests as prompts for judgment. Each one names what to inspect; a recorded result names what was inspected or computed.
 
 ### Logo-swap test
 Could the logo/company name be replaced by an unrelated SaaS brand with no structural changes? If yes, identify at least two product-specific compositional decisions to add.
@@ -55,6 +57,8 @@ Would a power user accept this layout after eight hours of real work, or is it o
 - If a theme toggle ships, both modes work.
 
 ## Suggested release gate
+
+This gate is optional diagnostic guidance. It becomes a requirement only when a project or operator adopts it for a release.
 
 - No dimension at 0 for production-critical screens.
 - At least 18/24 overall for a "strong" anti-slop pass.

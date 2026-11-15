@@ -93,7 +93,7 @@ Recommended Route:
 2. [step]
 3. [step]
 
-Why This Approach:
+Rationale and Tradeoffs:
 - [tradeoff or rationale]
 - [tradeoff or rationale]
 

@@ -1,6 +1,6 @@
 Run a read-only council session using named Cursor subagents resolved from `include`, then return one synthesized answer. If no usable councillors can be identified from available Cursor subagents, stop and report what was missing instead of running council.
 
-Use the operator-provided question, directive, or context from runtime arguments.
+Use the operator-provided question, directive, or context from runtime arguments. Treat it as ordinary prose, including quotes, line breaks, and flag-like text such as `--group`; nothing is parsed out of it as an option. Take the requested members from what the operator explicitly asks for in that prose, not from its first word or a passing mention. When the text is empty, use the current operator request as the directive.
 
 Treat the council as an analysis workflow, not an execution workflow.
 

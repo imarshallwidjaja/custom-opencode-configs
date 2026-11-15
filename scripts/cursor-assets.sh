@@ -31,9 +31,15 @@ COMMANDS=(
   council
   dash-review
   grill
+  handoff
+  implement
   implementation-brief
   interview
+  investigate
+  merge-to-main
+  test-audit
   vuln-review
+  walkthrough
 )
 SHARED_COMMANDS=(
   interview-drill-down
@@ -603,7 +609,7 @@ for agent_name in expected_agents:
         fail(f'agents/{agent_name}.md must not rely on Rules inheritance; Cursor does not document that subagents receive User Rules')
 
 extra_skill_roots = {'stop-design-slop': {'assets', 'examples'}}
-extra_skill_files = {'stop-design-slop': {'LICENSE.impeccable'}}
+extra_skill_files = {'stop-design-slop': {'LICENSE.antislop', 'LICENSE.heydamir', 'LICENSE.impeccable'}}
 
 for skill_name in expected_skills:
     skill_dir = root / 'skills' / skill_name
@@ -777,6 +783,8 @@ source_manifests = (
         root / 'skills' / 'stop-design-slop',
         'stop-design-slop',
         (
+            'LICENSE.antislop',
+            'LICENSE.heydamir',
             'LICENSE.impeccable',
             'SKILL.md',
             'assets',

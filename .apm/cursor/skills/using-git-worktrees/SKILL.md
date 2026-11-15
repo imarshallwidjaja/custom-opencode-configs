@@ -7,7 +7,7 @@ description: Use when starting feature work that needs isolation from the curren
 
 ## Overview
 
-Git worktrees create isolated workspaces that share the same repository. Use them when feature work, risky fixes, or parallel branches should not disturb the current checkout.
+Git worktrees create isolated workspaces that share the same repository. Under the default Agent Rules, every tracked-write lane, including a small mechanical edit, gets its own worktree or isolated copy with one writer; the exceptions are an operator-authorized continuation of specific existing uncommitted changes in the active checkout and work already inside a worktree dedicated to the change. Before dispatching a writer into a new worktree, confirm that its repository and the target path and ref match the intended target, and stop on a mismatch.
 
 ## Native Isolation
 

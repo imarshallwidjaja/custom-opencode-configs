@@ -16,6 +16,20 @@ fail() { FAIL=$((FAIL+1)); FAIL_NAMES+=("$1"); printf '  FAIL: %s\n' "$1"; }
 BUILDER_DIR="$(cd "$(dirname "$0")" && pwd)/.."
 BASELINE_PWD="$(cd "${BUILDER_DIR}" && pwd)"
 TMPDIR="$(mktemp -d)"
+# Installer defaults and real tools found on PATH (such as cymbal, which checks
+# $HOME/.config/opencode/plugins) resolve against HOME and XDG roots, so give
+# every child process a private home before any installer or tool runs.
+CALLER_HOME="${HOME:-}"
+export HOME="${TMPDIR}/home"
+export XDG_CONFIG_HOME="${HOME}/.config" XDG_CACHE_HOME="${HOME}/.cache"
+export XDG_DATA_HOME="${HOME}/.local/share" XDG_STATE_HOME="${HOME}/.local/state"
+mkdir -p "${XDG_CONFIG_HOME}" "${XDG_CACHE_HOME}" "${XDG_DATA_HOME}" "${XDG_STATE_HOME}"
+# The installers read these to choose targets and options. An inherited value,
+# such as an exported CURSOR_CONFIG_DIRS that outranks a test's
+# CURSOR_CONFIG_DIR, would send fixture installs into a live target, so each
+# test sets the ones it needs explicitly. AGENTS_SKILLS_DIR is rebound below.
+unset CURSOR_CONFIG_DIRS CURSOR_CONFIG_DIR CURSOR_INSTALL_IVAN_WRITING \
+  OPENCODE_CONFIG_DIR OPENCODE_AGENTS_PROFILE OPENCODE_AGENTS_MODE OPENCODE_OPTIONAL_SKIP_BACKUP DCG_BIN
 sandbox_agents_skills() {
   AGENTS_SKILLS_DIR="$(mktemp -d "${TMPDIR}/agents-skills.XXXXXX")"
   export AGENTS_SKILLS_DIR
@@ -111,7 +125,7 @@ AGENT
   done
 
   # Cursor commands
-  for cmd in compact-summary council-directive council dash-review grill implementation-brief interview vuln-review; do
+  for cmd in compact-summary council-directive council dash-review grill handoff implement implementation-brief interview investigate merge-to-main test-audit vuln-review walkthrough; do
     echo "# ${cmd}" > "${REPO_FIXTURE}/.apm/cursor/commands/${cmd}.md"
   done
 
@@ -243,6 +257,7 @@ SKILL
   mkdir -p "${REPO_FIXTURE}/profiles/base/plugins"
   printf '%s\n' '// fixture dcg-guard' > "${REPO_FIXTURE}/profiles/base/plugins/dcg-guard.js"
   printf '%s\n' '// fixture shell-agents' > "${REPO_FIXTURE}/profiles/base/plugins/shell-agents.js"
+  cp -a "${BASELINE_PWD}/profiles/base/snippet" "${REPO_FIXTURE}/profiles/base/snippet"
   echo '{"source":"obsolete-root/opencode.json"}' > "${REPO_FIXTURE}/opencode.json"
   echo '{"source":"obsolete-root/agent_hive.json"}' > "${REPO_FIXTURE}/agent_hive.json"
   echo '{}' > "${REPO_FIXTURE}/apm.yml"
@@ -341,7 +356,7 @@ cursor_target_unmodified() {
 
 opencode_target_unmodified() {
   local dir="$1"
-  [[ ! -e "${dir}/opencode.json" && ! -e "${dir}/agent_hive.json" && ! -e "${dir}/tui.json" && ! -e "${dir}/AGENTS.md" && ! -e "${dir}/agents" && ! -e "${dir}/commands" && ! -e "${dir}/skills" && ! -e "${dir}/.backup" ]]
+  [[ ! -e "${dir}/opencode.json" && ! -e "${dir}/agent_hive.json" && ! -e "${dir}/tui.json" && ! -e "${dir}/AGENTS.md" && ! -e "${dir}/agents" && ! -e "${dir}/commands" && ! -e "${dir}/skills" && ! -e "${dir}/snippet" && ! -e "${dir}/.backup" ]]
 }
 
 replace_fixture_text() {
@@ -2482,6 +2497,228 @@ for plugin_name in dcg-guard.js shell-agents.js; do
 done
 
 # ---------------------------------------------------------------------------
+# 63s. Snippets: managed files are upserted; other snippet files are kept
+# ---------------------------------------------------------------------------
+printf '\n=== 63s. Snippet install contracts ===\n'
+SNIPPET_NAMES="autonomous.md braver.md deepen.md higher-abstraction.md merge-to-main.md new-checkout.md root-target.md state-machine.md sync-only.md teach-me.md test-scope.md untangle.md"
+[[ "$(cd "${BASELINE_PWD}/profiles/base/snippet" && ls -A | sort | tr '\n' ' ')" == "${SNIPPET_NAMES} " ]] \
+  && pass "63s-set: packaged snippet set is exactly the managed list" || fail "63s-set: packaged snippet set differs from the managed list"
+td63s="${TMPDIR}/test63s"; mkdir -p "${td63s}/snippet"
+printf 'user snippet\n' > "${td63s}/snippet/mine.md"
+printf '{"user": true}\n' > "${td63s}/snippet/config.jsonc"
+printf 'previous braver\n' > "${td63s}/snippet/braver.md"
+chmod 600 "${td63s}/snippet/braver.md"
+printf 'read-only user snippet\n' > "${td63s}/snippet/readonly.md"
+chmod 444 "${td63s}/snippet/readonly.md"
+ln -s missing-target.md "${td63s}/snippet/dangling.md"
+sandbox_agents_skills
+OPENCODE_CONFIG_DIR="${td63s}" bash "${INSTALL_HELPER}" --apply >"${td63s}.out" 2>&1 && pass "63s-a: install with existing snippets succeeded" || fail "63s-a: install failed: $(cat "${td63s}.out")"
+snippets_ok=1
+for snippet_name in ${SNIPPET_NAMES}; do
+  cmp -s "${BASELINE_PWD}/profiles/base/snippet/${snippet_name}" "${td63s}/snippet/${snippet_name}" \
+    && [[ "$(mode_of "${td63s}/snippet/${snippet_name}")" == 644 && ! -L "${td63s}/snippet/${snippet_name}" ]] || snippets_ok=0
+done
+[[ "${snippets_ok}" -eq 1 ]] && pass "63s-b: every managed snippet is byte-identical to the packaged source, mode 0644" || fail "63s-b: a managed snippet differs from source or has the wrong mode"
+[[ "$(cat "${td63s}/snippet/mine.md")" == "user snippet" && "$(cat "${td63s}/snippet/config.jsonc")" == '{"user": true}' ]] \
+  && [[ "$(cat "${td63s}/snippet/readonly.md")" == "read-only user snippet" && "$(mode_of "${td63s}/snippet/readonly.md")" == 444 ]] \
+  && [[ -L "${td63s}/snippet/dangling.md" && "$(readlink "${td63s}/snippet/dangling.md")" == missing-target.md ]] \
+  && pass "63s-c: user snippets, read-only and dangling-link entries, and snippet/config.jsonc are preserved" || fail "63s-c: unmanaged snippet files changed"
+backup63s="$(find "${td63s}/.backup" -path '*/snippet/braver.md' -type f 2>/dev/null | head -n 1)"
+[[ -n "${backup63s}" && "$(cat "${backup63s}")" == "previous braver" && -f "$(dirname "${backup63s}")/mine.md" ]] \
+  && pass "63s-d: the snippet directory is backed up before managed files are replaced" || fail "63s-d: snippet directory backup missing or wrong"
+snapshot63s="$(snapshot_tree "${td63s}/snippet")"
+OPENCODE_CONFIG_DIR="${td63s}" bash "${INSTALL_HELPER}" --apply >"${td63s}-reinstall.out" 2>&1 \
+  && [[ "${snapshot63s}" == "$(snapshot_tree "${td63s}/snippet")" ]] \
+  && pass "63s-e: reinstall leaves the snippet directory unchanged" || fail "63s-e: reinstall changed the snippet directory: $(cat "${td63s}-reinstall.out")"
+OPENCODE_CONFIG_DIR="${TMPDIR}/test63s-preview" bash "${INSTALL_HELPER}" >"${TMPDIR}/test63s-preview.out" 2>&1 \
+  && grep -Fq "Would install 12 snippets into ${TMPDIR}/test63s-preview/snippet" "${TMPDIR}/test63s-preview.out" \
+  && [[ ! -e "${TMPDIR}/test63s-preview" ]] \
+  && pass "63s-f: preview reports the snippet install without creating the target" || fail "63s-f: preview misreported or wrote: $(cat "${TMPDIR}/test63s-preview.out")"
+
+# Source refusals happen before any write, in preview and apply.
+snippet_source="${REPO_FIXTURE}/profiles/base/snippet"
+# The frontmatter subset is letter-led printable text for the description and
+# lowercase letter-led slugs for aliases, neither a YAML null or boolean word.
+for source_case in missing extra symlink crlf non-utf8 no-description quoted-empty-description null-description boolean-description float-description nul-description colon-description bad-alias null-alias boolean-alias numeric-alias empty-body; do
+  case "${source_case}" in
+    missing) rm -f "${snippet_source}/deepen.md" ;;
+    extra) printf -- '---\ndescription: Extra\n---\n\nExtra.\n' > "${snippet_source}/extra.md" ;;
+    symlink) rm -f "${snippet_source}/deepen.md"; ln -s braver.md "${snippet_source}/deepen.md" ;;
+    crlf) printf -- '---\r\ndescription: Deepen\r\n---\r\n\r\nBody.\r\n' > "${snippet_source}/deepen.md" ;;
+    non-utf8) printf -- '---\ndescription: Deepen\n---\n\nBody \377.\n' > "${snippet_source}/deepen.md" ;;
+    no-description) printf -- '---\naliases:\n  - deepen\n---\n\nBody.\n' > "${snippet_source}/deepen.md" ;;
+    quoted-empty-description) printf -- '---\ndescription: ""\n---\n\nBody.\n' > "${snippet_source}/deepen.md" ;;
+    null-description) printf -- '---\ndescription: null\n---\n\nBody.\n' > "${snippet_source}/deepen.md" ;;
+    boolean-description) printf -- '---\ndescription: Off\n---\n\nBody.\n' > "${snippet_source}/deepen.md" ;;
+    # YAML reads .5_0 as the float 0.5.
+    float-description) printf -- '---\ndescription: .5_0\n---\n\nBody.\n' > "${snippet_source}/deepen.md" ;;
+    # NUL is valid UTF-8 but YAML does not allow it in a stream.
+    nul-description) printf -- '---\ndescription: Deep\000en\n---\n\nBody.\n' > "${snippet_source}/deepen.md" ;;
+    colon-description) printf -- '---\ndescription: Deepen: modules\n---\n\nBody.\n' > "${snippet_source}/deepen.md" ;;
+    bad-alias) printf -- '---\naliases:\n  - Deep En\ndescription: Deepen\n---\n\nBody.\n' > "${snippet_source}/deepen.md" ;;
+    null-alias) printf -- '---\naliases:\n  - null\ndescription: Deepen\n---\n\nBody.\n' > "${snippet_source}/deepen.md" ;;
+    boolean-alias) printf -- '---\naliases:\n  - yes\ndescription: Deepen\n---\n\nBody.\n' > "${snippet_source}/deepen.md" ;;
+    numeric-alias) printf -- '---\naliases:\n  - 2024\ndescription: Deepen\n---\n\nBody.\n' > "${snippet_source}/deepen.md" ;;
+    empty-body) printf -- '---\ndescription: Deepen\n---\n\n' > "${snippet_source}/deepen.md" ;;
+  esac
+  case_dir="${TMPDIR}/test63s-source-${source_case}"
+  mkdir -p "${case_dir}"
+  printf '{"existing":"opencode"}\n' > "${case_dir}/opencode.json"
+  case_before="$(snapshot_tree "${case_dir}")"
+  skills_before="$(snapshot_tree "${AGENTS_SKILLS_DIR}")"
+  preview_status=0
+  OPENCODE_CONFIG_DIR="${case_dir}" bash "${INSTALL_HELPER}" >"${case_dir}.preview" 2>&1 || preview_status=$?
+  apply_status=0
+  OPENCODE_CONFIG_DIR="${case_dir}" bash "${INSTALL_HELPER}" --apply >"${case_dir}.apply" 2>&1 || apply_status=$?
+  if [[ "${preview_status}" -eq 1 && "${apply_status}" -eq 1 ]] \
+    && grep -q '^ERROR: snippet source' "${case_dir}.preview" && grep -q '^ERROR: snippet source' "${case_dir}.apply" \
+    && [[ "${case_before}" == "$(snapshot_tree "${case_dir}")" && "${skills_before}" == "$(snapshot_tree "${AGENTS_SKILLS_DIR}")" ]]; then
+    pass "63s-source-${source_case}: preview and apply refuse before any write"
+  else
+    fail "63s-source-${source_case}: preview=${preview_status} apply=${apply_status} or a write happened: $(cat "${case_dir}.apply")"
+  fi
+  build_fixture
+done
+
+# A description may start with a letter from any script; the subset is not ASCII-only.
+printf -- '---\ndescription: \303\234ber deep modules\n---\n\nBody.\n' > "${snippet_source}/deepen.md"
+td63s_unicode="${TMPDIR}/test63s-source-unicode-letter"
+sandbox_agents_skills
+OPENCODE_CONFIG_DIR="${td63s_unicode}" bash "${INSTALL_HELPER}" --apply >"${td63s_unicode}.out" 2>&1 \
+  && cmp -s "${snippet_source}/deepen.md" "${td63s_unicode}/snippet/deepen.md" \
+  && pass "63s-source-unicode-letter: a description led by a non-ASCII letter installs unchanged" \
+  || fail "63s-source-unicode-letter: a non-ASCII letter-led description was refused or altered: $(cat "${td63s_unicode}.out")"
+build_fixture
+
+# Unsafe target snippet paths are refused before any write.
+for target_case in dir-symlink dir-file managed-symlink managed-dir; do
+  case_dir="${TMPDIR}/test63s-target-${target_case}"
+  mkdir -p "${case_dir}"
+  printf '{"existing":"opencode"}\n' > "${case_dir}/opencode.json"
+  case "${target_case}" in
+    dir-symlink) mkdir -p "${case_dir}/real-snippet"; ln -s real-snippet "${case_dir}/snippet" ;;
+    dir-file) printf 'not a directory\n' > "${case_dir}/snippet" ;;
+    managed-symlink) mkdir -p "${case_dir}/snippet"; printf 'elsewhere\n' > "${case_dir}/elsewhere.md"; ln -s ../elsewhere.md "${case_dir}/snippet/braver.md" ;;
+    managed-dir) mkdir -p "${case_dir}/snippet/braver.md" ;;
+  esac
+  case_before="$(snapshot_tree "${case_dir}")"
+  preview_status=0
+  OPENCODE_CONFIG_DIR="${case_dir}" bash "${INSTALL_HELPER}" >"${case_dir}.preview" 2>&1 || preview_status=$?
+  apply_status=0
+  OPENCODE_CONFIG_DIR="${case_dir}" bash "${INSTALL_HELPER}" --apply >"${case_dir}.apply" 2>&1 || apply_status=$?
+  if [[ "${preview_status}" -eq 1 && "${apply_status}" -eq 1 ]] \
+    && grep -q '^ERROR: snippet target' "${case_dir}.apply" \
+    && [[ "${case_before}" == "$(snapshot_tree "${case_dir}")" ]]; then
+    pass "63s-target-${target_case}: preview and apply refuse before any write"
+  else
+    fail "63s-target-${target_case}: preview=${preview_status} apply=${apply_status} or a write happened: $(cat "${case_dir}.apply")"
+  fi
+done
+
+# Target permissions that would stop the snippet install or the whole-directory
+# backup are refused before any write. Each case snapshots the tree with full
+# permissions, restricts one path, runs both modes, then restores that mode.
+if [[ "$(id -u)" -eq 0 ]]; then
+  pass "63s-permission: SKIP - effective UID is root; kernel bypasses permission bits"
+else
+  for permission_case in dir-read-only dir-untraversable unreadable-file unreadable-subdir hidden-managed-symlink; do
+    case_dir="${TMPDIR}/test63s-permission-${permission_case}"
+    mkdir -p "${case_dir}/snippet"
+    printf '{"existing":"opencode"}\n' > "${case_dir}/opencode.json"
+    printf 'user snippet\n' > "${case_dir}/snippet/mine.md"
+    restricted="${case_dir}/snippet"
+    case "${permission_case}" in
+      dir-read-only) restricted_mode=555 ;;
+      dir-untraversable) restricted_mode=644 ;;
+      unreadable-file) restricted="${case_dir}/snippet/mine.md"; restricted_mode=000 ;;
+      unreadable-subdir) mkdir -p "${case_dir}/snippet/drafts"; printf 'draft\n' > "${case_dir}/snippet/drafts/a.md"; restricted="${case_dir}/snippet/drafts"; restricted_mode=000 ;;
+      hidden-managed-symlink) printf 'elsewhere\n' > "${case_dir}/elsewhere.md"; ln -s ../elsewhere.md "${case_dir}/snippet/braver.md"; restricted_mode=644 ;;
+    esac
+    sandbox_agents_skills
+    case_before="$(snapshot_tree "${case_dir}")"
+    skills_before="$(snapshot_tree "${AGENTS_SKILLS_DIR}")"
+    original_mode="$(mode_of "${restricted}")"
+    chmod "${restricted_mode}" "${restricted}"
+    preview_status=0
+    OPENCODE_CONFIG_DIR="${case_dir}" bash "${INSTALL_HELPER}" >"${case_dir}.preview" 2>&1 || preview_status=$?
+    apply_status=0
+    OPENCODE_CONFIG_DIR="${case_dir}" bash "${INSTALL_HELPER}" --apply >"${case_dir}.apply" 2>&1 || apply_status=$?
+    chmod "${original_mode}" "${restricted}"
+    if [[ "${preview_status}" -eq 1 && "${apply_status}" -eq 1 ]] \
+      && grep -q '^ERROR: snippet target' "${case_dir}.preview" && grep -q '^ERROR: snippet target' "${case_dir}.apply" \
+      && [[ "${case_before}" == "$(snapshot_tree "${case_dir}")" && "${skills_before}" == "$(snapshot_tree "${AGENTS_SKILLS_DIR}")" ]]; then
+      pass "63s-permission-${permission_case}: preview and apply refuse before any write"
+    else
+      fail "63s-permission-${permission_case}: preview=${preview_status} apply=${apply_status} or a write happened: $(cat "${case_dir}.apply")"
+    fi
+  done
+fi
+
+# A sticky snippet/ owned by another user lets only the file's owner or root
+# unlink a managed file, which `install` does to replace it. The suite cannot
+# create files owned by another UID, so the foreign-owner cases are SIMULATED:
+# a sitecustomize shim makes os.geteuid() in the installer's python3 report
+# SNIPPET_TEST_FAKE_EUID while the kernel still runs as the real user. They
+# exercise the installer's ownership predicate on real stat metadata; they are
+# not a multi-UID kernel run. The owner case at the end is a real run.
+sticky_shim="${TMPDIR}/sticky-euid-shim"; mkdir -p "${sticky_shim}"
+cat > "${sticky_shim}/sitecustomize.py" <<'PY'
+import os
+if os.environ.get("SNIPPET_TEST_FAKE_EUID"):
+    _fake_euid = int(os.environ["SNIPPET_TEST_FAKE_EUID"])
+    os.geteuid = lambda: _fake_euid
+PY
+sticky_fake_uid=$(( $(id -u) + 4242 ))
+if [[ "$(PYTHONPATH="${sticky_shim}" SNIPPET_TEST_FAKE_EUID="${sticky_fake_uid}" python3 -c 'import os; print(os.geteuid())')" != "${sticky_fake_uid}" ]]; then
+  fail "63s-sticky: simulated EUID shim did not take effect; sticky ownership cases cannot run"
+else
+  # case:fake-euid:dir-mode:managed-file-present:expected (refuse or allow)
+  for sticky_case in foreign-dir-and-file:${sticky_fake_uid}:1777:yes:refuse \
+                     not-sticky-control:${sticky_fake_uid}:0777:yes:allow \
+                     no-managed-file:${sticky_fake_uid}:1777:no:allow \
+                     root:0:1777:yes:allow; do
+    IFS=: read -r sticky_name sticky_euid sticky_mode sticky_present sticky_expect <<<"${sticky_case}"
+    case_dir="${TMPDIR}/test63s-sticky-${sticky_name}"
+    mkdir -p "${case_dir}/snippet"
+    printf '{"existing":"opencode"}\n' > "${case_dir}/opencode.json"
+    printf 'user snippet\n' > "${case_dir}/snippet/mine.md"
+    [[ "${sticky_present}" == yes ]] && printf 'previous braver\n' > "${case_dir}/snippet/braver.md"
+    chmod "${sticky_mode}" "${case_dir}/snippet"
+    sandbox_agents_skills
+    case_before="$(snapshot_tree "${case_dir}")"
+    preview_status=0
+    PYTHONPATH="${sticky_shim}" SNIPPET_TEST_FAKE_EUID="${sticky_euid}" OPENCODE_CONFIG_DIR="${case_dir}" bash "${INSTALL_HELPER}" >"${case_dir}.preview" 2>&1 || preview_status=$?
+    if [[ "${sticky_expect}" == refuse ]]; then
+      apply_status=0
+      PYTHONPATH="${sticky_shim}" SNIPPET_TEST_FAKE_EUID="${sticky_euid}" OPENCODE_CONFIG_DIR="${case_dir}" bash "${INSTALL_HELPER}" --apply >"${case_dir}.apply" 2>&1 || apply_status=$?
+      if [[ "${preview_status}" -eq 1 && "${apply_status}" -eq 1 ]] \
+        && grep -q '^ERROR: snippet target .*braver.md cannot be replaced: .* is sticky and owned by another user' "${case_dir}.apply" \
+        && [[ "${case_before}" == "$(snapshot_tree "${case_dir}")" ]]; then
+        pass "63s-sticky-${sticky_name} (simulated EUID): preview and apply refuse before any write"
+      else
+        fail "63s-sticky-${sticky_name} (simulated EUID): preview=${preview_status} apply=${apply_status} or a write happened: $(cat "${case_dir}.apply")"
+      fi
+    elif [[ "${preview_status}" -eq 0 ]] && grep -Fq "Would install 12 snippets into ${case_dir}/snippet" "${case_dir}.preview"; then
+      pass "63s-sticky-${sticky_name} (simulated EUID): preview accepts the target"
+    else
+      fail "63s-sticky-${sticky_name} (simulated EUID): preview=${preview_status} refused an allowed target: $(cat "${case_dir}.preview")"
+    fi
+    chmod 0755 "${case_dir}/snippet"
+  done
+fi
+# Real run: the caller owns the sticky directory, so the kernel permits the unlink.
+td63s_sticky_owner="${TMPDIR}/test63s-sticky-owner"
+mkdir -p "${td63s_sticky_owner}/snippet"
+printf 'previous braver\n' > "${td63s_sticky_owner}/snippet/braver.md"
+chmod 1777 "${td63s_sticky_owner}/snippet"
+sandbox_agents_skills
+OPENCODE_CONFIG_DIR="${td63s_sticky_owner}" bash "${INSTALL_HELPER}" --apply >"${td63s_sticky_owner}.out" 2>&1 \
+  && cmp -s "${BASELINE_PWD}/profiles/base/snippet/braver.md" "${td63s_sticky_owner}/snippet/braver.md" \
+  && pass "63s-sticky-owner: the sticky directory's owner replaces managed snippets" \
+  || fail "63s-sticky-owner: install into an owned sticky snippet directory failed: $(cat "${td63s_sticky_owner}.out")"
+chmod 0755 "${td63s_sticky_owner}/snippet"
+
+# ---------------------------------------------------------------------------
 # 63f. Malformed writing-policy source fails before OpenCode target mutation
 # ---------------------------------------------------------------------------
 printf '\n=== 63f. Malformed writing-policy fails before mutation ===\n'
@@ -2515,6 +2752,7 @@ cat > "${cymbal_bin}/cymbal" <<'SH'
 #!/bin/sh
 printf '%s\n' "${OPENCODE_CONFIG_DIR}" > "${CYMBAL_HOOK_LOG}"
 printf '%s\n' "$*" >> "${CYMBAL_HOOK_LOG}"
+printf '%s\n' "${HOME}" "${XDG_CONFIG_HOME:-}" >> "${CYMBAL_HOOK_LOG}"
 SH
 chmod +x "${cymbal_bin}/cymbal"
 if PATH="${cymbal_bin}:/usr/bin:/bin" CYMBAL_HOOK_LOG="${TMPDIR}/install-cymbal-hook.log" OPENCODE_CONFIG_DIR="${td64}" OPENCODE_AGENTS_PROFILE=shared bash "${INSTALL_HELPER}" --apply >/dev/null; then
@@ -2522,6 +2760,15 @@ if PATH="${cymbal_bin}:/usr/bin:/bin" CYMBAL_HOOK_LOG="${TMPDIR}/install-cymbal-
     pass "64a: base install installs Cymbal hook for selected config dir"
   else
     fail "64a: base install installs Cymbal hook for selected config dir"
+  fi
+  # The real cymbal reads $HOME/.config/opencode/plugins, so the suite must hand
+  # tools a private home, never the caller's.
+  hook_home64="$(sed -n '3p' "${TMPDIR}/install-cymbal-hook.log" 2>/dev/null)"
+  hook_xdg64="$(sed -n '4p' "${TMPDIR}/install-cymbal-hook.log" 2>/dev/null)"
+  if [[ "${hook_home64}" == "${TMPDIR}/"* && "${hook_home64}" != "${CALLER_HOME}" && "${hook_xdg64}" == "${TMPDIR}/"* ]]; then
+    pass "64d: tools on PATH see a suite-private HOME and XDG config root"
+  else
+    fail "64d: tools on PATH saw HOME=${hook_home64} XDG_CONFIG_HOME=${hook_xdg64} outside ${TMPDIR}"
   fi
 else
   fail "64b: base install with Cymbal should succeed"
@@ -2680,39 +2927,40 @@ for group_name in ("design", "ui"):
     if "code-reviewer-ui" in members:
         errors.append(f"council.groups.{group_name} still references code-reviewer-ui")
 
-# Terra seats are the browser, document, UI, search, and adversarial/second-opinion roles; every other seat is Sol.
-# Efforts keep the live profile's strings.
+# Exact seat map: every model is an unsuffixed native Sol or Terra ID and every effort is explicit.
 exact_seats = {
-    "forager-backup": (TERRA, "medium"),
-    "forager-smart": (SOL, "xhigh"),
-    "forager-capable": (SOL, "high"),
-    "forager-documents": (TERRA, "medium"),
-    "forager-ui": (TERRA, "medium"),
-    "forager-browser": (TERRA, "medium"),
-    "adversarial-plan-reviewer": (TERRA, "high"),
-    "ui-reviewer": (TERRA, "high"),
-    "documentation-reviewer": (TERRA, "medium"),
-    "adversarial-documentation-reviewer": (SOL, "xhigh"),
-    "adversarial-code-reviewer": (TERRA, "max"),
-    "adversarial-simplicity-reviewer": (TERRA, "max"),
-    "approach-advisor-xhigh-reasoning": (SOL, "xhigh"),
-    "adversarial-approach-advisor": (TERRA, "high"),
-    "ui-design-advisor": (TERRA, "high"),
+    "scout-researcher": (SOL, "low"),
+    "taskTraceSummarizer": (SOL, "low"),
+    "forager-worker": (SOL, "medium"),
+    "forager-ui": (SOL, "medium"),
+    "hive-helper": (SOL, "medium"),
     "hive-master": (SOL, "high"),
     "architect-planner": (SOL, "high"),
     "swarm-orchestrator": (SOL, "high"),
-    "scout-researcher": (TERRA, "low"),
-    "forager-worker": (SOL, "medium"),
+    "hive-builder": (SOL, "high"),
     "forager-investigator": (SOL, "high"),
-    "hive-helper": (SOL, "medium"),
-    "plan-reviewer": (SOL, "high"),
-    "code-reviewer": (SOL, "high"),
-    "simplicity-reviewer": (SOL, "medium"),
     "approach-advisor": (SOL, "high"),
-    "vulnerability-reviewer": (SOL, "max"),
-    "hive-builder": (SOL, "medium"),
-    "taskTraceSummarizer": (SOL, "low"),
+    "ui-design-advisor": (SOL, "high"),
+    "forager-smart": (SOL, "xhigh"),
+    "approach-advisor-xhigh-reasoning": (SOL, "xhigh"),
+    "plan-reviewer": (TERRA, "high"),
+    "ui-reviewer": (TERRA, "high"),
+    "adversarial-plan-reviewer": (TERRA, "high"),
+    "forager-backup": (TERRA, "xhigh"),
+    "forager-documents": (TERRA, "xhigh"),
+    "forager-browser": (TERRA, "xhigh"),
+    "documentation-reviewer": (TERRA, "xhigh"),
+    "adversarial-documentation-reviewer": (TERRA, "xhigh"),
+    "adversarial-approach-advisor": (TERRA, "xhigh"),
+    "code-reviewer": (TERRA, "max"),
+    "simplicity-reviewer": (TERRA, "max"),
+    "vulnerability-reviewer": (TERRA, "max"),
+    "complexity-reviewer": (TERRA, "max"),
+    "adversarial-code-reviewer": (TERRA, "max"),
+    "adversarial-simplicity-reviewer": (TERRA, "max"),
 }
+if len(exact_seats) != 29 or len(agents) != 13 or len(custom) != 15:
+    errors.append(f"seat counts: map={len(exact_seats)} builtin={len(agents)} custom={len(custom)}, expected 29/13/15")
 seats = {**agents, **custom, "taskTraceSummarizer": hive.get("taskTraceSummarizer") or {}}
 if set(seats) != set(exact_seats):
     errors.append(f"unexpected role set: {sorted(set(seats) ^ set(exact_seats))}")
@@ -2726,6 +2974,13 @@ for name, entry in custom.items():
         errors.append(f"{name} has unsupported baseAgent {entry.get('baseAgent')!r}")
 if (custom.get("forager-browser") or {}).get("baseAgent") != "forager-investigator":
     errors.append("forager-browser must derive from forager-investigator")
+if "forager-capable" in custom:
+    errors.append("forager-capable is retired; forager-worker owns state, concurrency, and coupled-invariant changes")
+complexity = custom.get("complexity-reviewer") or {}
+if complexity.get("baseAgent") != "simplicity-reviewer" or complexity.get("autoLoadSkills") != ["complexity-review"]:
+    errors.append(f"complexity-reviewer must derive from simplicity-reviewer and autoload only complexity-review: {complexity!r}")
+if any(name == "complexity-reviewer" for group in groups.values() for name in group.get("members") or []):
+    errors.append("complexity-reviewer must not join a council group")
 
 # Council resolution, mirroring oc-arkive 5.2.0 commands/council.ts: a seat is usable only when it is a
 # registered role, not excluded, and derives from a read-only council-eligible base. Every configured
@@ -2787,15 +3042,19 @@ for name, phrases in {
     "adversarial-code-reviewer": ("failure-sensitive logic", "unresolved correctness risk", "Skip routine, localized behavior changes"),
     "code-reviewer": ("failure-sensitive logic", "Skip the adversarial pass for routine, localized behavior changes"),
     "adversarial-simplicity-reviewer": ("introduces or expands abstractions", "materially larger"),
-    "forager-smart": ("concrete reasoning obstacle", "substantive dead end", "go to forager-investigator", "Ordinary named changes go to forager-worker or forager-capable"),
-    "forager-capable": ("Use up front for a named change", "use forager-worker", "goes to forager-smart"),
-    "forager-backup": ("Last-resort technical failover only", "confirmed provider outages", "Never use for task difficulty"),
+    "forager-smart": ("Exception only", "substantive dead end on the approach itself", "specific reasoning obstacle", "review remediation, recovery or adoption", "they go to forager-worker", "go to forager-investigator"),
+    "forager-worker": ("Default for every named implementation", "recovery or adoption", "stateful, concurrent, and coupled-invariant changes", "Escalate to forager-smart only under its stated conditions"),
+    "forager-backup": ("Last-resort technical failover only", "model-availability failure", "Sol-backed foragers", "Terra model is still available", "cannot recover from a Terra or account-wide outage", "Never use for task difficulty"),
     "forager-investigator": ("standalone diagnosis", "verify-only", "stays with its implementation owner"),
+    "documentation-reviewer": ("treat the docs as a contract",),
+    "complexity-reviewer": ("only when the operator explicitly requests a bounded complexity review", "alongside simplicity-reviewer, not as its replacement", "never as a routine or automatic extra review pass"),
     "forager-browser": ("browser operation", "not whole-desktop control"),
     "scout-researcher": ("Search agent", "decomposed and fanned out", "parallel dispatches"),
 }.items():
     if any(phrase not in (seats.get(name) or {}).get("description", "") for phrase in phrases):
         errors.append(f"{name} is missing its dispatch boundary")
+if "forager-smart" in (seats.get("forager-investigator") or {}).get("description", ""):
+    errors.append("forager-investigator must not route diagnosis to the worker-only forager-smart")
 
 for path, value in walk(hive):
     if value == "verification-before-completion":
@@ -2881,8 +3140,8 @@ for profile_path in sorted((root / "profiles/agents").glob("*.md")):
     if "`explore`" in text:
         errors.append(f"{rel} must not route to the disabled built-in explore agent")
     investigator_line = (
-        "- Use `forager-investigator` for standalone diagnosis, experiments, and verify-only work. "
-        "Keep implementation-coupled diagnosis with its Forager. "
+        "- Use `forager-investigator` for standalone diagnosis, experiments, verify-only work, and source or evidence stocktakes that need judgment. "
+        "Keep bounded retrieval with `scout-researcher` and implementation-coupled diagnosis with its Forager. "
         "Split broad read-only retrieval into bounded parallel `scout-researcher` tasks.\n"
     )
     if text.count(investigator_line) != 1 or "complex read-only exploration" in text:
@@ -2907,8 +3166,10 @@ for profile_path in sorted((root / "profiles/agents").glob("*.md")):
     if "Write in Ivan's voice by default" in text:
         errors.append(f"{rel} still defaults to Ivan voice")
     if rel.startswith("profiles/agents/personal-"):
-        if "technical or product prose prepared to or as Ivan" not in text or "published, submitted, or sent as Ivan" not in text:
-            errors.append(f"{rel} must load ivan-writing for technical/product prose to or as Ivan and authored prose")
+        if "authored, published, submitted, or sent as Ivan" not in text or "personal or job-application material" not in text or "explicitly selects Ivan's register or voice" not in text:
+            errors.append(f"{rel} must load ivan-writing for authored prose, personal or job-application material, and an explicit register or voice selection")
+        if "Addressing Ivan alone does not select it." not in text or "prose prepared to or as Ivan" in text:
+            errors.append(f"{rel} must not select ivan-writing merely because prose is addressed to Ivan")
         if "preserve requested neutral, team, or third-party authorship" not in text:
             errors.append(f"{rel} must preserve requested authorship")
         if "Internal worker reports stay neutral" not in text:
@@ -2927,8 +3188,10 @@ elif "installed or configured" not in cursor_rules:
     errors.append("default-agent.md must load ivan-writing only when installed or configured")
 if "published, submitted, or sent as Ivan" not in cursor_rules:
     errors.append("default-agent.md must load ivan-writing for published/submitted/sent prose")
-if "technical or product prose prepared to or as Ivan" not in cursor_rules:
-    errors.append("default-agent.md must load ivan-writing for technical/product prose to or as Ivan")
+if "personal or job-application material" not in cursor_rules or "explicitly selects Ivan's register or voice" not in cursor_rules:
+    errors.append("default-agent.md must load ivan-writing for personal or job-application material and an explicit register or voice selection")
+if "Addressing Ivan alone does not select it." not in cursor_rules or "prose prepared to or as Ivan" in cursor_rules:
+    errors.append("default-agent.md must not select ivan-writing merely because prose is addressed to Ivan")
 if "preserve requested neutral, team, or third-party authorship" not in cursor_rules:
     errors.append("default-agent.md must preserve requested authorship")
 if "PR and review drafts require explicit operator selection of personal voice under `pr-writing`." not in cursor_rules:
@@ -4240,6 +4503,23 @@ paths = {
     'vuln-review': 'commands/vuln-review.md',
     'interview': 'commands/interview.md',
     'council': 'commands/council.md',
+    'simplicity-reviewer': 'agents/simplicity-reviewer.md',
+    'approach-advisor': 'agents/approach-advisor.md',
+    'grill': 'commands/grill.md',
+    'council-directive': 'commands/council-directive.md',
+    'implement': 'commands/implement.md',
+    'investigate': 'commands/investigate.md',
+    'walkthrough': 'commands/walkthrough.md',
+    'handoff': 'commands/handoff.md',
+    'test-audit': 'commands/test-audit.md',
+    'merge-to-main': 'commands/merge-to-main.md',
+    'sds': 'skills/stop-design-slop/SKILL.md',
+    'sds-catalog': 'skills/stop-design-slop/references/pattern-catalog.md',
+    'sds-rubric': 'skills/stop-design-slop/references/review-rubric.md',
+    'sds-sources': 'skills/stop-design-slop/references/source-index.md',
+    'sds-heydamir': 'skills/stop-design-slop/LICENSE.heydamir',
+    'sds-antislop': 'skills/stop-design-slop/LICENSE.antislop',
+    'cursor-readme': 'README.md',
 }
 texts = {key: ' '.join((root / relative).read_text(encoding='utf-8').split()) for key, relative in paths.items()}
 
@@ -4267,7 +4547,7 @@ required = [
     ('published ancestry proof', 'rules', 'File-tree equality does not prove ancestry.'),
     ('published ancestry proof', 'finishing', 'require exit status 0'),
     ('published ancestry proof', 'finishing', 'has no observable proof that it preserves commits or ancestry'),
-    ('published ancestry proof', 'orchestration', 'git merge-base --is-ancestor <published-tip> <destination>'),
+    ('published ancestry proof', 'finishing', 'run `git merge-base --is-ancestor <published-tip> <destination>` and require exit status 0'),
     ('dirty candidate and repository maps', 'rules', 'do not invent a commit for an uncommitted candidate'),
     ('dirty candidate and repository maps', 'rules', 'one commit per repository, as a map when several repositories are involved'),
     ('dirty candidate and repository maps', 'delegation', 'never a HEAD standing in for an uncommitted candidate'),
@@ -4297,7 +4577,6 @@ required = [
     ('no commit authority returns drift', 'delegation', 'A lane without commit authority gets no reconciliation assignment'),
     ('no commit authority returns drift', 'orchestration', 'Without commit authority, no worker merges or commits'),
     ('no commit authority returns drift', 'finishing', 'Without commit authority, no worker merges or commits'),
-    ('no commit authority returns drift', 'rules', 'Without commit authority, no worker merges or commits'),
     ('wrong target stops', 'forager', 'Stop and report instead of merging when the path or ref differs, histories are unrelated'),
     ('wrong target stops', 'orchestration', 'a different path or ref, or unrelated history, stops for an operator decision'),
     ('wrong target stops', 'rules', 'a different path or ref, or unrelated history, stops for an operator decision'),
@@ -4334,6 +4613,171 @@ required = [
     ('interview alignment', 'interview', 'Load the `grilling` skill'),
     ('interview alignment', 'interview', 'three-way alignment confirmation'),
     ('interview alignment', 'interview', "Cursor's Plan mode"),
+    ('interview alignment', 'interview', 'closing readback'),
+    ('grill next step', 'grill', 'the closing readback is given, recommend the next step the result calls for'),
+    ('grill next step', 'grill', '`/investigate` when an open question needs evidence first'),
+    ('grill next step', 'grill', 'name it and let the operator switch; do not switch for them'),
+    ('council trailing text is prose', 'council', 'nothing is parsed out of it as an option'),
+    ('council trailing text is prose', 'council-directive', 'reads the text after it as ordinary prose'),
+    ('strict tracked-write isolation', 'rules', 'Every tracked-write lane, including parallel writing lanes and a small mechanical edit, gets its own directory, and each placement has one writer.'),
+    ('strict tracked-write isolation', 'rules', 'it is still a tracked write and lands in an isolated placement'),
+    ('strict tracked-write isolation', 'delegation', 'Every tracked-write lane, including parallel writing lanes and a small mechanical edit, gets its own git worktree or isolated copy, and each placement has one writer.'),
+    ('strict tracked-write isolation', 'orchestration', 'Every tracked-write lane, including parallel writers and a small mechanical edit, needs its own placement with one writer'),
+    ('strict tracked-write isolation', 'delegation', 'Placement and its exceptions follow Scheduling Rules above.'),
+    ('in-place exceptions', 'rules', 'Writing in the active checkout is reserved for an operator-authorized continuation of specific existing uncommitted changes there, without overwriting unrelated work, and for work already inside a worktree dedicated to this change; a dirty checkout alone does not justify it.'),
+    ('in-place exceptions', 'delegation', 'A dirty checkout alone does not justify it.'),
+    ('intended target is verified', 'rules', 'By default the immediate target is the active intended checkout'),
+    ('intended target is verified', 'rules', 'stop and re-resolve the target or report the mismatch; do not adopt whatever is checked out instead.'),
+    ('intended target is verified', 'orchestration', 'never adopt the observed checkout as the target'),
+    ('intended target is verified', 'delegation', 'confirmed against the intended target before dispatch'),
+    ('immediate versus onward delivery', 'rules', 'The work is complete when it lands there with its required checks passing.'),
+    ('immediate versus onward delivery', 'finishing', 'A temporary placement does not make carried history private'),
+    ('immediate versus onward delivery', 'finishing', 'Hold the original source branch until the destination checks pass.'),
+    ('immediate versus onward delivery', 'finishing', 'Never force-delete unrelated ignored or user files'),
+    ('immediate versus onward delivery', 'finishing', 'An incoming path that collides with them, tracked dirty changes, or an in-progress merge, rebase, or similar operation blocks integration'),
+    ('immediate versus onward delivery', 'finishing', 'For onward delivery, including a delivery to `main`, prepare it in a temporary placement created from the baseline.'),
+    ('immediate versus onward delivery', 'orchestration', 'keep the original source branch until the required checks pass on the actual destination result'),
+    ('immediate versus onward delivery', 'orchestration', 'keep it under a named hold that states the obligation it serves, its owner, and the condition that releases it'),
+    # Integration Procedure has one owner; the Rules, orchestration, and merge command point to it.
+    ('integration procedure has one owner', 'finishing', '## Integration Procedure'),
+    ('integration procedure has one owner', 'finishing', "Record the destination's path, full ref, and current commit"),
+    ('integration procedure has one owner', 'finishing', 'Onward delivery gets `code-reviewer` and `simplicity-reviewer` together on the same combined candidate'),
+    ('integration procedure has one owner', 'finishing', 'remove only the temporary branches, worktrees, and copies this work owns that the integration superseded'),
+    ('integration procedure has one owner', 'rules', 'load `finishing-a-development-branch` and follow its Integration Procedure'),
+    ('integration procedure has one owner', 'orchestration', 'through the Integration Procedure in `finishing-a-development-branch`'),
+    ('integration procedure has one owner', 'merge-to-main', 'Load `finishing-a-development-branch` and run its Integration Procedure for the delivery to main'),
+    ('integration procedure has one owner', 'merge-to-main', 'whether the source goes straight to main or arrives as the onward step from a work branch'),
+    # Destination identity and worker placement are separate checks: an isolated
+    # worker on its own path and branch is valid; a wrong destination stops.
+    ('destination versus worker placement', 'rules', "confirm two things separately: the recorded destination's repository, path, full ref, and commit match the intended target, and the worker placement is the expected isolated path and worker branch in that repository"),
+    ('destination versus worker placement', 'rules', 'a worker in `/work/app-worktrees/fix` on `refs/heads/fix` targeting `/work/app` on `refs/heads/main` is valid'),
+    ('destination versus worker placement', 'rules', 'On a destination mismatch, such as a recorded `refs/heads/release` when the operator meant `main`, stop'),
+    ('destination versus worker placement', 'orchestration', 'it differs from the destination by design'),
+    ('destination versus worker placement', 'orchestration', 'A placement at an unexpected path or branch stops too.'),
+    ('destination versus worker placement', 'delegation', 'An isolated placement differs from the destination by design'),
+    ('destination versus worker placement', 'delegation', "Treating an isolated placement's own path or branch as a destination mismatch."),
+    ('destination versus worker placement', 'delegation', 'Placement: /work/client-worktrees/negative-timeout on refs/heads/negative-timeout'),
+    ('destination versus worker placement', 'cursor-readme', "the placement's own path and branch differ from the destination by design"),
+    # An uncommitted result delivered onward without commit authority: a tracked
+    # deletion and an untracked file reach the destination with no commit.
+    ('uncommitted onward delivery', 'finishing', 'the attributable staged, unstaged, deleted, and untracked files'),
+    ('uncommitted onward delivery', 'finishing', 'A HEAD never stands in for an uncommitted candidate'),
+    ('uncommitted onward delivery', 'finishing', 'including an empty or implicit one'),
+    ('uncommitted onward delivery', 'finishing', 'apply the staged and unstaged diff, including deletions, copy the untracked files a diff omits, and leave unrelated files alone'),
+    ('uncommitted onward delivery', 'finishing', 'the base identity plus the applied file set'),
+    ('uncommitted onward delivery', 'finishing', 'deleted packages/client/src/legacy-timeout.ts (unstaged), untracked packages/client/fixtures/negative.json'),
+    ('uncommitted onward delivery', 'finishing', 'No commit is created, empty or otherwise.'),
+    ('uncommitted onward delivery', 'orchestration', 'a lane without commit authority stays uncommitted through it'),
+    ('uncommitted onward delivery', 'rules', 'an uncommitted result stays uncommitted, with no empty or implicit commit'),
+    ('uncommitted onward delivery', 'merge-to-main', 'whether it is committed or an uncommitted change set'),
+    # Each integration leg has its own destination checkpoint: the work-branch
+    # checkpoint A is provenance for the onward leg to main, never its baseline.
+    ('per-leg destination checkpoint', 'finishing', 'Each run of this procedure is one integration leg with its own intended destination.'),
+    ('per-leg destination checkpoint', 'finishing', "Keep the immediate leg's A as provenance and never compare this destination's path or ref with it"),
+    ('per-leg destination checkpoint', 'finishing', "A path or ref that differs from this leg's intended destination stops for an operator decision."),
+    ('per-leg destination checkpoint', 'finishing', "Immediately before integrating, after review and checks, recheck the destination against this leg's checkpoint. If it moved, do not adopt the new commit"),
+    ('per-leg destination checkpoint', 'finishing', "Checkpoint A: /work/client, refs/heads/work/timeouts, c4b19e0."),
+    ('per-leg destination checkpoint', 'finishing', "Leg 2 (onward): record main's own checkpoint: /work/client-main, refs/heads/main, 9f3c2a1, clean. It is not compared with A."),
+    ('per-leg destination checkpoint', 'finishing', 'a leg-2 destination recorded as /work/client-release or refs/heads/release instead of the named main stops before any change'),
+    ('per-leg destination checkpoint', 'finishing', "the immediate leg's A stays as provenance and is never compared with the onward destination"),
+    ('per-leg destination checkpoint', 'rules', 'An onward leg records and rechecks its own destination checkpoint under the Integration Procedure and is never compared with A.'),
+    ('per-leg destination checkpoint', 'merge-to-main', "the onward step records and rechecks main's own checkpoint"),
+    # A dirty candidate is its verified source-base history plus its dirty
+    # snapshot: an authorized committed prerequisite absent from the destination
+    # is carried before the dirty delta, and published history is never flattened.
+    ('dirty candidate carries authorized base history', 'finishing', 'the verified history of its source base plus the attributable staged, unstaged, deleted, and untracked files'),
+    ('dirty candidate carries authorized base history', 'finishing', "The work's authorization decides which source-base commits belong to the outcome"),
+    ('dirty candidate carries authorized base history', 'finishing', 'account for the authorized committed delta before the dirty delta'),
+    ('dirty candidate carries authorized base history', 'finishing', 'when carrying them needs a merge commit that no authority allows, stop before changing the destination and report that decision. Never recreate them from a diff or squash.'),
+    ('dirty candidate carries authorized base history', 'finishing', 'Apply the diff of c4b19e0 alone, then the config.ts diff and the legacy-timeout.ts deletion'),
+    ('dirty candidate carries authorized base history', 'finishing', 'leave notes.txt and 77ab210 behind'),
+    ('dirty candidate carries authorized base history', 'finishing', 'If c4b19e0 were already pushed, it could not become a diff'),
+    ('dirty candidate carries authorized base history', 'orchestration', 'its base history, including any committed delta its authorization covers, plus the attributable staged, unstaged, deleted, and untracked files'),
+    # An ancestry-preserving carry brings every commit between the baseline and the
+    # source tip: B -> U -> P with only P authorized stops before the destination
+    # changes, even though B is an ancestor of P and a fast-forward needs no commit.
+    ('ancestry carry checks every introduced commit', 'finishing', 'list every commit it would make newly reachable (`git rev-list <baseline>..<source-tip>`) and confirm that each one is inside the authorized scope'),
+    ('ancestry carry checks every introduced commit', 'finishing', 'When preserving an authorized commit would also carry an unauthorized ancestor, stop before changing the destination'),
+    ('ancestry carry checks every introduced commit', 'finishing', 'when the baseline is their ancestor, every newly reachable commit is authorized, and the settled authority covers advancing the destination ref, a fast-forward carries them with no new commit'),
+    ('ancestry carry checks every introduced commit', 'finishing', '`git rev-list 9f3c2a1..c4b19e0` lists both commits, and 77ab210 is outside the authorized scope'),
+    ('ancestry carry checks every introduced commit', 'finishing', 'never drop 77ab210, rebuild c4b19e0 from a diff, or widen the scope to cover it'),
+    # Destination drift on any leg follows the Rules drift policy: without commit
+    # authority the parent reports it and waits instead of rebuilding on T.
+    ('no-commit onward drift waits for the operator', 'finishing', "Every leg follows the drift policy in the Rules' Git And SCM section"),
+    ('no-commit onward drift waits for the operator', 'finishing', "without commit authority, report the drift and wait for the operator's decision before rebuilding, reconciling, or integrating"),
+    ('no-commit onward drift waits for the operator', 'finishing', 'With commit authority and the same intended path and ref, record the observed target T for this leg separately from its checkpoint'),
+    ('no-commit onward drift waits for the operator', 'finishing', "Main moving past 9f3c2a1 before integration is drift on a run without commit authority: report it and wait for the operator's decision"),
+    ('no-commit onward drift waits for the operator', 'rules', 'Without commit authority, no worker merges or commits; the drift goes back to the operator.'),
+    # Preparation, conflict resolution, and fixes happen in an isolated placement;
+    # the destination checkout changes only at the integrate step.
+    ('preparation leaves the destination unchanged', 'finishing', 'The destination checkout stays unchanged by this procedure until step 7'),
+    ('preparation leaves the destination unchanged', 'finishing', "use the worker's isolated placement when it holds the complete candidate on this leg's checkpoint, A or a verified reconciled T"),
+    ('preparation leaves the destination unchanged', 'finishing', 'it does not authorize new writes to the destination before step 7'),
+    ('preparation leaves the destination unchanged', 'finishing', 'fixes accepted material findings in that isolated placement, never in the destination checkout'),
+    ('preparation leaves the destination unchanged', 'finishing', '7. **Integrate into the destination checkout**'),
+    ('preparation leaves the destination unchanged', 'finishing', '/work/client stays at c4b19e0 with no new writes'),
+    ('scoped claims', 'rules', 'it needs no earlier whole-product pass'),
+    ('scoped claims', 'rules', 'never present a focused pass as product certification'),
+    ('scoped claims', 'delegation', 'Name the claim those checks prove, the affected consumers they reach, and the binding gates'),
+    ('scoped claims', 'delegation', "the worker's verification commands and results, the scope they cover"),
+    ('scoped claims', 'orchestration', 'the claim each lane proves with its focused checks and the affected consumers they reach'),
+    ('scoped claims', 'plan-reviewer', 'A broad union copied into a task without such a reason is a Verification Observation.'),
+    ('scoped claims', 'plan-reviewer', 'An affected consumer with neither task proof nor a named deferral is a blocker when the omission conceals required acceptance.'),
+    ('reviewer suite audit', 'code-reviewer', 'For an assigned suite audit, use the named roots, existing tests, exercised product paths, and current contracts as evidence; no diff or implementing change is required.'),
+    ('reviewer suite audit', 'code-reviewer', 'Diff-only restrictions in this prompt apply to diff reviews.'),
+    ('reviewer suite audit', 'code-reviewer', 'This is a scoped review obligation, not a repository-wide audit or TDD selection.'),
+    ('reviewer suite audit', 'simplicity-reviewer', 'For an assigned suite audit, use the named roots, existing tests, exercised product paths, and current contracts as evidence; no diff or implementing change is required.'),
+    ('reviewer suite audit', 'simplicity-reviewer', 'Diff-only restrictions in this prompt apply to diff reviews.'),
+    ('reviewer output labels', 'simplicity-reviewer', 'Equivalence: [why behavior stays the same]'),
+    ('reviewer output labels', 'approach-advisor', 'Rationale and Tradeoffs:'),
+    ('investigate is report-only', 'investigate', '`investigator` as a report-only mission'),
+    ('investigate is report-only', 'investigate', 'Do not fix product code, start implementation, commit, or merge from this command'),
+    ('investigate is report-only', 'investigate', 'this command does not approve running code that rule does not already cover'),
+    ('walkthrough is source-grounded', 'walkthrough', 'Load the `how` skill'),
+    ('walkthrough is source-grounded', 'walkthrough', 'Do not change any code.'),
+    ('handoff is one copyable block', 'handoff', 'Output one fenced code block holding the handoff'),
+    ('handoff is one copyable block', 'handoff', 'Do not launch subagents, write the handoff into a file or any other record, or change any state.'),
+    ('handoff is one copyable block', 'handoff', 'do not present a check as passing unless it ran and passed'),
+    ('test audit uses both reviewers', 'test-audit', 'Launch `code-reviewer` and `simplicity-reviewer` together'),
+    ('test audit uses both reviewers', 'test-audit', 'require each to load `test-quality` itself'),
+    ('test audit uses both reviewers', 'test-audit', 'Audit the named roots as they stand; no diff is required.'),
+    ('test audit uses both reviewers', 'test-audit', 'Do not fix or delete tests, edit source, or start remediation.'),
+    ('merge to main', 'merge-to-main', 'finish it into that work branch first, then deliver the work branch to main as the onward step'),
+    ('merge to main', 'merge-to-main', 'including conflicts Git does not flag'),
+    ('merge to main', 'merge-to-main', 'ask a fresh reviewer or `approach-advisor` to try to break it'),
+    ('merge to main', 'merge-to-main', 'squash or rebase only private history you have authority to rewrite'),
+    ('merge to main', 'merge-to-main', 'Do not push unless the operator asks.'),
+    ('implement scoped entry', 'implement', 'This request is the authority to implement that scope.'),
+    ('implement scoped entry', 'implement', 'Uncertainty about a consequential choice is a reason for that challenge, never a reason to skip it.'),
+    ('implement scoped entry', 'implement', 'check the lanes already active in this session'),
+    ('implement scoped entry', 'implement', 'Settle where the result lands: the immediate target the Rules resolve'),
+    ('implement scoped entry', 'implement', 'under Default Lifecycle step 3 (Resolve the intended target)'),
+    ('implement scoped entry', 'implement', "hand off to the Rules' Default Lifecycle"),
+    ('implement scoped entry', 'implement', 'Stay on the agent and model selected for this session.'),
+    ('stop-design-slop direction', 'sds', 'a product world'),
+    ('stop-design-slop direction', 'sds', 'a small recurring signature'),
+    ('stop-design-slop refinement lenses', 'sds', 'These are lenses, not required passes or a fixed order'),
+    ('stop-design-slop refinement lenses', 'sds', 'Preserve a sound design, resolve the identified defects, and stop'),
+    ('stop-design-slop specialists are conditional', 'sds', 'These specialists are conditional on the task and may not be installed'),
+    ('stop-design-slop attribution', 'sds', '`LICENSE.heydamir` holds the license and warranty disclaimer, and no endorsement is implied'),
+    ('stop-design-slop attribution', 'sds', '`LICENSE.antislop` holds that notice'),
+    ('stop-design-slop attribution', 'sds-sources', 'Creative Commons Attribution 4.0 International'),
+    ('stop-design-slop attribution', 'sds-sources', 'a neutral-and-one-accent mandate'),
+    ('stop-design-slop attribution', 'sds-heydamir', 'Attribution 4.0 International'),
+    ('stop-design-slop attribution', 'sds-heydamir', 'Disclaimer of Warranties'),
+    ('stop-design-slop attribution', 'sds-antislop', 'MIT License'),
+    ('stop-design-slop attribution', 'sds-antislop', 'Miqdad Badjuber'),
+    ('stop-design-slop diagnostics', 'sds-catalog', '## 13. Accidental geometry'),
+    ('stop-design-slop diagnostics', 'sds-catalog', '## 14. Icon drift'),
+    ('stop-design-slop diagnostics', 'sds-catalog', '## 15. Small-text tracking'),
+    ('stop-design-slop diagnostics', 'sds-catalog', '## 16. Competing color emphasis'),
+    ('stop-design-slop diagnostics', 'sds-catalog', '## 17. Ambiguous figures'),
+    ('stop-design-slop diagnostics', 'sds-catalog', '## 18. Decorative charts'),
+    ('stop-design-slop diagnostics', 'sds-catalog', '## 19. Dead signifiers'),
+    ('stop-design-slop diagnostics', 'sds-catalog', 'Brand expression or several meaningful data series need several colors. This is not a one-accent rule.'),
+    ('stop-design-slop rubric is optional', 'sds-rubric', 'This gate is optional diagnostic guidance.'),
+    ('stop-design-slop rubric is optional', 'sds-rubric', 'At least 18/24 overall'),
+    ('stop-design-slop rubric is optional', 'sds', 'its suggested release gate applies only when the project or operator adopts it'),
 ]
 forbidden = [
     ('retired forager reproduction rule', 'forager', 'needs an explicit implementation mission with isolation'),
@@ -4346,6 +4790,34 @@ forbidden = [
     ('ambiguous reconciliation target', 'finishing', 'merges the recorded target'),
     ('blanket forager merge ban', 'forager', 'Merge, push, pull request, publish, release, branch switching, and cleanup stay with the caller.'),
     ('duplicated experiment field list', 'rules', 'State the question and candidate, the operator instruction that covers the run'),
+    ('retired clean-tree direct edit', 'rules', 'on a clean tree with no other writer may stay direct'),
+    ('retired shared-checkout writer', 'rules', 'One writer may use the shared checkout when no other writer is active.'),
+    ('retired shared-checkout writer', 'delegation', 'One writer may use the shared checkout when no other writer is active.'),
+    ('retired shared-checkout writer', 'delegation', 'a small mechanical edit on a clean tree with no other writer'),
+    ('stale adapter baseline', 'delegation', 'bce587395000ebdb4d381d2ad183b2673b374065'),
+    ('stale adapter baseline', 'orchestration', 'bce587395000ebdb4d381d2ad183b2673b374065'),
+    ('stale adapter baseline', 'exploration', 'bce587395000ebdb4d381d2ad183b2673b374065'),
+    ('stale reviewer label', 'simplicity-reviewer', 'Why safe:'),
+    ('stale reviewer label', 'approach-advisor', 'Why This Approach:'),
+    ('fictional Hive command in grill', 'grill', '/hive-plan'),
+    ('blanket one-accent mandate', 'sds', 'one deliberate accent'),
+    ('mandatory rubric wording', 'sds-rubric', '## Mandatory tests'),
+    ('placement compared as destination', 'delegation', 'Dispatching into a placement whose repository, path, or ref does not match the intended target'),
+    ('placement compared as destination', 'orchestration', "confirm that the placement's repository and the target path and full ref match the intended target"),
+    ('placement compared as destination', 'cursor-readme', "confirms the placement's repository, path, and ref against the intended target"),
+    ('commit-only onward delivery', 'orchestration', 'create a temporary placement from the verified source commit'),
+    ('duplicated integration procedure', 'rules', "Record the destination's current commit as the baseline, prepare the combined candidate in a temporary placement"),
+    ('duplicated integration procedure', 'merge-to-main', 'Run the required pre-merge checks on the candidate.'),
+    ('duplicated integration procedure', 'implement', 'The work completes in its immediate target.'),
+    ('duplicated placement policy', 'delegation', 'True write isolation requires a separate worktree, isolated project copy'),
+    ('onward leg compared with work-branch checkpoint', 'finishing', "Record the destination's path, full ref, and current commit, and compare them with checkpoint A"),
+    ('dirty candidate drops committed base history', 'finishing', 'its base branch and commit plus the attributable staged'),
+    ('dirty candidate drops committed base history', 'finishing', 'materialize only its attributable changes on the baseline'),
+    ('dirty candidate drops committed base history', 'orchestration', 'its base identity plus the attributable staged, unstaged, deleted, and untracked files'),
+    ('fast-forward checks only the baseline', 'finishing', 'when the baseline is their ancestor and the settled authority covers advancing the destination ref'),
+    ('onward drift rebuilt without authority', 'finishing', 'If it moved, do not adopt the new commit: record the observed target T'),
+    ('onward drift rebuilt without authority', 'finishing', 'Main moving past 9f3c2a1 before integration gets a leg-2 target T'),
+    ('preparation mutates the destination', 'finishing', 'the clean integration checkout serves'),
 ]
 
 def check(current):
@@ -4534,7 +5006,7 @@ for name, entry in provenance['skills'].items():
         if actual != hashes['installedSha256']:
             errors.append(f'installed {name}/{relative} sha256 is {actual}, expected {hashes["installedSha256"]}')
 # The imported skills are covered by the provenance loop above; only the locally owned stop-design-slop needs its own byte check.
-local_files = ('SKILL.md', 'assets/salience-hierarchy.svg', 'examples/README.md', 'references/review-rubric.md', 'scripts/audit_ui.py', 'scripts/contrast_check.py', 'LICENSE.impeccable')
+local_files = ('SKILL.md', 'assets/salience-hierarchy.svg', 'examples/README.md', 'references/pattern-catalog.md', 'references/review-rubric.md', 'references/source-index.md', 'scripts/audit_ui.py', 'scripts/contrast_check.py', 'LICENSE.antislop', 'LICENSE.heydamir', 'LICENSE.impeccable')
 for relative in local_files:
     source = root / '.apm/cursor/skills/stop-design-slop' / relative
     target = installed / 'skills/stop-design-slop' / relative

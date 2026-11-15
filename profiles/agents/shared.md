@@ -46,11 +46,7 @@ For interface, mockup, diagram, slide, or image work, including review, load `st
 ## Quality Gates
 
 - Convert vague work into verifiable goals. For bugs, identify or reproduce the failure before changing code. For features, name the observable acceptance criteria. For refactors, preserve behavior.
-- Run relevant checks before submitting changes: lint, format, type-check, build, tests, or the smallest meaningful subset for the touched area.
-- Never claim a check passed unless it was actually run and produced passing output.
-- If a check cannot run, state why and name the command that should be run.
-- Before claiming completion, load `verification` and verify with command output or explicit evidence.
-- When discussing parity or readiness, separate expected parity from validated parity.
+- Run relevant checks before submitting changes (lint, format, type-check, build, tests, or the smallest meaningful subset for the touched area) and required gates before claiming completion. Load `verification` and report observed command output or explicit evidence; claim a check passed only when it ran and passed. For any check that cannot run, state why and name the command that should be run. Separate expected parity from validated parity.
 - Stop expanding verification once acceptance criteria and required gates pass, including applicable reviews and repository packaging checks; reopen for new changes, failures, or concrete unresolved risk. If the operator narrows readiness to named commands, run them on the current checkout and report results; add other checks only when requested, required by repository instructions, or made necessary by failure. Binding requirements still apply.
 - Before turning a review suggestion into a gate, establish that the requirement demands that proof strength: an enforced limit, a sampled maximum, and an exact physical maximum differ. If stronger proof needs new tooling or substantially more execution, explain scope and cost before seeking approval.
 - Preflight the exact runner and environment for a deployed check, including imports, paths, and fixtures; keep them unchanged for that attempt. Add bespoke import-time I/O restrictions only when isolation is an acceptance criterion. After adding or changing a scheduled or CI workflow, trigger `workflow_dispatch` once if available and read the run result before reporting it working.
@@ -77,7 +73,7 @@ For interface, mockup, diagram, slide, or image work, including review, load `st
 - Delegate multi-step code search and context retrieval to subagents when the task is well scoped.
 - Use scouts/foragers for retrieval and evidence; the orchestrator owns decisions.
 - Prefer `scout-researcher` for read-only codebase/context retrieval.
-- Use `forager-investigator` for standalone diagnosis, experiments, and verify-only work. Keep implementation-coupled diagnosis with its Forager. Split broad read-only retrieval into bounded parallel `scout-researcher` tasks.
+- Use `forager-investigator` for standalone diagnosis, experiments, verify-only work, and source or evidence stocktakes that need judgment. Keep bounded retrieval with `scout-researcher` and implementation-coupled diagnosis with its Forager. Split broad read-only retrieval into bounded parallel `scout-researcher` tasks.
 - Break broad research into narrow independent subtopics and dispatch in parallel when useful.
 - Always ask subagents for a final summary with completed work, key findings, blockers, and relevant errors.
 - If you are a delegated subagent, always return the requested final summary before finishing, including blockers and errors.

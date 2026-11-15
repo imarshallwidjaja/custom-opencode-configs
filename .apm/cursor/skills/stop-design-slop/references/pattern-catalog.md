@@ -174,3 +174,108 @@ Token compliance mistaken for composition.
 - define within-group, between-group, and section-transition spacing roles;
 - keep dense local relationships tight;
 - use large whitespace selectively to mark major conceptual breaks.
+
+## 13. Accidental geometry
+
+**Symptoms**
+- Sibling rows or cards drift in padding or alignment.
+- Nested corners look mismatched with their container.
+
+**Diagnosis**
+Spacing and shape tokens applied inconsistently, so geometry reads as accidental rather than designed.
+
+**Remedies**
+- Reuse the applicable spacing and shape tokens across siblings.
+- Compare nested radii with the actual inset; for example, an outer 16 px radius with an 8 px inset may use an 8 px inner radius. The numbers illustrate the geometry, not a required token scale.
+
+**Valid exception**
+Different content, optical alignment, or a deliberate shape system calls for different values.
+
+## 14. Icon drift
+
+**Symptoms**
+- Icons in comparable rows have inconsistent boxes, baselines, sizes, or stroke weights, so their labels wander.
+
+**Diagnosis**
+Icons treated as decoration rather than as a column with one role.
+
+**Remedies**
+- Align the icon column and use consistent sizing and stroke within the same role.
+
+**Valid exception**
+Distinct icon roles, or the supplied icon set, require a difference.
+
+## 15. Small-text tracking
+
+**Symptoms**
+- Tight letter spacing makes small labels or metadata hard to read.
+
+**Diagnosis**
+Display-size tracking carried down to sizes it does not suit.
+
+**Remedies**
+- Adjust tracking, size, or weight for legibility at the shipped size.
+
+**Valid exception**
+The existing tracking stays readable at that size and in its context.
+
+## 16. Competing color emphasis
+
+**Symptoms**
+- Many unrelated highlights compete with the action, state, or data a person needs to see.
+
+**Diagnosis**
+Color used for decoration instead of meaning and hierarchy.
+
+**Remedies**
+- Assign emphasis by meaning and hierarchy, and check contrast.
+
+**Valid exception**
+Brand expression or several meaningful data series need several colors. This is not a one-accent rule.
+
+## 17. Ambiguous figures
+
+**Symptoms**
+- Comparable numbers use inconsistent precision or units.
+- A change is shown without its comparison period.
+
+**Diagnosis**
+Figures formatted one at a time instead of as a comparable set.
+
+**Remedies**
+- Format comparable values consistently, label the comparison, and align figures where it helps.
+
+**Valid exception**
+Different precision, units, or formats communicate a real difference.
+
+## 18. Decorative charts
+
+**Symptoms**
+- A sparkline, bar, or chart fills space without showing a useful relationship.
+
+**Diagnosis**
+A chart used as texture rather than as evidence.
+
+**Remedies**
+- Remove it, or show a meaningful comparison with real data or labelled sample data.
+
+**Valid exception**
+A compact chart helps a real trend, comparison, or decision. Preserve meaningful series colors.
+
+## 19. Dead signifiers
+
+**Symptoms**
+- Decoration styled like buttons or chips.
+- Links or buttons that lead to pages or actions that do not exist.
+
+**Diagnosis**
+Misleading signifiers: the interface communicates an action it does not support.
+
+**Remedies**
+- Style only controls as controls.
+- Remove placeholders, or label them as placeholders.
+
+**Valid exception**
+None.
+
+Sections 13 to 18 adapt craft diagnostics from unslop by Damir Sokolovsky (@heydamir), CC BY 4.0, with changes: each issue sits beside its valid exception, and the evidence and the task decide when it applies. See `source-index.md` and `LICENSE.heydamir`. Section 19 restates the interaction-signifier test in `review-rubric.md`.

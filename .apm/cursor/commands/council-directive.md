@@ -48,7 +48,7 @@ State whether the operator should run `/council` in the current session or start
 
 ## Recommended Invocation
 
-If `session mode` is `current`, provide a compact `/council` invocation using the directive. Include a member list only when a resolved member set applies.
+If `session mode` is `current`, provide a compact natural-language `/council` invocation using the directive, such as `/council ask code-reviewer and approach-advisor to assess this plan` followed by the directive. `/council` reads the text after it as ordinary prose, so use plain words rather than flags. Include a member list only when a resolved member set applies.
 
 If `session mode` is `new`, provide a compact `/council` invocation and a paste-ready prompt block for a new chat.
 

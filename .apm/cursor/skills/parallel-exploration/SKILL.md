@@ -169,4 +169,4 @@ No numeric quota or artificial fan-out applies. Dispatch only independent useful
 
 ## Provenance
 
-Locally maintained Cursor adapter of the `parallel-exploration` skill in Agent Hive (`oc-arkive` package 5.2.0, commit `bce587395000ebdb4d381d2ad183b2673b374065`). The independent-slice fan-out and scout-retrieves, parent-reasons invariants are adapted by hand without Hive launch calls. This skill is not synced.
+Locally maintained Cursor adapter of the `parallel-exploration` skill in Agent Hive (`oc-arkive` package version 5.2.0, commit `e3ac0056ffd231cbbd2e3bef8b4434dd4ac1bf54`). The independent-slice fan-out and scout-retrieves, parent-reasons invariants are adapted by hand without Hive launch calls. This skill is not synced.

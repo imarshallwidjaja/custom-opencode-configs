@@ -1,6 +1,6 @@
 # Writing Examples
 
-These are constructed transformations, not corpus samples. Each after-text preserves the source claims needed for the stated audience; any omitted alternatives are noted.
+These examples are constructed, not corpus samples. Each after-text keeps the claims needed for the stated task.
 
 ## Technical / Product
 
@@ -12,7 +12,7 @@ These are constructed transformations, not corpus samples. Each after-text prese
 
 **Preserved:** Webhook receipt, order-schema validation, storage of valid events, HTTP 400 for invalid payloads, and operations-team ownership.
 
-## Professional / Application
+## Professional / Role Application
 
 **Before:**
 > "I led a four-person team that built and operated an event-ingestion pipeline. At 50,000 requests per second, p99 latency rose to 2 seconds. I changed the partition strategy, and p99 latency fell to 200 ms."
@@ -42,15 +42,18 @@ These are constructed transformations, not corpus samples. Each after-text prese
 
 **Preserved:** The team owns operations for the ingestion pipeline. The praise, the discarded-menu narration, and the reassurance are dropped for a reader who is not choosing among those alternatives. If this were an ADR, keep the comparison and the reason Kinesis was rejected.
 
-## Product comparison and claim strength
+## Definition and evaluation
 
 **Before:**
-> "The system uses sensor data to calculate a screening result. The saved screening result and the result reported by the study are the two results to compare. The saved result passed the technical checks; these checks do not establish that the study's analysis has been reproduced."
+> "The service uses sensor readings to calculate a screening result. We have not assessed whether the result is accurate."
 
-**After (mixed audience):**
-> "The system uses sensor data to calculate a screening result. Compare the saved screening result with the result reported by the study. The saved result passed the technical checks. Those checks do not establish that the study's analysis was reproduced."
+**After (definition requested):**
+> "The service uses sensor readings to calculate a screening result."
 
-**Preserved:** The system calculates the result from sensor data, the comparison names both results, and passing technical checks does not establish reproduction of the analysis.
+**After (accuracy assessment requested):**
+> "The service uses sensor readings to calculate a screening result. Its accuracy has not been assessed."
+
+The definition ends after the supported mechanism. The missing assessment matters when accuracy is the question.
 
 ## Saved object and downstream eligibility
 
@@ -64,15 +67,15 @@ These are constructed transformations, not corpus samples. Each after-text prese
 
 **Preserved:** The added words identify the service as the actor, the saved report version as the object, and the checks that passed. They separate those results from the unverified conditions required for publication eligibility, without treating those conditions as sufficient.
 
-## Recorded outcome on rerun
+## Conditional proposal
 
 **Before:**
-> "On rerun, the service can retrieve the recorded acceptance outcome for the same saved result. The source does not say whether scientific calculations run again."
+> "If the operator approves, we may add a retry to the service."
 
 **After (technical register):**
-> "On rerun, the service can retrieve the recorded acceptance outcome for the same saved result. Whether scientific calculations run again is not stated."
+> "With operator approval, we may add a service retry."
 
-**Preserved:** Retrieval is possible for the same saved result; re-execution of the scientific calculations remains unknown.
+**Preserved:** The approval condition and the proposal's tentative commitment.
 
 ## Architecture trade-off
 

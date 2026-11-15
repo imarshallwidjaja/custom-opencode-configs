@@ -23,9 +23,9 @@ Children do not inherit your conversation, your loaded skills, or any guaranteed
 ## Scheduling Rules
 
 - Launch independent read-only seats in one message. A later seat waits only when it needs an earlier result. Blocking does not mean serial.
-- Separate context is not filesystem isolation. A Git branch does not isolate files.
-- Parallel writing lanes each get their own git worktree or isolated copy. One writer may use the shared checkout when no other writer is active. If a separate placement cannot be created, report the blocker. Do not put two writers in one checkout, even on disjoint paths.
-- Direct shared-checkout edits remain valid for a single writer: an explicit request to continue existing uncommitted work, a small mechanical edit on a clean tree with no other writer, or work already inside the isolated directory.
+- Separate context, including a separate assistant session, is not filesystem isolation. A Git branch does not isolate files.
+- Every tracked-write lane, including parallel writing lanes and a small mechanical edit, gets its own git worktree or isolated copy, and each placement has one writer. If a separate placement cannot be created, report the blocker. Do not put two writers in one checkout, even on disjoint paths.
+- Writing in the active checkout is reserved for an operator-authorized continuation of specific existing uncommitted changes there, without overwriting unrelated work, and for work already inside a worktree dedicated to this change. A dirty checkout alone does not justify it. Non-Git and report-only work needs no placement.
 - Shared state, migrations, generated outputs, and a live runtime keep one owner or sequenced access. Separate worktrees do not isolate them.
 
 ## Lane Prompt Requirements
@@ -45,8 +45,9 @@ Each Cursor subagent or lane prompt must be self-contained and Cursor-native. Do
 - Constraints, including standing operator requirements copied verbatim
 - Pointers to governing instructions
 - Authority: the mission mode (implement, fix, refactor, or report-only diagnosis, which includes verify-only work coupled to the lane), whether the child commits and returns a source commit SHA (one per repository when several are involved), and the decisions made only in this session. A child without commit authority returns the base identity, its attributable changed and untracked files, and the checks it ran. In-place and diagnosis missions authorize no commit; integration, push, and cleanup stay with the parent, and a source-side merge happens only under a reconciliation assignment (below). Standalone diagnosis, experiments, and verify-only runs go to `investigator` with an experiment assignment (below)
-- Destination identity: the checkpoint recorded at placement, as path, full ref, and commit (one identity per repository when several are involved), and the instruction to reinspect it at coherent milestones and before returning
-- Verification commands expected for that lane, and the candidate each result must cover. When the checks are not settled, say so; the child then selects them with `verification`, starting from the candidate repository's own guidance
+- Destination identity: the immediate target and the checkpoint recorded at placement, as path, full ref, and commit (one identity per repository when several are involved), confirmed against the intended target before dispatch, and the instruction to reinspect it at coherent milestones and before returning. Name any separately authorized onward destination and its condition without changing the immediate target
+- Placement: the worker's own path and branch in the destination's repository. An isolated placement differs from the destination by design; the destination identity above is what must match the intended target
+- Verification commands expected for that lane, and the candidate each result must cover. Name the claim those checks prove, the affected consumers they reach, and the binding gates, as the Rules' Scoped Claims describe; a small single lane gets the same brief as a decomposed batch. When the checks are not settled, say so; the child then selects them with `verification`, starting from the candidate repository's own guidance
 - Required skills, named exactly. The child loads each one itself, because parent-loaded skills do not propagate
 - Required final summary format
 - Prose contract: for a prose deliverable, state the artifact, audience, voice when specified, and the required writing skills, and require the child to load `unslop` and those skills itself
@@ -60,9 +61,10 @@ Shape of a worker handoff (fictional repository):
 Goal: loadClientConfig (packages/client/src/config.ts:30-58) throws ConfigError('invalid_timeout') for a negative timeoutMs. Done = the new case passes and valid configurations load as before.
 Scope: packages/client/src/config.ts and config.test.ts in /work/client. packages/server has its own loader and stays untouched.
 Preserve: ConfigError codes, the exported loadClientConfig signature, the default timeoutMs of 30000.
-Binding decision: the check lives in loadClientConfig because the socket layer must not learn configuration rules. The error-message wording is illustrative.
-Checks: run the package test file and type-check; report their output with the commit you tested.
-Authority: fix and commit in /work/client and return the exact commit SHA. Do not merge, push, or clean up.
+Binding decision: loadClientConfig performs the check because the socket layer must not depend on configuration rules. The error-message wording is illustrative.
+Checks: run the package test file and type-check. They prove the negative-timeout rejection and that existing configurations still load for the client package's callers; packages/server reads none of this. Report their output with the commit you tested and the scope it covers.
+Authority: fix and commit in your placement and return the exact commit SHA. Do not merge, push, or clean up.
+Placement: /work/client-worktrees/negative-timeout on refs/heads/negative-timeout, created from 9f3c2a1.
 Destination: /work/client, refs/heads/main, 9f3c2a1. Reinspect before returning and report any movement that touches config.ts.
 ```
 
@@ -124,7 +126,7 @@ Reviewers and advisors do not inherit your context either. For an implementation
 - Boundaries: contracts, interfaces, or persisted shapes the change touches, with known consumers, sibling implementations, and owning tests as paths or symbols.
 - Lenses: skills or project rules that bear on this change beyond the required ones.
 - Leads: concerns you noticed in the worker report or diff, each with an anchor and the question that would settle it, marked unverified. Leads direct attention without narrowing the reviewer's scope.
-- Evidence: the worker's verification commands and results, stated deviations, and known risks.
+- Evidence: the worker's verification commands and results, the scope they cover, stated deviations, and known risks.
 - Re-review: prior findings with your decision on each, the prior review's coverage, the fix range (prior to current candidate), and what the fix can affect.
 
 For an independent challenge on a high-risk surface, send an existing reviewer the same candidate with an explicit adversarial posture and name `adversarial-review` as a required skill. Do not invent a new reviewer.
@@ -141,10 +143,8 @@ For writing Cursor subagents or lanes, assign ownership up front:
 ## Cursor Execution Models
 
 - Give each named Cursor subagent a separate self-contained prompt and explicit file ownership.
-- True write isolation requires a separate worktree, isolated project copy, cloud environment, or other separate working directory. A Git branch or separate assistant session does not isolate files.
 - Cursor documents isolated project copies for subagents (each in its own Git worktree and branch) and `/worktree` for a whole chat. Use them when they are exposed and you can confirm the child's directory and branch are separate; otherwise create the worktree yourself with `using-git-worktrees`. This package does not validate those documented capabilities, so confirm the placement instead of assuming it.
-- Parallel writing lanes each get their own git worktree or isolated copy. One writer may use the shared checkout when no other writer is active. If a separate placement cannot be created, report the blocker. Do not put two writers in one checkout, even on disjoint paths.
-- Direct shared-checkout edits remain valid for a single writer: an explicit request to continue existing uncommitted work, a small mechanical edit on a clean tree with no other writer, or work already inside the isolated directory.
+- Placement and its exceptions follow Scheduling Rules above.
 - Keep the parent as integration owner, responsible for reading final summaries, inspecting diffs, resolving conflicts, and running combined verification.
 - A scout that must understand a failure still only retrieves evidence; the parent reasons over it. Non-trivial standalone diagnosis goes to `investigator` or `approach-advisor` as a report-only mission, and diagnosis coupled to an implementation lane stays with its `forager`.
 
@@ -192,10 +192,12 @@ After lanes finish:
 - Recursive delegation by a worker or reviewer.
 - Parent implementation that duplicates an active or completed delegated lane.
 - Treating worktree creation as permission to commit, merge, or push.
+- Dispatching when the recorded destination's repository, path, full ref, or commit does not match the intended target, or when the worker placement is not the expected isolated path and branch in that repository.
+- Treating an isolated placement's own path or branch as a destination mismatch.
 - A worker merging the destination into its source without a reconciliation assignment, or merging checkpoint A instead of the recorded target T.
 - Merging or applying an investigator's variant code, or treating its evidence as a delivered patch.
 - Keeping the only copy of experiment or failure evidence inside a worktree Cursor may prune.
 
 ## Provenance
 
-Cursor-only skill with no Hive source skill. Its worker, experiment, and reviewer handoff fields adapt the worker-assignment, experiment-method, review-handoff, and review-follow-up guidance in the agent prompts of Agent Hive (`oc-arkive` package 5.2.0, commit `bce587395000ebdb4d381d2ad183b2673b374065`) and the invariants of its parallel-dispatch skill, by hand and without Hive tools. This skill is not synced.
+Cursor-only skill with no Hive source skill. Its worker, experiment, and reviewer handoff fields adapt the worker-assignment, experiment-method, review-handoff, and review-follow-up guidance in the agent prompts of Agent Hive (`oc-arkive` package version 5.2.0, commit `e3ac0056ffd231cbbd2e3bef8b4434dd4ac1bf54`) and the invariants of its parallel-dispatch skill, by hand and without Hive tools. This skill is not synced.

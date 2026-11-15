@@ -2,6 +2,11 @@
 
 Access dates: 2026-08-19. Links are provided for traceability; the skill paraphrases rather than reproduces source text.
 
+## Adapted design guidance
+
+- The product direction (character, product world, focal moments, recurring signature), the craft diagnostics in `pattern-catalog.md` sections 13 to 18, and the conditional refinement lenses in `SKILL.md` adapt [unslop by Damir Sokolovsky (@heydamir)](https://github.com/heydamir/unslop/tree/4652254daff586ff4739849395a127b56f7f8cc7/skills/unslop), licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/), as carried in Agent Hive's `stop-design-slop` at commit `e3ac0056ffd231cbbd2e3bef8b4434dd4ac1bf54`. Changes: evidence and task fit govern direction, each craft issue sits beside its valid exception, and the upstream layers become conditional lenses under the hierarchy-first method. Not imported: a compulsory pass order, checklist, or render cap; fixed aesthetic bans; a neutral-and-one-accent mandate; mandatory imagery; and upstream scripts and image-service setup. `../LICENSE.heydamir` holds the license and warranty disclaimer; this notice applies to those adapted portions only, and no endorsement is implied. These are design guidance, not claims established by the research listed below.
+- `scripts/contrast_check.py` and the honesty-and-function checks in `review-rubric.md` adapt [anti-slop by Miqdad Badjuber](https://github.com/miqdadbadjuber/anti-slop), MIT. `../LICENSE.antislop` is the upstream notice as carried in Agent Hive; its header names `references/diagnostics.md`, and in this copy those checks live in `review-rubric.md`.
+
 ## Agent Skills format
 
 1. Agent Skills. **Specification**. Defines the required `SKILL.md` file, YAML frontmatter (`name`, `description`), and optional `scripts/`, `references/`, and `assets/` directories. https://agentskills.io/specification

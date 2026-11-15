@@ -26,6 +26,8 @@ Do **not** interpret this skill as a ban on cards, gradients, pills, rounded cor
 
 When authoring, auditing, modernizing, or reviewing web frontend code (HTML semantics, the modern CSS cascade, layout, container queries, and theming, native `<dialog>` and `popover` overlays, forms and validation, accessibility mechanics, View Transitions and scroll-driven motion, Core Web Vitals, or client-side security), load `modern-web-guidance` alongside this skill when it is available. This skill governs product-derived visual composition, hierarchy, and anti-slop diagnostics; `modern-web-guidance` governs web-platform primitives, UX ergonomics, and compatibility fallbacks.
 
+For image-generated site references or visuals, use `imagegen-frontend-web` when it is available; for image-generated UI mockups or storyboards, use `ui-mockups`. For data-dense work, use `aero-design` if it helps. For actual motion work, use `animate`. These specialists are conditional on the task and may not be installed; this skill does not depend on them.
+
 ## Core operating principle
 
 For every prominent visual decision, be able to answer:
@@ -44,7 +46,7 @@ Acceptable answers usually refer to one or more of:
 
 "It looks modern", "it feels premium", "this is standard SaaS", and "the component library does this" are insufficient.
 
-Removing slop does not produce good design. A result that is merely clean, flat, and grey has also failed; add one governing idea, one clear focal point per screen, and one deliberate accent on purpose.
+Removing slop does not produce good design. A result that is merely clean, flat, and grey has also failed; add one governing idea and a clear focal point per screen, and assign color emphasis by meaning and hierarchy.
 
 ## Mode, brief, and kind of change
 
@@ -62,14 +64,14 @@ When the artifact is the work itself, such as a portfolio or a gallery, let it l
 
 **Refinement preserves; redesign replaces.** Words like polish, tighten, fix, align, quiet down, or simplify mean refinement: the incumbent identity, behavior, copy, and everything outside the requested scope stay. Words like redesign, new direction, or "start over visually" mean redesign: product truth, content, function, native affordances, and constraints stay, and the old look becomes evidence about what to replace. Take the smaller reading when the request is ambiguous, or ask one question if the difference changes the work.
 
-- For refinement, read the incumbent first: inspect the target and at least one representative source of its visual truth (tokens, theme, CSS, a component, or an asset), because a missing design document does not make the project new. Name the defect with the vocabulary in `references/terminology.md`, take the smallest structural change that resolves it (hierarchy and order, grouping, type, spacing, then surfaces and effects), reuse the project's tokens and components, and ask before replacing factual copy or adding a claim, figure, or customer reference.
+- For refinement, read the incumbent first: inspect the target and at least one representative source of its visual truth (tokens, theme, CSS, a component, or an asset), because a missing design document does not make the project new. Name the defect with the vocabulary in `references/terminology.md`, take the smallest structural change that resolves it (hierarchy and order, grouping, type, spacing, then surfaces and effects), reuse the project's tokens and components, and ask before replacing factual copy or adding a claim, figure, or customer reference. Inspect spacing, color, icons, copy, type, layout, details, visuals, and motion when they bear on the request or a diagnosed defect. These are lenses, not required passes or a fixed order, and the hierarchy-first order above still applies. Preserve a sound design, resolve the identified defects, and stop; larger ideas can be recommendations when they fall outside the requested scope.
 - For redesign, replace the visual language as a whole so tokens, components, and copy tone move together, and choose the replacement from a governing composition idea rather than from a split between old and new.
 
 **Motion meets the same question.** It communicates a state change, hierarchy, or continuity, and its intensity follows how often it happens and what it says, not a fixed setting.
 
 **Role boundary.** This skill does not change what a role may do. A read-only reviewer diagnoses and describes the structural change; a role that edits applies it. The tests below are prompts for judgment, not pass or fail gates, and a recorded check names what was inspected or computed.
 
-The mode definitions, the brief-wins rule, and the refinement and redesign split adapt `impeccable` (Apache 2.0) as carried in Agent Hive's `stop-design-slop`; `LICENSE.impeccable` holds the notice. This skill is locally maintained.
+The mode definitions, the brief-wins rule, and the refinement and redesign split adapt `impeccable` (Apache 2.0) as carried in Agent Hive's `stop-design-slop`; `LICENSE.impeccable` holds the notice. The product-world and signature direction, the craft diagnostics in `references/pattern-catalog.md` sections 13 to 18, and the refinement lenses adapt unslop by Damir Sokolovsky (@heydamir), licensed under Creative Commons Attribution 4.0 International, with changes; `LICENSE.heydamir` holds the license and warranty disclaimer, and no endorsement is implied. The contrast script and the honesty-and-function checks adapt anti-slop by Miqdad Badjuber (MIT); `LICENSE.antislop` holds that notice. `references/source-index.md` records the scope of each adaptation. This skill is locally maintained.
 
 ---
 
@@ -85,6 +87,8 @@ Before proposing a layout, identify:
 - **Information density requirement:** is this a reading, comparison, monitoring, investigation, operation, or marketing context?
 - **Real product artifacts:** what authentic screenshots, maps, charts, records, outputs, media, or data can serve as visual material?
 - **Brand character:** what structural traits — not merely colors — should recur? Consider typography, geometry, density, imagery, iconography, motion, chart language, interaction patterns, and tone.
+
+Extend this direction with character and, where the evidence supports it, a product world: the people, objects, materials, or working environment that inform the visual choices. Choose focal moments where color, detail, or a real artifact helps the task, and a small recurring signature when it reinforces identity. The mode and the existing brand decide how expressive these choices can be; a dense operational surface may make its data the focal point.
 
 If these are unknown, default to a restrained wireframe rather than inventing decorative specificity.
 
@@ -141,7 +145,7 @@ When using shadcn, Radix, Material, Carbon, Bootstrap, Tailwind UI, etc.:
 
 ## 6. Run the anti-slop review
 
-Use the tests in `references/review-rubric.md`. Revise until the design passes the task, hierarchy, specificity, grouping, authenticity, and component-library tests.
+Use the tests in `references/review-rubric.md` and the diagnostics in `references/pattern-catalog.md`. Revise until the task, hierarchy, specificity, grouping, authenticity, and component-library tests no longer find a supported problem. The tests and the rubric's score are diagnostic prompts for judgment; its suggested release gate applies only when the project or operator adopts it.
 
 For source rationale and terminology, read:
 
@@ -304,9 +308,9 @@ A useful test: does the interface retain some identity in grayscale?
 
 ---
 
-# Required review tests
+# Review tests
 
-Before approving a screen, answer all of these:
+Before approving a screen, answer these prompts:
 
 1. **Task test** — Is the dominant user task obvious and well-supported?
 2. **Hierarchy test** — Is first/second/third visual priority obvious?
