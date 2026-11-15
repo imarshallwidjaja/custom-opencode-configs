@@ -51,6 +51,7 @@ SKILLS=(
   grilling
   how
   humanizer
+  modern-web-guidance
   orchestrating-ad-hoc-work
   parallel-exploration
   pr-writing
@@ -60,6 +61,7 @@ SKILLS=(
   subagent-delegation
   systematic-debugging
   test-driven-development
+  test-quality
   unslop
   using-git-worktrees
   verification
@@ -96,6 +98,7 @@ CANONICAL_SKILLS=(
 )
 HIVE_BUNDLED_SKILLS=(
   humanizer
+  modern-web-guidance
   stop-design-slop
   stop-slop
   unslop
@@ -487,6 +490,19 @@ def check_exact_names(directory, suffix, expected, label):
     if extra_entries:
         fail(f'{label} contains unsupported entries: {sorted(extra_entries)}')
 
+# The vendored modern-web-guidance guides document W3C secure-context and Local
+# Network Access loopback origins (http://localhost, http://127.0.0.1:<port>) as
+# platform behavior, not as proxy endpoints. Only the local proxy URL check is
+# lifted, and only under that guides tree; every other pattern still applies there.
+loopback_example_root = ('skills', 'modern-web-guidance', 'guides')
+
+def is_loopback_example_guide(path):
+    try:
+        parts = path.relative_to(root).parts
+    except ValueError:
+        return False
+    return parts[:len(loopback_example_root)] == loopback_example_root and len(parts) > len(loopback_example_root)
+
 def check_forbidden_content(path):
     if path.is_symlink() or not path.is_file():
         return
@@ -494,6 +510,8 @@ def check_forbidden_content(path):
         return
     text = read_text(path)
     patterns = private_patterns if attribution_name.match(path.name) else forbidden_patterns
+    if is_loopback_example_guide(path):
+        patterns = [entry for entry in patterns if entry[1] != 'local proxy URL']
     for pattern, label in patterns:
         match = pattern.search(text)
         if match:

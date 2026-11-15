@@ -24,6 +24,8 @@ Apply this skill when creating or reviewing:
 
 Do **not** interpret this skill as a ban on cards, gradients, pills, rounded corners, glass, whitespace, or component libraries. These are legitimate tools. The rule is: **use them only when their semantic, interaction, hierarchy, or brand function can be explained.**
 
+When authoring, auditing, modernizing, or reviewing web frontend code (HTML semantics, the modern CSS cascade, layout, container queries, and theming, native `<dialog>` and `popover` overlays, forms and validation, accessibility mechanics, View Transitions and scroll-driven motion, Core Web Vitals, or client-side security), load `modern-web-guidance` alongside this skill when it is available. This skill governs product-derived visual composition, hierarchy, and anti-slop diagnostics; `modern-web-guidance` governs web-platform primitives, UX ergonomics, and compatibility fallbacks.
+
 ## Core operating principle
 
 For every prominent visual decision, be able to answer:
@@ -346,4 +348,4 @@ When asked to review an existing design:
 
 Optional static heuristic: run `python3 scripts/audit_ui.py <path>` on HTML/CSS/JS/TS/JSX/TSX to flag likely slop signals. Treat its output as prompts for review, never as a design verdict.
 
-Never assert that a colour pairing passes contrast by eye; compute it with `python3 scripts/contrast_check.py <fg> <bg>`, and when text sits over an image or gradient, check the worst spot it passes over. As an anchor, `#555555` on black is 2.82:1 and fails normal text.
+Never assert that a colour pairing passes contrast by eye; compute it with `python3 scripts/contrast_check.py <fg> <bg>`. The script accepts `#RGB` or `#RRGGBB` hex colours, so resolve modern CSS colour expressions such as `oklch()`, `color-mix()`, or `light-dark()` to a hex pair before running it. When text sits over an image or gradient, check the worst spot it passes over. As an anchor, `#555555` on black is 2.82:1 and fails normal text.

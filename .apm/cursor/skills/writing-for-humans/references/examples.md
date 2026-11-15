@@ -6,6 +6,56 @@ These are constructed examples, not external factual claims. Each rewrite preser
 
 Each source note supplies the context for its short before-sentence. The repairs are examples, not required sentence shapes.
 
+**Order and domain terms**
+
+Source: The readiness check runs before the authentication handler. The audience knows the term "authentication handler".
+
+Before: "The readiness check sits at the session entry boundary."
+
+After: "The readiness check runs before the authentication handler."
+
+**Measured and unknown quantities**
+
+Source: On dataset A, median import time fell from 12 s to 9 s. A separate report says only that its numbers improved; its metric and baseline are unavailable.
+
+Before: "Import improved by 3 s. The other numbers improved too."
+
+After: "On dataset A, median import time fell from 12 s to 9 s. The other report says its numbers improved, but does not identify the metric or baseline."
+
+If the other report is irrelevant to the reader's question, omit its vague claim without a gap disclaimer. If the question asks whether that report establishes an improvement, explain the missing metric and baseline.
+
+**Useful connection and redundant gloss**
+
+Source: The snapshot may omit later changes. The report describes the snapshot, so it does not establish the dataset's current state. A snapshot is a saved copy.
+
+Before: "The report describes the snapshot, a saved copy. In other words, it describes the saved copy. The snapshot may omit later changes, so the report does not establish the dataset's current state."
+
+After: "The report describes the snapshot, a saved copy. The snapshot may omit later changes, so the report does not establish the dataset's current state."
+
+**Status and dependency**
+
+Source: The poll is still running. When the poll finishes, the coordinator will report the poll result. Deploy cannot begin until the result is approved. No other task status is supplied.
+
+Before: "The result is the remaining dependency, with reporting following the polling boundary."
+
+After: "The poll is still running. When the poll finishes, the coordinator will report the poll result; deploy cannot begin until the result is approved."
+
+**Metaphor and known operation**
+
+Source: The worker's "safety net" retries a failed upload once. No other behavior is specified.
+
+Before: "The safety net protects uploads."
+
+After: "The worker retries a failed upload once."
+
+**Known jargon and useful passive**
+
+Source: Engineers know the term "write-ahead log". The log is flushed before the transaction is acknowledged; the actor that flushes it is unspecified.
+
+Before: "The write-ahead log is flushed before the transaction is acknowledged."
+
+After: "The write-ahead log is flushed before the transaction is acknowledged."
+
 **Actor and input**
 
 Source: Software uses satellite data to calculate a screening result.
@@ -26,9 +76,11 @@ After: "The processing software returns reports and output records in a defined 
 
 Source: A report generator uses dataset `D-12`. After an analyst approves `D-12`, the generator may reuse a snapshot to create report `R-4`. A snapshot is a saved copy of the dataset at one point in time and may not include later changes to `D-12`. The report describes the data in that snapshot; it does not establish the current state of `D-12`.
 
-Technical peer: "After an analyst approves dataset `D-12`, the report generator may reuse a snapshot, a saved copy of the dataset at one point in time, to create report `R-4`. The snapshot may not include later changes to `D-12`. `R-4` describes the data in that snapshot; it does not establish the current state of `D-12`."
+Technical peer: "After an analyst approves dataset `D-12`, the report generator may reuse a snapshot, a saved copy of the dataset at one point in time, to create report `R-4`. The report describes the data in that snapshot."
 
-Product partner unfamiliar with the implementation: "After an analyst approves dataset `D-12`, the report generator may create report `R-4` using a previously saved copy of the dataset. This copy, called a snapshot, captures the dataset at one point in time and may not include later changes to `D-12`. `R-4` describes the data in that snapshot; it does not establish the current state of `D-12`."
+Product partner unfamiliar with the implementation: "After an analyst approves dataset `D-12`, the report generator may create report `R-4` using a previously saved copy of the dataset. This copy, called a snapshot, captures the dataset at one point in time; `R-4` describes that copy."
+
+Asked whether `R-4` verifies the current dataset: "The snapshot may omit later changes, so `R-4` does not establish the current state of `D-12`."
 
 **Identity, checks, and permitted use**
 
@@ -62,7 +114,43 @@ Source: A coordinator assigns jobs to workers. Workers run the jobs, and the coo
 
 Before: "The architecture reduces processing costs."
 
-After: "The coordinator assigns jobs to workers and records each job's execution cost. Workers run the jobs. The source provides no before-and-after cost measurement."
+Mechanism question: "The coordinator assigns jobs to workers and records each job's execution cost. Workers run the jobs."
+
+Did costs drop? "The coordinator records each job's execution cost, but no before-and-after cost measurement is available."
+
+The missing measurement matters to the second question. It need not accompany the mechanism description.
+
+## Sentence endings, subjects, and deferred nouns
+
+**Required limit written as an evidence contrast**
+
+Source: The focused suite passed on commit `3f1c9e0`. The full suite was not run. The report contract requires every unrun check to be listed.
+
+Before: "The focused suite passed on commit `3f1c9e0`; this is a focused result, not a full-suite pass."
+
+After: "The focused suite passed on commit `3f1c9e0`. The full suite was not run."
+
+The tail classified the evidence by contrast. The repair states what ran, then states the unrun suite the contract requires in its own sentence. No fact is added or dropped.
+
+**Non-human subject and the finding**
+
+Source: Table 2 lists p95 latency for runs 1 to 4. Run 4 has the highest p95, 2.1 s. The median p95 across the four runs is 0.9 s.
+
+Before: "The table shows it. The median hides run 4."
+
+After: "Table 2 lists a p95 of 2.1 s for run 4, the highest of the four runs. The median p95 across the four runs is 0.9 s."
+
+A table can list and a median can be computed; neither can show or hide. The rewrite states the numbers the reader needed.
+
+**Deferred noun**
+
+Source: The token refresher expires sessions early. It needs a fix before the release.
+
+Before: "One component needs attention before the release. It is the token refresher, which expires sessions early."
+
+After: "The token refresher expires sessions early and needs a fix before the release."
+
+Name the thing in the sentence that introduces it.
 
 ## Preserve uncertainty
 
@@ -116,9 +204,11 @@ The rewrite preserves the supplied severity label. A correctness reviewer might 
 >
 > Open: the tax and credit-note views reuse the invoice table and have no screenshots.
 
-Each affirmative sentence carries the scope its exclusion stated. For a reader who would still expect a forecast, add "usage charts do not show forecasts" once, beside the chart.
+Each affirmative sentence states supported scope without claiming it is exhaustive. If the request asks whether the charts forecast usage, answer that question directly.
 
 A runbook guard keeps its form. "Do not fail over while replication lag exceeds 30 s" stays as written, because "fail over when lag is under 30 s" turns a guard into a trigger.
+
+A caption can say "Search composer" without calling the image illustrative or high quality. When documenting a button by its exact product label, retain that quoted label; ordinary interface copy can be revised when requested.
 
 ## Rejected alternatives
 

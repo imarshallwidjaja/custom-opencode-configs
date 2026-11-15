@@ -79,6 +79,7 @@ HIVE_BUNDLED_SKILLS=(
   hive-config
   how
   humanizer
+  modern-web-guidance
   orchestrating-ad-hoc-work
   parallel-exploration
   pr-writing
@@ -88,6 +89,7 @@ HIVE_BUNDLED_SKILLS=(
   stop-slop
   systematic-debugging
   test-driven-development
+  test-quality
   unslop
   verification
   why

@@ -45,11 +45,13 @@ IMPORTED_SKILLS = (
     'grilling',
     'how',
     'humanizer',
+    'modern-web-guidance',
     'pr-writing',
     'project-verification',
     'stop-slop',
     'systematic-debugging',
     'test-driven-development',
+    'test-quality',
     'unslop',
     'verification',
     'why',
@@ -184,6 +186,11 @@ CURSOR_REWRITES = {
         ),
         (
             'SKILL.md',
+            '- After each `question` call returns, record the exchange',
+            '- After each question-tool call returns, record the exchange',
+        ),
+        (
+            'SKILL.md',
             'Grilling itself creates no Hive feature, plan, or other Hive state.',
             'Grilling itself creates no plan or other durable state.',
         ),
@@ -201,8 +208,12 @@ CURSOR_REWRITES = {
         ),
         (
             'SKILL.md',
-            "Create no native skill as the project's guide by default. When the operator asks for one, it must be loaded through the native skill tool, which reading its file does not replace, and the copy the host loaded must match the candidate under test rather than a cached or parent copy.",
-            "Create no skill as the project's guide by default. When the operator asks for one, Cursor applies it or you read its installed `SKILL.md`; the copy used must match the candidate under test rather than a cached or parent copy.",
+            'A missing or malformed manifest is a package defect, not native readiness.\n'
+            '\n'
+            "Load the candidate's skill through the native skill tool and confirm the loaded copy matches the candidate, not a cached or parent copy. If host discovery or candidate-identity access is unavailable, or the loaded copy is not the candidate's, read the candidate file as guidance and report it as not natively loaded. Reading does not satisfy an explicit requirement to load natively; report that acceptance unmet.",
+            'A missing or malformed manifest is a package defect, not a skill Cursor can load.\n'
+            '\n'
+            "Load the candidate's skill through Cursor's own skill loading and confirm the loaded copy matches the candidate, not a cached or parent copy. If Cursor does not discover the skill or cannot show which copy it loaded, or the loaded copy is not the candidate's, read the candidate file as guidance and report that you read it manually rather than loaded it. Reading does not satisfy an explicit requirement to load the skill through Cursor's skill loading; report that acceptance unmet.",
         ),
         (
             'SKILL.md',
@@ -238,8 +249,8 @@ CURSOR_REWRITES = {
     'verification': (
         (
             'SKILL.md',
-            "Hive prescribes no location, filename, heading, or format for either, so do not search the tree for a guide no instruction names. When the pointer names a native skill, load it with the native skill tool, because reading its file does not load it, and confirm the loaded copy is the candidate's; when it is unavailable, report that and keep this skill's baseline without searching generated skill caches for a copy.",
-            "No location, filename, heading, or format is prescribed for either, so do not search the tree for a guide no instruction names. When the pointer names a skill, apply it or read its installed `SKILL.md` when Cursor does not apply it automatically, and confirm the copy used is the candidate's; when it is unavailable, report that and keep this skill's baseline without searching other installed or cached copies for a substitute.",
+            "Hive prescribes no location, filename, heading, or format for either, so do not search the tree for a guide no instruction names. When the pointer names a native skill, load it with the native skill tool, because reading its file does not load it, and confirm the loaded copy is the candidate's. If host discovery or candidate-identity access is unavailable, or the loaded copy is not the candidate's, read the candidate project skill file as guidance, report it as not natively loaded, and retain this skill's baseline without searching generated skill caches for a copy. A missing or malformed `SKILL.md` is a package defect. Reading cannot satisfy an explicit requirement to load natively; report that acceptance unmet.",
+            "No location, filename, heading, or format is prescribed for either, so do not search the tree for a guide no instruction names. When the pointer names a skill, load it through Cursor's own skill loading, because reading its file is not a load, and confirm the loaded copy is the candidate's. If Cursor does not discover the skill or cannot show which copy it loaded, or the loaded copy is not the candidate's, read the candidate project skill file as guidance, report that you read it manually rather than loaded it, and retain this skill's baseline without searching other installed or cached copies for a substitute. A missing or malformed `SKILL.md` is a package defect. Reading cannot satisfy an explicit requirement to load the skill through Cursor's skill loading; report that acceptance unmet.",
         ),
     ),
     'writing-for-agents': (

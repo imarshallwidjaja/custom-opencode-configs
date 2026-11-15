@@ -1,13 +1,13 @@
 # Vocabulary, register, attribution, and formatting
 
-Use patterns in context. A cluster can reveal a writing problem; an isolated word is not a blacklist match. One hit is weak evidence; several together in one passage are the tell. Leave a word alone inside a quotation, a product name, or a passage that discusses the word. Every example below is constructed and its rewrite adds no facts.
+Use patterns in context; `writing-for-humans` owns calibration. No token proves AI authorship. Leave a word alone inside a quotation, a product name, or a passage that discusses the word. Every example below is constructed and its rewrite adds no facts.
 
 ## Doing the reader's work
 
-Test each sentence by deleting it: if the reader can still recover the meaning, leave it deleted.
+Apply the deletion test in the main skill's rewrite step 5 to these patterns.
 
 1. Defining a word the reader knows ("Revoke the token, which invalidates the session.").
-2. Spelling out the implication ("This means that...", "In other words..."), including the trailing -ing rider (", highlighting the team's commitment to...", ", underscoring...", ", reflecting a broader shift").
+2. Unnecessarily restating an implication ("This means that...", "In other words..."), including the trailing -ing rider (", highlighting the team's commitment to...", ", underscoring...", ", reflecting a broader shift"); distinguish it from a causal or ordering explanation the reader needs.
 3. Stating the conclusion the facts already delivered ("So the lesson is...").
 4. Pointing ("Notice how...", "As you can see...", "What this shows is...").
 5. Telling the reader how to feel ("This is exciting.", "This should worry you.").
@@ -37,7 +37,7 @@ Before: "The tool offers a seamless way to export rows as CSV."
 
 After: "The tool exports rows as CSV."
 
-Marketing register is fine in an ad and a tell elsewhere. Outside ads, the marketing terms in the high-frequency list under "Vocabulary clusters and copula avoidance" (empower, unlock, seamless, and the like) count as marketing register, and so do these: streamline, revolutionize, transform (as hype), supercharge, harness the power of, best-in-class, world-class, in an ever-changing landscape, the landscape of, we're thrilled/excited to announce, take it to the next level.
+Marketing register can fit an ad and distract elsewhere. Examine these terms in context, including the reader and selected voice: streamline, revolutionize, transform (as hype), supercharge, harness the power of, best-in-class, world-class, in an ever-changing landscape, the landscape of, we're thrilled/excited to announce, take it to the next level.
 
 ## Notability as a substitute for substance
 
@@ -63,7 +63,7 @@ Watch for "Despite its... faces several challenges", "Despite these challenges",
 
 High-frequency words to examine in clusters: Additionally, align with, crucial, cutting-edge, delve, elevate, emphasizing, empower, enduring, enhance, fostering, game-changer, garner, highlight (verb), highlighting, interplay, intricate/intricacies, journey (figurative), key (adjective), landscape (abstract noun), meticulous, next-level, pivotal, revolutionary (figurative), robust (figurative), seamless, showcase, showcasing, tapestry (abstract noun), testament, underscore (verb), unlock (figurative), valuable, vibrant.
 
-Stock AI vocabulary, rarely chosen by working writers, so a hit is drift rather than style: bolster, illuminate, elucidate, transcend, intertwine, espouse, exemplify, underpin, synergy, beacon, symphony, kaleidoscope, myriad, plethora, advancements, game-changing, unparalleled, commendable, indelible, poignant, tireless, unwavering, unyielding, timeless, ever-evolving. Phrases: shed light on, grapple with, rich tapestry, navigate the complexities, paving the way, look no further.
+Other words to examine in context: bolster, illuminate, elucidate, transcend, intertwine, espouse, exemplify, underpin, synergy, beacon, symphony, kaleidoscope, myriad, plethora, advancements, game-changing, unparalleled, commendable, indelible, poignant, tireless, unwavering, unyielding, timeless, ever-evolving. Phrases: shed light on, grapple with, rich tapestry, navigate the complexities, paving the way, look no further.
 
 Also examine superficially scientific vocabulary such as causal, empirical, and correlate when it dresses up an unsupported claim. Keep those words when they are the accurate technical term. This is not a model-specific diagnostic or an authorship claim.
 
@@ -72,6 +72,23 @@ Words to watch: serves as/stands as/marks/represents/functions as/operates as [a
 Before: "The gateway serves as the entry point and boasts support for signed requests."
 
 After: "The gateway is the entry point and accepts signed requests."
+
+## Figures with literal replacements
+
+These figures recur in technical prose and hide the relation they stand for. Replace each with the literal word, naming the specific thing when the sentence needs it:
+
+| Figure | Literal replacement |
+|---|---|
+| load-bearing | required, or depended on (name by what) |
+| earns its keep, earns its place | is needed (say for what) |
+| lives in | is defined in, or is stored in |
+| sits at | runs before or after, or is located in |
+| smoking gun | the evidence, named |
+| footgun | the error-prone API, with the error named |
+| quietly | cut it, or name what happens without notice |
+| the shape of | the structure or format |
+
+A field's own terms stay: "test seam", "memory leak", and "race condition" are the names engineers use for those things.
 
 ## Constructions nobody says out loud
 
@@ -91,11 +108,11 @@ For example, "from X to Y" needs a meaningful scale. Keep distinct topics instea
 
 ## Uncertainty and source gaps
 
-Remove stacked modals such as "could potentially possibly" while retaining the meaningful qualifier. A historical inference remains an inference. Model-training disclaimers do not belong in the artifact, but a real evidence gap does.
+Remove stacked modals such as "could potentially possibly" while retaining the meaningful qualifier. A retained historical inference remains an inference. Apply the `writing-for-humans` reader-consequence test to evidence gaps.
 
-Words to watch: "as of [date]", "Up to my last training update", "based on available information", "not widely documented/available", and "While specific details are limited, the [subject] likely...". These can leak model meta or invent an absence and then fill it with a plausible story. Do not speculate into a gap you just declared. State the gap plainly, and state a date or figure only when the source supplies it.
+Words to watch: "as of [date]", "Up to my last training update", "based on available information", "not widely documented/available", and "While specific details are limited, the [subject] likely...". These can leak model meta or invent an absence and then fill it with a plausible story. Do not speculate into a gap; state a necessary gap plainly and use dates or figures the source supplies.
 
-Keep real source dates, time bounds, and explicitly supplied hypotheses with their uncertainty. This diagnostic does not authorize deleting an author's hypothesis merely because it is uncertain; it prevents an editor inventing one to fill missing evidence.
+Keep the uncertainty of retained dates, time bounds, and hypotheses. Uncertainty alone is not a reason to delete a relevant hypothesis or invent one to fill missing evidence.
 
 Before: "The service could potentially have failed during the deploy; the logs are unavailable."
 
@@ -123,13 +140,17 @@ After: "The support team rewrote the guide for the new roles."
 
 If the input did not name the actor of this same action, do not invent "the support team".
 
-## Inanimate subjects with human verbs
+## Non-human subjects
 
-"The roadmap wants" or "the dashboard understands" gives an abstraction a mind. Describe actual behavior using supplied facts. "The report shows" and "the form submits" are ordinary product verbs, not defects.
+A non-human subject gets only a verb it can literally perform, and the sentence states the finding. "Table 2 lists the p95 for each run", "AGENTS.md says to rebuild first", and "the UI hides the panel" are literal: a table lists, a document says, an interface hides. Sources say, write, report, and find, as "Constructions nobody says out loud" sets out. "The median hides it", "the test knows", and "the plan wants" give an abstraction a mind; bare pointing such as "the table shows it" names no finding. Rewrite with the actual behavior or the number from the source.
 
-Before: "The dashboard understands your priorities and opens the three cohorts you pinned last."
+Source note: the test clears the cache before it runs; Table 3 lists a first-request latency of 840 ms.
 
-After: "The dashboard opens the three cohorts you pinned last."
+Before: "The test knows the cache is cold, and the table shows it."
+
+After: "The test clears the cache before it runs. Table 3 lists a first-request latency of 840 ms."
+
+Use only facts the source supplies. If it gives no number, name what the table lists instead of inventing one.
 
 ## Mechanical formatting
 

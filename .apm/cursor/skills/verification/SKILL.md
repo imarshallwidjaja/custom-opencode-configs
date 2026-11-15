@@ -47,7 +47,7 @@ Unless the assignment also grants implementation authority, verifying reports an
 - No completion claims without actual command output or tool-result evidence that applies to the candidate being claimed.
 - Rationalizations are not evidence.
 - Reading code is not verification.
-- Worker reports are attributed evidence, not independent verification. A report must include the command/tool result and tested-candidate details; worker prose alone is not evidence.
+- Worker reports are attributed evidence. They do not count as independent verification. A report must include the command/tool result and tested-candidate details; worker prose alone is not evidence.
 - A source-backed trace can expose tool output, but it does not attest the tested Git candidate, current integration, or mutable live/artifact inputs and is not a result cache.
 - Session recency neither proves nor invalidates evidence. Establish whether the tested candidate and relevant inputs still apply.
 - Verify the claim being made, not a nearby claim. Build proves build. Lint proves lint. Tests prove only what they exercise.
@@ -68,10 +68,11 @@ For each coherent claim group:
 
 When the assignment, plan, or a binding repository or operator requirement already names checks adequate for the claim, run those without recataloguing the project's checks. When the choice is open:
 
-- Read the candidate's applicable `AGENTS.md`: the instruction files in the worktree and repository under test that cover the changed paths, which in a composite workspace means each affected repository's own root. It holds concise verification guidance or a scoped pointer to the project's canonical detailed guide; follow the pointer for detail. No location, filename, heading, or format is prescribed for either, so do not search the tree for a guide no instruction names. When the pointer names a skill, apply it or read its installed `SKILL.md` when Cursor does not apply it automatically, and confirm the copy used is the candidate's; when it is unavailable, report that and keep this skill's baseline without searching other installed or cached copies for a substitute.
+- Read the candidate's applicable `AGENTS.md`: the instruction files in the worktree and repository under test that cover the changed paths, which in a composite workspace means each affected repository's own root. It holds concise verification guidance or a scoped pointer to the project's canonical detailed guide; follow the pointer for detail. No location, filename, heading, or format is prescribed for either, so do not search the tree for a guide no instruction names. When the pointer names a skill, load it through Cursor's own skill loading, because reading its file is not a load, and confirm the loaded copy is the candidate's. If Cursor does not discover the skill or cannot show which copy it loaded, or the loaded copy is not the candidate's, read the candidate project skill file as guidance, report that you read it manually rather than loaded it, and retain this skill's baseline without searching other installed or cached copies for a substitute. A missing or malformed `SKILL.md` is a package defect. Reading cannot satisfy an explicit requirement to load the skill through Cursor's skill loading; report that acceptance unmet.
 - When no such entry exists, select from the repository's existing scripts, CI workflows, and test owners.
 - A pointer whose target is missing, unreadable, or does not cover the scope it claims is a guidance defect. Report it. Checks it does not affect may still run, but an overall PASS cannot rest on proof the guide was meant to supply.
 - Guidance describes method; it does not add or drop a required gate by itself. Repository, operator, and plan obligations stay binding. When guidance conflicts with one, report the conflict to the obligation's owner and continue only independent work; never defer a gate on a guide's say-so.
+- Choose focused reusable controls and owning checks adequate for the changed claim, plus binding gates. Run a full journey when the request, risk, or a gate warrants it. Keep evidence proportional to the check and retain required evidence. State covered, mocked, omitted, and bypassed surfaces. An API result never substitutes for a UI pass.
 - Read and run project guidance, scripts, and dependencies from the candidate's own worktree and repository. A parent's cached skill copy or a canonical sibling checkout is not the candidate, and global or shared instructions are guidance, not candidate source. When a check needs another repository or a gate outside your authority, return the mismatch to whoever assigned the work (the primary, or the operator when you are the primary) instead of running the canonical sibling or deferring the gate.
 
 ### Candidate and Input Applicability
@@ -83,11 +84,20 @@ When the assignment, plan, or a binding repository or operator requirement alrea
 - If ownership or impact cannot be bounded, select a broader coherent existing check and report any missing check. Unknown impact is not an empty green result.
 - Required checks that are skipped, unrun, failed, or blocked are not PASS. Optional skips may be reported as skipped.
 
+### Scoped Claims
+
+A scoped change is complete when fresh, executed proof covers the behavior it changed and the connections that behavior reaches. An earlier whole-product pass is not a prerequisite for finishing it. Existing test coverage helps you choose checks; a pass needs an observed execution that applies to this candidate, either run now or an earlier result kept under the reuse rule above.
+
+- **Smallest sufficient proof.** Prefer deterministic owning tests, a constrained integration, or a walkthrough of the changed flow. Before relying on a command, read what it actually expands to, the setup it performs, and how long its fixtures and state live.
+- **Affected connections.** A check is affected when an input it reads changed: source, fixtures, schemas and contracts, lockfiles and configuration, generated artifacts, the build or runner, or relevant runtime inputs. Sharing a package or file with the change does not show that by itself. A material shared input, such as a common fixture, schema, or build stage, extends the affected set to every check that reads it. Content that no build, generator, prompt, test, check, or runtime reads needs a content and format check, not a runtime run; changed prompts, generated content, and documents a test or check reads still get their owning checks.
+- **Claim scope.** Report a focused pass as proof of what it exercised, never as full-product certification. Real affected consumers, binding repository, operator, and plan gates, necessary build, artifact, isolation, and release checks, and known in-scope failures remain obligations. Never weaken an assertion, a fixture, or a trial count to reach green.
+- **Proof that outgrows the task.** When credible proof would materially expand verification cost or scope beyond the task and no requirement already demands it, look for a bounded alternative first. If none is credible, explain the gap, the proof that would close it, and its cost, and ask whoever assigned the work before expanding; a subagent returns that question to its parent. Until then, report the claim unproven. Proportionate owning checks and required gates run without this question. The broader fallback for impact that cannot be bounded follows the bounded-alternative-then-ask rule above when no requirement demands it and its cost is materially disproportionate; the unbounded impact stays reported, never counted as a pass.
+
 ## Rigor By Risk
 
 | Change type | Minimum useful verification |
 |---|---|
-| Docs, prompts, metadata | Spot-check changed content and syntax/format if applicable |
+| Docs, prompts, metadata | Spot-check changed content and syntax/format if applicable; run the owning checks of any prompt, generated, test, check, or runtime consumer that reads it |
 | Logic change | Relevant tests plus one edge/error path when practical |
 | API, tool, or public interface | Build/typecheck plus tests or consumer-style invocation |
 | Bug fix | Reproduce original symptom when practical, then verify fix and regression coverage |
@@ -146,7 +156,7 @@ If a check fails:
 
 Use PARTIAL only for environmental or tool limitations, such as unavailable services, missing credentials, or a server that cannot start for reasons outside the change. Do not use PARTIAL for uncertainty when a check ran.
 
-When output is missing or candidate applicability cannot be established, report UNVERIFIED or BLOCKED, never PASS. After a correction, preserve the original failure, verify the owning regression, and rerun affected consumer and integrated gates; unaffected results stay under the reuse rule above. An unexplained green retry does not resolve an intermittent failure.
+When output is missing or candidate applicability cannot be established, report UNVERIFIED or BLOCKED, never PASS. After a correction to product, test, fixture, harness, or content, preserve the original failure, rerun the corrected cases and the owning regression, and rerun affected consumer and integrated gates; unaffected results stay under the reuse rule above with a concrete reason, and a commit, session, or merge alone does not invalidate them. Before a costly rerun, recover retained evidence that still applies. Keep each run's actual exit status and output before truncation or cleanup. A required gate that is still missing runs within your authority or is reported unmet. An unexplained green retry does not resolve an intermittent failure.
 
 ## Output Formats
 
@@ -160,6 +170,7 @@ When output is missing or candidate applicability cannot be established, report 
 **Output observed**: [relevant output excerpt]
 **Candidate and inputs**: [tested ref/commit, relevant dirty changes and mutable inputs, and why evidence still applies]
 **Attribution**: [direct observation or attributed worker result]
+**Scope**: [what the evidence covers, earlier evidence reused with its reason, and obligations still open]
 **Result**: PASS / FAIL / PARTIAL / UNVERIFIED / BLOCKED
 ```
 

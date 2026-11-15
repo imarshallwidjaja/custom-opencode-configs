@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "upstreamRepository": "https://github.com/imarshallwidjaja/agent-hive.git",
-  "commit": "bce587395000ebdb4d381d2ad183b2673b374065",
+  "commit": "e3ac0056ffd231cbbd2e3bef8b4434dd4ac1bf54",
   "sourcePath": "packages/opencode-hive/src/agents/engineering-judgment.ts",
   "packageVersion": "5.2.0",
-  "sha256": "1822eb875787f4cb0d89d68e34987905e1dbadb0ed2b295c7e426cdbcb6edfc0"
+  "sha256": "51743c95bea050fba217bb238d3efbb9b9916b03f133b071755bf9e0a506c62c"
 }

@@ -108,6 +108,7 @@
       "model": "openai/gpt-6.1-terra",
       "variant": "medium",
       "autoLoadSkills": [
+        "modern-web-guidance",
         "web-design-guidelines",
         "stop-design-slop"
       ]
@@ -133,6 +134,7 @@
       "model": "openai/gpt-6.1-terra",
       "variant": "high",
       "autoLoadSkills": [
+        "modern-web-guidance",
         "web-design-guidelines",
         "stop-design-slop"
       ]
@@ -198,6 +200,7 @@
       "variant": "high",
       "autoLoadSkills": [
         "stop-design-slop",
+        "modern-web-guidance",
         "web-design-guidelines"
       ]
     }

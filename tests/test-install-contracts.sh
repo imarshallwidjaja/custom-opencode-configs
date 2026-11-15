@@ -24,9 +24,9 @@ sandbox_agents_skills
 
 REPO_FIXTURE="${TMPDIR}/reporoot"
 # Cursor skills that Hive also bundles, and the name the Cursor bundle retired.
-HIVE_BUNDLED_NAMES="humanizer stop-design-slop stop-slop unslop writing-for-agents writing-for-humans"
+HIVE_BUNDLED_NAMES="humanizer modern-web-guidance stop-design-slop stop-slop unslop writing-for-agents writing-for-humans"
 HIVE_RETIRED_NAME=writing-policy
-OPENCODE_HIVE_BUNDLED_NAMES="adversarial-review agents-md-mastery background-delegation brainstorming code-design-principles complexity-audit complexity-review context-engineering dispatching-parallel-agents executing-plans grilling hive-config how humanizer orchestrating-ad-hoc-work parallel-exploration pr-writing project-verification starting-ad-hoc-implementation stop-design-slop stop-slop systematic-debugging test-driven-development unslop verification why writing-for-agents writing-for-humans writing-plans"
+OPENCODE_HIVE_BUNDLED_NAMES="adversarial-review agents-md-mastery background-delegation brainstorming code-design-principles complexity-audit complexity-review context-engineering dispatching-parallel-agents executing-plans grilling hive-config how humanizer modern-web-guidance orchestrating-ad-hoc-work parallel-exploration pr-writing project-verification starting-ad-hoc-implementation stop-design-slop stop-slop systematic-debugging test-driven-development test-quality unslop verification why writing-for-agents writing-for-humans writing-plans"
 OPENCODE_RETIRED_NAMES="writing-policy code-reviewer docker-mastery verification-before-completion verification-reviewer ast-grep using-git-worktrees finishing-a-development-branch consolidate-test-suites root-cause-finder context-mode"
 OPENCODE_SHADOW_NAMES="${OPENCODE_HIVE_BUNDLED_NAMES} ${OPENCODE_RETIRED_NAMES}"
 
@@ -194,7 +194,7 @@ provenance = {
 PY
 
   # Cursor skills
-  for skill in adversarial-review agents-md-mastery brainstorming code-design-principles complexity-audit complexity-review finishing-a-development-branch grilling how humanizer orchestrating-ad-hoc-work parallel-exploration pr-writing project-verification stop-slop subagent-delegation systematic-debugging test-driven-development unslop using-git-worktrees verification why writing-for-agents writing-for-humans; do
+  for skill in adversarial-review agents-md-mastery brainstorming code-design-principles complexity-audit complexity-review finishing-a-development-branch grilling how humanizer modern-web-guidance orchestrating-ad-hoc-work parallel-exploration pr-writing project-verification stop-slop subagent-delegation systematic-debugging test-driven-development test-quality unslop using-git-worktrees verification why writing-for-agents writing-for-humans; do
     mkdir -p "${REPO_FIXTURE}/.apm/cursor/skills/${skill}"
     cat > "${REPO_FIXTURE}/.apm/cursor/skills/${skill}/SKILL.md" <<SKILL
 ---
@@ -2819,8 +2819,10 @@ for name, expected in docs_specialists.items():
         errors.append(f"{name} must keep {router} ahead of prose depth skills")
 for name in ("forager-ui", "ui-reviewer", "ui-design-advisor"):
     skills = configured_inherited_skills(name)
-    if "web-design-guidelines" not in skills or "stop-design-slop" not in skills:
-        errors.append(f"{name} configured inherited skills missing UI guidance")
+    # oc-arkive@5.2.0 lacks modern-web-guidance, so web-design-guidelines stays until the pin advances.
+    missing_ui = [skill for skill in ("modern-web-guidance", "web-design-guidelines", "stop-design-slop") if skill not in skills]
+    if missing_ui:
+        errors.append(f"{name} configured inherited skills missing UI guidance {missing_ui}")
 for name in list(agents) + list(custom):
     skills = configured_inherited_skills(name)
     declared = declared_skills(custom.get(name) if name in custom else agents.get(name))
@@ -3544,7 +3546,7 @@ for relative in docs:
     text = (root / relative).read_text(encoding='utf-8')
     lowered = text.casefold()
     required = (
-        ('bce587395000ebdb4d381d2ad183b2673b374065', 'Engineering Judgment provenance pin'),
+        ('e3ac0056ffd231cbbd2e3bef8b4434dd4ac1bf54', 'Engineering Judgment provenance pin'),
         ('opencode receives engineering judgment from the installed plugin', 'OpenCode delivery'),
         ('cursor cannot load the plugin prompt directly', 'Cursor plugin limitation'),
         ('each installed agent file carries', 'agent composition'),
@@ -3561,7 +3563,7 @@ for relative in docs:
 vendor = root / 'vendor/oc-arkive/engineering-judgment/engineering-judgment.md'
 provenance = json.loads((vendor.parent / 'provenance.json').read_text(encoding='utf-8'))
 expected_release = {
-    'commit': 'bce587395000ebdb4d381d2ad183b2673b374065',
+    'commit': 'e3ac0056ffd231cbbd2e3bef8b4434dd4ac1bf54',
     'packageVersion': '5.2.0',
 }
 for field, expected in expected_release.items():
@@ -3691,7 +3693,7 @@ provenance = json.loads(provenance_path.read_text(encoding='utf-8'))
 errors = []
 if provenance.get('schemaVersion') != 2:
     errors.append('provenance schemaVersion must be 2')
-if provenance.get('commit') != 'bce587395000ebdb4d381d2ad183b2673b374065' or provenance.get('packageVersion') != '5.2.0':
+if provenance.get('commit') != 'e3ac0056ffd231cbbd2e3bef8b4434dd4ac1bf54' or provenance.get('packageVersion') != '5.2.0':
     errors.append(f'unexpected Hive skill pin: {provenance.get("commit")!r} {provenance.get("packageVersion")!r}')
 engineering = json.loads((root / 'vendor/oc-arkive/engineering-judgment/provenance.json').read_text(encoding='utf-8'))
 if engineering.get('commit') != provenance.get('commit') or engineering.get('packageVersion') != provenance.get('packageVersion'):
@@ -3740,10 +3742,13 @@ else
   fail "68e: vendored Cursor Hive skills do not match provenance, share one pin, or lost licenses and scripts"
 fi
 
-if "${BASELINE_PWD}/scripts/cursor-assets.sh" validate >"${TMPDIR}/validate68f.out" 2>"${TMPDIR}/validate68f.err"; then
-  pass "68f: real worktree Cursor validation passes with Hive skill provenance present"
+# The real tree includes a modern-web-guidance guide that documents loopback
+# origins, so this pass also proves the guide-scoped local proxy URL exemption.
+if grep -Fq 'http://127.0.0.1:' "${BASELINE_PWD}/.apm/cursor/skills/modern-web-guidance/guides/security/local-network-access.md" \
+  && "${BASELINE_PWD}/scripts/cursor-assets.sh" validate >"${TMPDIR}/validate68f.out" 2>"${TMPDIR}/validate68f.err"; then
+  pass "68f: real worktree Cursor validation passes with Hive skill provenance and loopback-documenting guides present"
 else
-  fail "68f: real worktree Cursor validation failed: $(cat "${TMPDIR}/validate68f.err")"
+  fail "68f: real worktree loopback guide is missing or Cursor validation failed: $(cat "${TMPDIR}/validate68f.err")"
 fi
 
 if [[ ! -e "${REPO_FIXTURE}/${hive_skill_provenance_rel}" ]] && "${CURSOR_HELPER}" validate >"${TMPDIR}/validate68g.out" 2>"${TMPDIR}/validate68g.err"; then
@@ -4501,7 +4506,7 @@ done
 install68p_status=0
 env -u CURSOR_CONFIG_DIRS CURSOR_CONFIG_DIR="${td68p}" "${BASELINE_PWD}/scripts/cursor-assets.sh" install >"${TMPDIR}/install68p.out" 2>"${TMPDIR}/install68p.err" || install68p_status=$?
 if [[ "${install68p_status}" -eq 1 ]]; then
-  if python3 - "${BASELINE_PWD}" "${td68p}" "${AGENTS_SKILLS_DIR}" "${TMPDIR}/install68p.err" <<'PY'
+  if python3 - "${BASELINE_PWD}" "${td68p}" "${AGENTS_SKILLS_DIR}" "${TMPDIR}/install68p.err" "${HIVE_BUNDLED_NAMES}" <<'PY'
 import hashlib
 import json
 import sys
@@ -4511,6 +4516,7 @@ root = Path(sys.argv[1])
 installed = Path(sys.argv[2])
 agents = Path(sys.argv[3])
 err = Path(sys.argv[4]).read_text(encoding='utf-8')
+hive_bundled = sys.argv[5].split()
 provenance = json.loads((root / 'vendor/oc-arkive/cursor-skills/provenance.json').read_text(encoding='utf-8'))
 errors = []
 for name, entry in provenance['skills'].items():
@@ -4536,7 +4542,7 @@ for relative in local_files:
         errors.append(f'installed stop-design-slop/{relative} must be a regular file')
     elif source.read_bytes() != target.read_bytes():
         errors.append(f'installed stop-design-slop/{relative} does not match the Cursor copy')
-for name in ('humanizer', 'stop-design-slop', 'stop-slop', 'unslop', 'writing-for-agents', 'writing-for-humans'):
+for name in hive_bundled:
     stale = agents / name / 'SKILL.md'
     if not stale.is_file() or stale.read_text(encoding='utf-8') != f'stale agents {name}\n':
         errors.append(f'{name} agents copy was not left in place')
@@ -4661,6 +4667,44 @@ expect_validate_fail "shared command duplicated under Cursor commands is rejecte
 rm -f "${REPO_FIXTURE}/.apm/prompts/interview-drill-down.prompt.md"
 expect_validate_fail "shared command without its canonical source is rejected" "missing canonical shared command source"
 
+# Loopback URLs stay forbidden in delivered assets. Only the vendored
+# modern-web-guidance guides may document W3C secure-context and Local Network
+# Access loopback origins, and every other pattern still applies to them.
+printf '\nRoute requests through http://localhost:4000 first.\n' >> "${REPO_FIXTURE}/.apm/cursor/rules/default-agent.md"
+expect_validate_fail "Rules naming a loopback URL are rejected" "rules/default-agent.md contains local proxy URL"
+
+printf '\nRoute requests through http://127.0.0.1:4000 first.\n' >> "${REPO_FIXTURE}/.apm/cursor/skills/modern-web-guidance/SKILL.md"
+expect_validate_fail "modern-web-guidance SKILL.md naming a loopback URL is rejected" "skills/modern-web-guidance/SKILL.md contains local proxy URL"
+
+mkdir -p "${REPO_FIXTURE}/.apm/cursor/skills/modern-web-guidance/references"
+printf 'Route requests through http://localhost:4000 first.\n' >> "${REPO_FIXTURE}/.apm/cursor/skills/modern-web-guidance/references/proxy.md"
+expect_validate_fail "modern-web-guidance file outside guides/ naming a loopback URL is rejected" "skills/modern-web-guidance/references/proxy.md contains local proxy URL"
+
+printf '\nRoute requests through http://0.0.0.0:4000 first.\n' >> "${REPO_FIXTURE}/.apm/cursor/skills/how/SKILL.md"
+expect_validate_fail "another skill naming a loopback URL is rejected" "skills/how/SKILL.md contains local proxy URL"
+
+# The guide scope needs the real provenance-tracked skill, so these cases run
+# against a copy of the real tracked Cursor assets.
+real_loopback="${TMPDIR}/real-loopback"
+mkdir -p "${real_loopback}"
+( cd "${BASELINE_PWD}" && git ls-files -z -- .apm vendor scripts/cursor-assets.sh scripts/sync-cursor-hive-skills.py profiles/personal ) \
+  | ( cd "${BASELINE_PWD}" && xargs -0 cp --parents -t "${real_loopback}" )
+loopback_guide_relative=".apm/cursor/skills/modern-web-guidance/guides/security/local-network-access.md"
+loopback_guide="${real_loopback}/${loopback_guide_relative}"
+expect_real_guide_fail() {
+  local label="$1" expected="$2" log="${TMPDIR}/validate-loopback-leak.err"
+  if ! bash "${real_loopback}/scripts/cursor-assets.sh" validate >"${TMPDIR}/validate-loopback-leak.out" 2>"${log}" && grep -Fq -- "${expected}" "${log}"; then
+    pass "68s: ${label}"
+  else
+    fail "68s: ${label}: $(cat "${log}")"
+  fi
+  cp "${BASELINE_PWD}/${loopback_guide_relative}" "${loopback_guide}"
+}
+printf '\nCall hive_status first.\n' >> "${loopback_guide}"
+expect_real_guide_fail "modern-web-guidance guide still rejects Hive runtime syntax" "skills/modern-web-guidance/guides/security/local-network-access.md contains Hive tool name"
+printf '\nSee /home/someone/notes.\n' >> "${loopback_guide}"
+expect_real_guide_fail "modern-web-guidance guide still rejects private data" "skills/modern-web-guidance/guides/security/local-network-access.md contains absolute home-directory path"
+
 # Installers agree on the Hive-bundled and retired classification.
 if python3 - "${BASELINE_PWD}" "${OPENCODE_HIVE_BUNDLED_NAMES}" <<'PY'
 import importlib.util
@@ -4684,11 +4728,11 @@ errors = []
 cursor_bundled = array('scripts/cursor-assets.sh', 'HIVE_BUNDLED_SKILLS')
 opencode_bundled = array('scripts/install-profile.sh', 'HIVE_BUNDLED_SKILLS')
 # Cursor installs a selected subset; OpenCode detects every plugin-owned name.
-if cursor_bundled != {'humanizer', 'stop-design-slop', 'stop-slop', 'unslop', 'writing-for-agents', 'writing-for-humans'}:
+if cursor_bundled != {'humanizer', 'modern-web-guidance', 'stop-design-slop', 'stop-slop', 'unslop', 'writing-for-agents', 'writing-for-humans'}:
     errors.append(f'Cursor Hive-bundled skills drifted: {sorted(cursor_bundled)}')
 expected_opencode = set(sys.argv[2].split())
 if opencode_bundled != expected_opencode:
-    errors.append(f'OpenCode Hive-bundled skills must match all 29 current names: {sorted(opencode_bundled)}')
+    errors.append(f'OpenCode Hive-bundled skills must match all 31 current names: {sorted(opencode_bundled)}')
 if 'writing-policy' not in array('scripts/install-profile.sh', 'OPENCODE_RETIRED_SKILLS'):
     errors.append('OpenCode must report retired writing-policy')
 if 'writing-policy' in cursor_bundled:

@@ -47,6 +47,8 @@ Review like a senior engineer: notice where the change could go wrong, dig into 
 
 For a re-review, first confirm that each prior finding is closed, then investigate the fix delta and what it can affect.
 
+When reviewing changed assertions, test coverage claims, or duplicate tests, load `test-quality` and apply it within this review's scope, deletion and equivalence bar, and churn budget. If it is missing or cannot be loaded, report the precise affected review coverage as a gap and do not claim that obligation complete. This is a scoped review obligation, not a repository-wide audit or TDD selection.
+
 ## Simplicity Passes
 
 ### 1. Logic Shape
