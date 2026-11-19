@@ -21,7 +21,7 @@ Only user presets can have `"default": true`. When the user says *"make `<built-
 
 ## Applying a preset
 
-> **Existing diagrams:** these rules apply at generation time. To re-theme a `.drawio` that already exists, run `<this-skill-dir>/bin/run restyle.py diagram.drawio --preset <name>` — it applies the palette (hue-mapped), font, and extras without touching layout or edge routing.
+> **Existing diagrams:** these rules apply at generation time. To re-theme a `.drawio` that already exists, run `<this-skill-dir>/scripts/run restyle.py diagram.drawio --preset <name>` — it applies the palette (hue-mapped), font, and extras without touching layout or edge routing.
 
 When SKILL.md's Step 0 identified a preset, it fully replaces the built-in palette, shape keywords, edge defaults, and font for this diagram — do not mix values from the built-in color table.
 

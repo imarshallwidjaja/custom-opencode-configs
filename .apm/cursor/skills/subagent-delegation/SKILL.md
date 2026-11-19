@@ -44,7 +44,7 @@ Each Cursor subagent or lane prompt must be self-contained and Cursor-native. Do
 - Dependencies and assumptions
 - Constraints, including standing operator requirements copied verbatim
 - Pointers to governing instructions
-- Authority: the mission mode (implement, fix, refactor, or report-only diagnosis, which includes verify-only work coupled to the lane), whether the child commits and returns a source commit SHA (one per repository when several are involved), and the decisions made only in this session. A child without commit authority returns the base identity, its attributable changed and untracked files, and the checks it ran. In-place and diagnosis missions authorize no commit; integration, push, and cleanup stay with the parent, and a source-side merge happens only under a reconciliation assignment (below). Standalone diagnosis, experiments, and verify-only runs go to `investigator` with an experiment assignment (below)
+- Authority: the mission mode (implement, fix, refactor, or report-only diagnosis, which includes verify-only work coupled to the lane), whether the child commits and returns a source commit SHA (one per repository when several are involved), whether a new external dependency is authorized, and the decisions made only in this session. A child without commit authority returns the base identity, its attributable changed and untracked files, and the checks it ran. In-place and diagnosis missions authorize no commit; integration, push, and cleanup stay with the parent, and a source-side merge happens only under a reconciliation assignment (below). Standalone diagnosis, experiments, and verify-only runs go to `investigator` with an experiment assignment (below)
 - Destination identity: the immediate target and the checkpoint recorded at placement, as path, full ref, and commit (one identity per repository when several are involved), confirmed against the intended target before dispatch, and the instruction to reinspect it at coherent milestones and before returning. Name any separately authorized onward destination and its condition without changing the immediate target
 - Placement: the worker's own path and branch in the destination's repository. An isolated placement differs from the destination by design; the destination identity above is what must match the intended target
 - Verification commands expected for that lane, and the candidate each result must cover. Name the claim those checks prove, the affected consumers they reach, and the binding gates, as the Rules' Scoped Claims describe; a small single lane gets the same brief as a decomposed batch. When the checks are not settled, say so; the child then selects them with `verification`, starting from the candidate repository's own guidance
@@ -164,6 +164,7 @@ For writing Cursor subagents or lanes, assign ownership up front:
 After lanes finish:
 
 - Read each final summary. Worker prose is attributed evidence, not integrated acceptance; read any reported adaptations and design friction before accepting a green result.
+- Decide each returned conflict yourself: amend the assignment or ask the operator. A returned unrequested behavior, public-contract, or external-dependency change needs the operator's decision before you authorize it.
 - Materialize or integrate isolated results into an integration workspace before assessing the combined change.
 - Do not run installs, builds, formatters, generators, or tests in a directory a live writer still occupies.
 - Run combined verification in the integration workspace once no live writer occupies it.
@@ -172,6 +173,7 @@ After lanes finish:
 - Collect the reviews the Rules require for the settled candidate before remediation: `code-reviewer` and a proportional `simplicity-reviewer` pass for source changes, and `vulnerability-reviewer` when the operator requested that scope. Reviewer severity does not decide acceptance.
 - Give the follow-up child the prior and current candidate, the findings to close, the fix diff, and the pertinent evidence. That follow-up is a fresh child.
 - Re-review when a fix invalidates evidence, a material finding is newly supported, or a required review is missing. Stop when required reviews and applicable checks hold.
+- Keep structural proposals from reviewers separate from findings, and give a follow-up child one only after the Rules' Review Follow-Up has settled its disposition and authority.
 - Resolve conflicts intentionally and rerun affected checks.
 - Commit only under the integration authority settled before placement and only with the recorded command output.
 - Cleanup isolated working directories and temporary artifacts only after integration, verification, diff review, and review gates are complete.
@@ -200,4 +202,4 @@ After lanes finish:
 
 ## Provenance
 
-Cursor-only skill with no Hive source skill. Its worker, experiment, and reviewer handoff fields adapt the worker-assignment, experiment-method, review-handoff, and review-follow-up guidance in the agent prompts of Agent Hive (`oc-arkive` package version 5.2.0, commit `e3ac0056ffd231cbbd2e3bef8b4434dd4ac1bf54`) and the invariants of its parallel-dispatch skill, by hand and without Hive tools. This skill is not synced.
+Cursor-only skill with no Hive source skill. Its worker, experiment, and reviewer handoff fields adapt the worker-assignment, experiment-method, review-handoff, and review-follow-up guidance in the agent prompts of Agent Hive (`oc-arkive` package version 5.2.0, commit `e3ac0056ffd231cbbd2e3bef8b4434dd4ac1bf54`) and the invariants of its parallel-dispatch skill, by hand and without Hive tools. The external-dependency authority, returned-change operator decision, and structural-proposal follow-up rules were folded in by hand from Agent Hive `v5.3.0` (commit `5c163be5075e5928bc798b9882ff3c32161e8b8e`). This skill is not synced.

@@ -18,7 +18,7 @@ Transform your job search with AI-powered resume tailoring that goes beyond simp
 - 🔍 Deep Research: Analyzes company culture, role requirements, and success profiles
 - 💬 Branching Discovery: Surfaces undocumented experiences through conversational interviews
 - 🎯 Smart Matching: Confidence-scored content selection with transparent gap identification
-- 📄 Multi-Format Output: Professional MD, DOCX, PDF, and interview prep reports
+- 📄 Multi-Format Output: Professional MD and interview prep reports, plus DOCX when a Word-writing capability produces it and PDF when you request it and a PDF-writing or conversion capability produces it
 - 🔄 Self-Improving: Library grows with each successful resume
 
 **Perfect for:**
@@ -54,7 +54,7 @@ The skill guides you through:
 
 - Claude Code with skills enabled
 - Existing resume library (markdown format)
-- Optional: WebSearch, document-skills plugin
+- Optional: WebSearch, a skill or tool that creates DOCX or PDF files
 
 ## Demo Video (Optional)
 

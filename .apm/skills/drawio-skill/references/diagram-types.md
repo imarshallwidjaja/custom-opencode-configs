@@ -8,7 +8,7 @@ Read this file when:
 
 ## ERD (Entity-Relationship Diagram)
 
-**From SQL DDL, don't hand-build**: `<this-skill-dir>/bin/run sqlerd.py schema.sql -o graph.json` parses `CREATE TABLE` into per-table nodes (PK/FK-marked column lists) + crow's-foot FK edges for autolayout. Hand-build with the styles below when there's no DDL to parse.
+**From SQL DDL, don't hand-build**: `<this-skill-dir>/scripts/run sqlerd.py schema.sql -o graph.json` parses `CREATE TABLE` into per-table nodes (PK/FK-marked column lists) + crow's-foot FK edges for autolayout. Hand-build with the styles below when there's no DDL to parse.
 
 | Element | Style | Notes |
 |---------|-------|-------|
@@ -32,7 +32,7 @@ Read this file when:
 
 ## Sequence Diagram
 
-**Don't hand-place sequence geometry** — `<this-skill-dir>/bin/run seqlayout.py seq.json -o out.drawio` computes all lifeline/activation-bar/arrow coordinates deterministically from a participants + messages JSON (schema in the script docstring), using exactly the styles below. Hand-edit the output only for fragments (alt/loop frames), which are out of its scope.
+**Don't hand-place sequence geometry** — `<this-skill-dir>/scripts/run seqlayout.py seq.json -o out.drawio` computes all lifeline/activation-bar/arrow coordinates deterministically from a participants + messages JSON (schema in the script docstring), using exactly the styles below. Hand-edit the output only for fragments (alt/loop frames), which are out of its scope.
 
 | Element | Style | Notes |
 |---------|-------|-------|
@@ -45,7 +45,7 @@ Read this file when:
 
 ## C4 Model (System Context / Container / Component)
 
-**Don't hand-build** — `<this-skill-dir>/bin/run c4.py c4.json -o out.drawio` generates the whole multi-page set (one page per level, drill-down links from parent elements to child pages, Graphviz placement; schema in the script docstring). The styles below are what it emits — for hand-tweaks afterwards:
+**Don't hand-build** — `<this-skill-dir>/scripts/run c4.py c4.json -o out.drawio` generates the whole multi-page set (one page per level, drill-down links from parent elements to child pages, Graphviz placement; schema in the script docstring). The styles below are what it emits — for hand-tweaks afterwards:
 
 | Element | Style | Notes |
 |---------|-------|-------|
@@ -93,7 +93,7 @@ For neural network architecture diagrams — ideal for papers targeting NeurIPS,
 
 ## SysML (Block Definition / Internal Block / Requirement / Parametric)
 
-draw.io ships a native SysML 1.x shape library (`mxgraph.sysml.*`, ~60 shapes) — run `<this-skill-dir>/bin/run shapesearch.py "sysml <keyword>"` for any element not listed below. Stereotype labels use guillemets as the first label line: `&#171;block&#187;` (HTML entities for « »). SysML behavioral diagrams (activity, state machine, use case, sequence) reuse the UML presets above; search `shapesearch.py "sysml activity"` / `"sysml state"` for the SysML-specific variants.
+draw.io ships a native SysML 1.x shape library (`mxgraph.sysml.*`, ~60 shapes) — run `<this-skill-dir>/scripts/run shapesearch.py "sysml <keyword>"` for any element not listed below. Stereotype labels use guillemets as the first label line: `&#171;block&#187;` (HTML entities for « »). SysML behavioral diagrams (activity, state machine, use case, sequence) reuse the UML presets above; search `shapesearch.py "sysml activity"` / `"sysml state"` for the SysML-specific variants.
 
 ### Block Definition Diagram (bdd)
 
@@ -139,7 +139,7 @@ draw.io ships a native SysML 1.x shape library (`mxgraph.sysml.*`, ~60 shapes) �
 
 ## BPMN (Business Process)
 
-draw.io ships ~200 native BPMN 2.0 shapes (`mxgraph.bpmn.*`). The official styles carry a long `points=[...]` connection-point list — run `<this-skill-dir>/bin/run shapesearch.py "bpmn <element>"` for the full string; the styles below omit it for brevity and still render correctly.
+draw.io ships ~200 native BPMN 2.0 shapes (`mxgraph.bpmn.*`). The official styles carry a long `points=[...]` connection-point list — run `<this-skill-dir>/scripts/run shapesearch.py "bpmn <element>"` for the full string; the styles below omit it for brevity and still render correctly.
 
 | Element | Style | Notes |
 |---------|-------|-------|
@@ -160,7 +160,7 @@ draw.io ships ~200 native BPMN 2.0 shapes (`mxgraph.bpmn.*`). The official style
 
 ## Network Topology
 
-Generic vocabulary is the `mxgraph.networks` library — one shared style prefix, per-element `shape=`. For **vendor-specific** icons (Cisco `mxgraph.cisco19`/`cisco_safe`, rack `mxgraph.rack`, cloud vendors), run `<this-skill-dir>/bin/run shapesearch.py "<vendor> <device>"` instead.
+Generic vocabulary is the `mxgraph.networks` library — one shared style prefix, per-element `shape=`. For **vendor-specific** icons (Cisco `mxgraph.cisco19`/`cisco_safe`, rack `mxgraph.rack`, cloud vendors), run `<this-skill-dir>/scripts/run shapesearch.py "<vendor> <device>"` instead.
 
 Shared prefix (every node below): `fontColor=#0066CC;verticalAlign=top;verticalLabelPosition=bottom;labelPosition=center;align=center;html=1;outlineConnect=0;fillColor=#CCCCCC;strokeColor=#6881B3;gradientColor=none;gradientDirection=north;strokeWidth=2;`
 

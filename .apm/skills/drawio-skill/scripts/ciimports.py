@@ -15,7 +15,7 @@ DAG (every job of the previous stage), matching GitLab's execution order.
   python3 ciimports.py .github/workflows/ci.yml -o graph.json
   python3 autolayout.py graph.json -o pipeline.drawio
 
-Requires PyYAML (provided by this skill's uv project; invoke via bin/run).
+Requires PyYAML (provided by this skill's uv project; invoke via scripts/run).
 
 Usage: python3 ciimports.py <repo-root | workflow.yml ...> [-o graph.json]
        [--direction TB|LR]
@@ -139,7 +139,7 @@ def main():
     try:
         import yaml
     except ImportError:
-        sys.exit("error: PyYAML is missing — invoke this script via bin/run (uv), not system python3")
+        sys.exit("error: PyYAML is missing — invoke this script via scripts/run (uv), not system python3")
 
     files = [f for p in args.paths for f in find_workflows(p)]
     nodes, edges = [], []

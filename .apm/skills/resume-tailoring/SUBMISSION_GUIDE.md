@@ -49,7 +49,7 @@ Transform your job search with AI-powered resume tailoring that goes beyond simp
 - 🔍 Deep Research: Analyzes company culture, role requirements, and success profiles
 - 💬 Branching Discovery: Surfaces undocumented experiences through conversational interviews
 - 🎯 Smart Matching: Confidence-scored content selection with transparent gap identification
-- 📄 Multi-Format Output: Professional MD, DOCX, PDF, and interview prep reports
+- 📄 Multi-Format Output: Professional MD and interview prep reports, plus DOCX when a Word-writing capability produces it and PDF when you request it and a PDF-writing or conversion capability produces it
 - 🔄 Self-Improving: Library grows with each successful resume
 
 **Perfect for:**
@@ -76,7 +76,7 @@ The skill will automatically:
 3. Create optimized template (with checkpoint)
 4. Offer branching experience discovery
 5. Match content with confidence scores (with checkpoint)
-6. Generate MD + DOCX + PDF + Report
+6. Generate MD + Report, plus DOCX when a Word-writing capability produces it and PDF when you request it and a PDF-writing or conversion capability produces it
 7. Optionally update library
 ```
 
@@ -90,7 +90,7 @@ The skill will automatically:
 
 **Optional:**
 - WebSearch capability (for company research)
-- document-skills plugin (for DOCX/PDF generation)
+- a skill or tool that creates DOCX or PDF files (for DOCX/PDF generation)
 
 ---
 

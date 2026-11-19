@@ -24,7 +24,7 @@ Read this when something looks wrong in the output (rendering, export, layout, e
 | PDF export fails | Ensure Chromium is available (draw.io bundles it on desktop) |
 | Background color wrong in CLI export | Known CLI bug; add `--transparent` flag or set background via style |
 | Vision returns 400 "Could not process image" on draft PNG | Re-export the preview without `-e` (issue #8). Root cause is a truncated IEND chunk in `-e` PNGs, not the `zTXt` chunk itself — but skipping `-e` for the preview is the simplest fix. |
-| Final `-e` PNG won't open in image viewers / vision APIs | Run `<this-skill-dir>/bin/run repair_png.py <path>`. draw.io CLI emits `-e` PNGs with an 8-byte truncation at IEND. SVG/PDF unaffected. |
+| Final `-e` PNG won't open in image viewers / vision APIs | Run `<this-skill-dir>/scripts/run repair_png.py <path>`. draw.io CLI emits `-e` PNGs with an 8-byte truncation at IEND. SVG/PDF unaffected. |
 | WSL2: `drawio` / `draw.io` not found | The CLI lives on the Windows side. Use the Windows desktop exe via `/mnt/c`: `"/mnt/c/Program Files/draw.io/draw.io.exe"` (or per-user `"/mnt/c/Users/<you>/AppData/Local/Programs/draw.io/draw.io.exe"`). |
 | WSL2: opening an exported file fails with a `/mnt/c/...`-style path | `cmd.exe` can't resolve WSL paths — convert first: `cmd.exe /c start "" "$(wslpath -w diagram.drawio.png)"`. The empty `""` after `start` is the (required) window title. |
 | Browser URL opens to a blank/empty diagram (Windows/WSL2) | `cmd.exe`'s `start` treats `&` as a separator and drops everything after `#` — so the `#R…`/`#create=…` fragment (the whole diagram) is lost. Never pass the URL straight to `start`. Write a `.url` shortcut file and open *that* (see "WSL2 / Windows" below). |
@@ -53,7 +53,7 @@ cmd.exe /c start "" "$(wslpath -w diagram.drawio.png)"
 diagram. Write a `.url` shortcut and open it instead, so the URL survives intact:
 
 ```bash
-URL=$(<this-skill-dir>/bin/run encode_drawio_url.py --edit diagram.drawio)
+URL=$(<this-skill-dir>/scripts/run encode_drawio_url.py --edit diagram.drawio)
 TMP=$(mktemp --suffix=.url)
 printf '[InternetShortcut]\r\nURL=%s\r\n' "$URL" > "$TMP"
 cmd.exe /c start "" "$(wslpath -w "$TMP")"

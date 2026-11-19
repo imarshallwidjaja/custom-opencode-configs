@@ -689,8 +689,6 @@ source_manifests = (
         (
             '.gitignore',
             'SKILL.md',
-            'bin',
-            'bin/run',
             'data',
             'data/SHAPE-INDEX-NOTICE.md',
             'data/lobe-icons.json',
@@ -738,6 +736,7 @@ source_manifests = (
             'scripts/relabel.py',
             'scripts/repair_png.py',
             'scripts/restyle.py',
+            'scripts/run',
             'scripts/runbook.py',
             'scripts/rustimports.py',
             'scripts/seqlayout.py',

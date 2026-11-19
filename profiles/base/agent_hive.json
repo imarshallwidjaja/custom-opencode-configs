@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/imarshallwidjaja/agent-hive/v5.2.0/packages/opencode-hive/schema/agent_hive.schema.json",
+  "$schema": "https://raw.githubusercontent.com/imarshallwidjaja/agent-hive/v5.3.0/packages/opencode-hive/schema/agent_hive.schema.json",
   "enableToolsFor": [],
   "disableSkills": [],
   "agentMode": "dedicated",
@@ -103,7 +103,6 @@
       "variant": "medium",
       "autoLoadSkills": [
         "modern-web-guidance",
-        "web-design-guidelines",
         "stop-design-slop"
       ]
     },
@@ -129,7 +128,6 @@
       "variant": "high",
       "autoLoadSkills": [
         "modern-web-guidance",
-        "web-design-guidelines",
         "stop-design-slop"
       ]
     },
@@ -203,8 +201,7 @@
       "variant": "high",
       "autoLoadSkills": [
         "stop-design-slop",
-        "modern-web-guidance",
-        "web-design-guidelines"
+        "modern-web-guidance"
       ]
     }
   },
@@ -261,7 +258,8 @@
       "model": "openai/gpt-6.1-sol",
       "description": "Default for standalone diagnosis, experiments, judgment-based stocktakes, and verify-only work whose deliverable is evidence or a conclusion. Can assess source and evidence without running code, and investigate runtime or browser targets without a Git checkout. Scope scratch and runtime effects and experimental variants explicitly; product fixes require a separate implementation assignment. Diagnosis coupled to an authorized fix stays with its implementation owner. Bounded retrieval stays with scout-researcher, Hive session or worktree forensics with hive-helper, and architecture or tradeoff decisions with the advisors.",
       "autoLoadSkills": [
-        "verification"
+        "verification",
+        "cymbal"
       ],
       "variant": "high"
     },

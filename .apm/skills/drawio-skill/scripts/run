@@ -3,8 +3,8 @@
 # Works from any cwd; the venv lives next to the skill, not in the user project.
 #
 # Usage:
-#   bin/run autolayout.py graph.json -o diagram.drawio
-#   terraform show -json | bin/run tfstate.py - -o graph.json
+#   scripts/run autolayout.py graph.json -o diagram.drawio
+#   terraform show -json | scripts/run tfstate.py - -o graph.json
 set -euo pipefail
 
 skill_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

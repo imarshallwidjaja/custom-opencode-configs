@@ -38,7 +38,7 @@ Use this skill when:
 3. Create template (with user checkpoint)
 4. Optional: Branching experience discovery
 5. Match content with confidence scoring
-6. Generate MD + DOCX + PDF + Report
+6. Generate MD + Report, plus DOCX when a Word-writing capability produces it and PDF when the user requests it and a PDF-writing or conversion capability produces it
 7. User review → Optional library update
 
 ## Implementation
@@ -132,7 +132,7 @@ When multi-job mode is activated, see `multi-job-workflow.md` for complete workf
 │   ├─ Research (company + role benchmarking)                 │
 │   ├─ Template generation                                    │
 │   ├─ Content matching (uses enriched library)              │
-│   └─ Generation (MD + DOCX + Report)                        │
+│   └─ Generation (MD + Report; DOCX/PDF only if produced)    │
 │ Interactive or Express mode                                 │
 └─────────────────────────────────────────────────────────────┘
                            ↓
@@ -744,14 +744,14 @@ Wait for user approval before generation.
 
 **Output:** `{Name}_{Company}_{Role}_Resume.md`
 
-**4.2 DOCX Generation:**
+**4.2 DOCX Generation (when a document capability is available):**
 
-**Use document-skills:docx:**
+Look for a capability that writes Word documents in this session: an available skill whose description covers creating `.docx` files, or an exposed document tool. Load or use it and follow its own instructions. This skill does not ship a DOCX generator.
+
+When no such capability is available, skip DOCX. Deliver the Markdown resume and report that the DOCX file was not produced because no document capability was available. Do not promise a DOCX file you cannot create.
 
 ```
-REQUIRED SUB-SKILL: Use document-skills:docx
-
-Create Word document with:
+Formatting targets for the Word document:
 - Professional fonts (Calibri 11pt body, 12pt headers)
 - Proper spacing (single within sections, space between)
 - Clean bullet formatting (proper numbering config, NOT unicode)
@@ -760,28 +760,23 @@ Create Word document with:
 - Bold/italic emphasis (company names, titles, dates)
 - Page breaks if 2-page resume
 
-See docx skill documentation for:
-- Paragraph and TextRun structure
-- Numbering configuration for bullets
-- Heading levels and styles
-- Spacing and margins
+The document capability's own instructions govern paragraph structure,
+bullet numbering, heading styles, spacing, and margins.
 ```
 
-**Output:** `{Name}_{Company}_{Role}_Resume.docx`
+**Output:** `{Name}_{Company}_{Role}_Resume.docx` (only when generated)
 
 **4.3 PDF Generation (Optional):**
 
-**If user requests PDF:**
+**If user requests PDF:** look for an available skill or tool that creates or converts PDF files, and follow its instructions. When none is available, report that the PDF was not produced and why.
 
 ```
-OPTIONAL SUB-SKILL: Use document-skills:pdf
-
-Convert DOCX to PDF OR generate directly
+Convert the DOCX to PDF if one was generated, OR generate the PDF directly
 Ensure formatting preservation
 Professional appearance for direct submission
 ```
 
-**Output:** `{Name}_{Company}_{Role}_Resume.pdf`
+**Output:** `{Name}_{Company}_{Role}_Resume.pdf` (only when generated)
 
 **4.4 Generation Summary Report:**
 
@@ -848,9 +843,10 @@ Professional appearance for direct submission
 
 FILES CREATED:
 - {Name}_{Company}_{Role}_Resume.md
-- {Name}_{Company}_{Role}_Resume.docx
+{- {Name}_{Company}_{Role}_Resume.docx (if generated)}
 - {Name}_{Company}_{Role}_Resume_Report.md
-{- {Name}_{Company}_{Role}_Resume.pdf (if requested)}
+{- {Name}_{Company}_{Role}_Resume.pdf (if generated)}
+{NOT PRODUCED: {format} - {reason} (for each requested format that was skipped)}
 
 QUALITY METRICS:
 - JD Coverage: {percentage}%
@@ -900,9 +896,9 @@ Which option?"
    Source: {current_directory}/{Name}_{Company}_{Role}_Resume.md
    Destination: {resume_library}/{Name}_{Company}_{Role}_Resume.md
 
-   Also move:
-   - .docx file
-   - .pdf file (if exists)
+   Also move each companion file that was generated:
+   - .docx file (if generated)
+   - .pdf file (if generated)
    - _Report.md file
    ```
 
@@ -978,8 +974,9 @@ Which option?"
 ```
 "Resume files saved to current directory:
 - {Name}_{Company}_{Role}_Resume.md
-- {Name}_{Company}_{Role}_Resume.docx
+{- {Name}_{Company}_{Role}_Resume.docx (if generated)}
 - {Name}_{Company}_{Role}_Resume_Report.md
+{- {Name}_{Company}_{Role}_Resume.pdf (if generated)}
 
 Not added to library - you can manually move later if desired."
 ```
@@ -1124,7 +1121,7 @@ Your preference?"
 **Error Recovery:**
 - All checkpoints allow going back to previous phase
 - User can request adjustments at any checkpoint
-- Generation failures (DOCX/PDF) fall back to markdown-only
+- Missing document capabilities or generation failures (DOCX/PDF) fall back to markdown-only, and the report names the format that was not produced
 - Progress saved between phases (can resume if interrupted)
 
 **Graceful Degradation:**
@@ -1146,7 +1143,7 @@ SKILL:
 3. Template: Features PM2 Azure Eng Systems role (most relevant)
 4. Discovery: Surfaces VS Code extension, Bhavana AI side project
 5. Assembly: 92% JD coverage, 75% direct matches
-6. Generate: MD + DOCX + Report
+6. Generate: MD + Report, plus DOCX when a Word-writing capability produces it
 7. User approves → Library updated with new resume + 6 discovered experiences
 
 RESULT: Highly competitive application leveraging internal experience
@@ -1302,7 +1299,7 @@ PASS CRITERIA:
 
 **Test 6: Multi-format Generation**
 ```
-- Generate MD, DOCX, PDF, Report
+- Generate MD and Report, plus DOCX when a Word-writing capability produces it and PDF when the user requests it and a PDF-writing or conversion capability produces it
 - Verify formatting consistency
 PASS CRITERIA:
 - All formats readable

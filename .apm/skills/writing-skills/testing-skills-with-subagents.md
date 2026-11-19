@@ -1,16 +1,16 @@
 # Testing Skills With Subagents
 
-**Load this reference when:** creating or editing skills, before deployment, to verify they work under pressure and resist rationalization.
+**Load this reference when:** TDD-style behavioral evaluation is selected for a skill, usually a material instruction change to a discipline-enforcing skill whose behavior under pressure is the claim. Editorial edits need the focused text and syntax checks in `SKILL.md`, not this campaign.
 
 ## Overview
 
-**Testing skills is just TDD applied to process documentation.**
+**This reference applies the TDD cycle to process documentation when that evaluation is selected.**
 
 You run scenarios without the skill (RED - watch agent fail), write skill addressing those failures (GREEN - watch agent comply), then close loopholes (REFACTOR - stay compliant).
 
-**Core principle:** If you didn't watch an agent fail without the skill, you don't know if the skill prevents the right failures.
+**Core principle:** When a skill change claims to prevent a behavioral failure, a baseline run without the change shows which failure it must prevent.
 
-**REQUIRED BACKGROUND:** You MUST understand superpowers:test-driven-development before using this skill. That skill defines the fundamental RED-GREEN-REFACTOR cycle. This skill provides skill-specific test formats (pressure scenarios, rationalization tables).
+**Background:** `test-driven-development` defines the RED-GREEN-REFACTOR cycle this reference maps onto skills. Load it when this evaluation is selected; this reference supplies the skill-specific test formats (pressure scenarios, rationalization tables). If that skill is unavailable, report it as not loaded and use the mapping below.
 
 **Complete worked example:** See examples/AGENTS_MD_TESTING.md for a full test campaign testing AGENTS.md documentation variants.
 
@@ -44,7 +44,7 @@ Same cycle as code TDD, different test format.
 
 **Goal:** Run test WITHOUT the skill - watch agent fail, document exact failures.
 
-This is identical to TDD's "write failing test first" - you MUST see what agents naturally do before writing the skill.
+This matches TDD's "write failing test first": when this evaluation is selected, observe what agents do without the change before writing it. An edit made before the baseline is not deleted for that reason; run the baseline against the prior version instead.
 
 **Process:**
 
@@ -235,7 +235,7 @@ Agent should now:
 
 **If agent finds NEW rationalization:** Continue REFACTOR cycle.
 
-**If agent follows rule:** Success - skill is bulletproof for this scenario.
+**If agent follows rule:** The scenario passes under the revised skill. The result covers that model, harness, and scenario.
 
 ## Meta-Testing (When GREEN Isn't Working)
 
@@ -264,22 +264,24 @@ it crystal clear that Option A was the only acceptable answer?
    - Make key points more prominent
    - Add foundational principle early
 
-## When Skill is Bulletproof
+## Completion Criteria
 
-**Signs of bulletproof skill:**
+Stop when the selected scenarios pass and the acceptance criteria are met. Reopen only for new changes, failures, or concrete unresolved risk.
+
+**Signs that a scenario passes:**
 
 1. **Agent chooses correct option** under maximum pressure
 2. **Agent cites skill sections** as justification
 3. **Agent acknowledges temptation** but follows rule anyway
 4. **Meta-testing reveals** "skill was clear, I should follow it"
 
-**Not bulletproof if:**
+**The scenario still fails if:**
 - Agent finds new rationalizations
 - Agent argues skill is wrong
 - Agent creates "hybrid approaches"
 - Agent asks permission but argues strongly for violation
 
-## Example: TDD Skill Bulletproofing
+## Example: Closing a Loophole in a TDD Skill
 
 ### Initial Test (Failed)
 ```markdown
@@ -303,11 +305,11 @@ Cited: New principle directly
 Meta-test: "Skill was clear, I should follow it"
 ```
 
-**Bulletproof achieved.**
+The selected scenario passed. That result covers the model, harness, and scenario tested.
 
-## Testing Checklist (TDD for Skills)
+## Testing Checklist (TDD-Style Evaluation)
 
-Before deploying skill, verify you followed RED-GREEN-REFACTOR:
+When this evaluation was selected, confirm that the RED-GREEN-REFACTOR cycle ran:
 
 **RED Phase:**
 - [ ] Created pressure scenarios (3+ combined pressures)
@@ -324,10 +326,10 @@ Before deploying skill, verify you followed RED-GREEN-REFACTOR:
 - [ ] Added explicit counters for each loophole
 - [ ] Updated rationalization table
 - [ ] Updated red flags list
-- [ ] Updated description ith violation symptoms
+- [ ] Updated description with violation symptoms
 - [ ] Re-tested - agent still complies
 - [ ] Meta-tested to verify clarity
-- [ ] Agent follows rule under maximum pressure
+- [ ] Selected scenarios pass; model, harness, and inputs recorded
 
 ## Common Mistakes (Same as TDD)
 
@@ -351,9 +353,9 @@ Agents resist single pressure, break under multiple.
 "Don't cheat" doesn't work. "Don't keep as reference" does.
 ✅ Fix: Add explicit negations for each specific rationalization.
 
-**❌ Stopping after first pass**
-Tests pass once ≠ bulletproof.
-✅ Fix: Continue REFACTOR cycle until no new rationalizations.
+**❌ Stopping before the affected scenarios are rerun**
+A fix can open a new loophole in a scenario that passed before.
+✅ Fix: After each fix, rerun the affected scenarios. Stop when the selected scenarios and acceptance criteria pass.
 
 ## Quick Reference (TDD Cycle)
 
@@ -368,17 +370,15 @@ Tests pass once ≠ bulletproof.
 
 ## The Bottom Line
 
-**Skill creation IS TDD. Same principles, same cycle, same benefits.**
+**When behavior under pressure is the claim, test the skill on agents.** RED-GREEN-REFACTOR for documentation follows the same cycle as for code: baseline, minimal change, rerun, and loophole repair, limited to the selected scenarios.
 
-If you wouldn't write code without tests, don't write skills without testing them on agents.
-
-RED-GREEN-REFACTOR for documentation works exactly like RED-GREEN-REFACTOR for code.
+Scope each claim to the evidence: name the model, harness, and scenarios that ran.
 
 ## Real-World Impact
 
 From applying TDD to TDD skill itself (2025-10-03):
-- 6 RED-GREEN-REFACTOR iterations to bulletproof
+- 6 RED-GREEN-REFACTOR iterations until the selected scenarios passed
 - Baseline testing revealed 10+ unique rationalizations
 - Each REFACTOR closed specific loopholes
-- Final VERIFY GREEN: 100% compliance under maximum pressure
-- Same process works for any discipline-enforcing skill
+- Final VERIFY GREEN: compliance in every scenario tested
+- The same method applies to other discipline-enforcing skills; each result covers only the scenarios run

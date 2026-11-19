@@ -39,7 +39,7 @@ Manual testing checklist for validating multi-job workflow functionality.
     - [ ] Success profile presented
     - [ ] Template generated and approved
     - [ ] Content matching completed and approved
-    - [ ] Files generated (MD + DOCX + Report)
+    - [ ] Files generated (MD + Report, plus DOCX when a Word-writing capability produced it)
 15. [ ] Process Job 2 (switch to EXPRESS mode)
     - [ ] Auto-proceeds through research/template/matching
     - [ ] Files generated without checkpoints
@@ -55,7 +55,7 @@ Manual testing checklist for validating multi-job workflow functionality.
 20. [ ] Verify discovered experiences added to library
 
 **Pass Criteria:**
-- [ ] All 9 files generated (3 jobs × 3 files)
+- [ ] Every generated file listed: 6 without a DOCX capability (3 jobs × MD + Report), 9 with one (3 jobs × MD + DOCX + Report)
 - [ ] Average JD coverage ≥ 70%
 - [ ] No errors in any phase
 - [ ] Time < (N × 15 min single-job time)

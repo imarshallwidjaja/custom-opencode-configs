@@ -64,7 +64,7 @@ instead of a new comment on every push.
 ## Running it locally
 
 ```
-<this-skill-dir>/bin/run prdiff.py --base origin/main --head HEAD \
+<this-skill-dir>/scripts/run prdiff.py --base origin/main --head HEAD \
   --out-dir drawio-pr -o drawio-pr/report.md
 ```
 

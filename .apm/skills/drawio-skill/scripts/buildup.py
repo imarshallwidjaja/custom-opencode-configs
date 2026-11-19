@@ -243,7 +243,7 @@ def make_gif(pngs, out_path, fps, hold):
     try:
         from PIL import Image
     except ImportError:
-        sys.stderr.write("warning: Pillow not installed, skipping --gif — invoke via bin/run so uv provides Pillow\n")
+        sys.stderr.write("warning: Pillow not installed, skipping --gif — invoke via scripts/run so uv provides Pillow\n")
         return
     frames = [Image.open(io.BytesIO(p)).convert("RGB") for p in pngs]
     duration = [int(1000 / fps)] * (len(frames) - 1) + [int(hold * 1000)]

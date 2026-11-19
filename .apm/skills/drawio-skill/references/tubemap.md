@@ -10,7 +10,7 @@ system / pipeline / journey drawn as coloured transit lines instead of a boxes-a
 arrows diagram.
 
 ```bash
-<this-skill-dir>/bin/run tubemap.py metro.json -o metro.drawio
+<this-skill-dir>/scripts/run tubemap.py metro.json -o metro.drawio
 # then the normal workflow: validate.py → preview PNG → self-check → export
 ```
 

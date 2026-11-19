@@ -21,7 +21,7 @@ feeds autolayout.py:
 
 JSON input (single object, or a `kind: List` as produced by
 `kubectl get ... -o json`) parses with the stdlib alone; .yaml/.yml files
-need PyYAML (provided by this skill's uv project; invoke via bin/run). Pass `-` to read a live cluster snapshot
+need PyYAML (provided by this skill's uv project; invoke via scripts/run). Pass `-` to read a live cluster snapshot
 from stdin: `kubectl get all,ing,cm,secret,pvc -o json | k8simports.py -`.
 
 Usage: python3 k8simports.py <dir-or-manifest...|-> [-o graph.json]
@@ -89,7 +89,7 @@ def load_manifests(paths):
                 import yaml
             except ImportError:
                 sys.exit(f"error: {path} is YAML but PyYAML is not installed "
-                         "(invoke via bin/run so uv provides PyYAML) — or feed JSON from `kubectl get ... -o json`")
+                         "(invoke via scripts/run so uv provides PyYAML) — or feed JSON from `kubectl get ... -o json`")
             docs = list(yaml.safe_load_all(text))
         for doc in docs:
             if not isinstance(doc, dict):

@@ -688,17 +688,18 @@ Approve? (Y/N/adjust)"
 
 ```
 ├─ Generate Markdown resume
-├─ Generate DOCX resume (using document-skills:docx)
+├─ Generate DOCX resume when a Word-writing capability produces it (SKILL.md 4.2)
 ├─ Generate Report
 └─ No checkpoint - just generate files
 ```
 
 Output files:
 - `{Name}_{Company}_{Role}_Resume.md`
-- `{Name}_{Company}_{Role}_Resume.docx`
+- `{Name}_{Company}_{Role}_Resume.docx` (only when generated)
+- `{Name}_{Company}_{Role}_Resume.pdf` (only when generated)
 - `{Name}_{Company}_{Role}_Resume_Report.md`
 
-All saved to: `job-{N}-{company-slug}/`
+All saved to: `job-{N}-{company-slug}/`. Record which files each job actually produced; progress messages, the batch summary, file totals, and library moves list only those files.
 
 **3.6 Progress Tracking:**
 
@@ -710,7 +711,8 @@ After each job completes:
 QUALITY METRICS:
 - JD Coverage: {%}%
 - Direct Matches: {%}%
-- Files: ✓ MD ✓ DOCX ✓ Report
+- Files: ✓ MD ✓ Report {✓ DOCX if generated} {✓ PDF if generated}
+{- Not produced: {format} - {reason} (for each skipped format)}
 
 Jobs remaining: {total - N}
 Estimated time: ~{N * 8} minutes
@@ -740,7 +742,7 @@ Save batch state with current progress.
 
 **4.1 Generate Batch Summary:**
 
-Create `_batch_summary.md`:
+Create `_batch_summary.md`. This example batch assumes a DOCX capability was available, so each job produced a `.docx`. Without one, leave out every `.docx` entry, count only the files actually created, and name the skipped format under each job:
 
 ```markdown
 # Batch Summary
@@ -847,6 +849,8 @@ Based on coverage scores and fit:
 
 **4.2 Present to User:**
 
+This example also assumes a DOCX capability was available. Show only the files each job actually produced, and compute the total from them:
+
 ```
 "All 3 resumes generated! 🎉
 
@@ -895,7 +899,7 @@ Which option? (1/2/3/4)"
 User chooses: 1
 
 Process:
-1. Copy all resume files to library directory
+1. Copy each generated resume file to library directory
 2. Add all discovered experiences to library database
 3. Tag with metadata (batch_id, target_company, target_role, etc.)
 4. Rebuild library indices

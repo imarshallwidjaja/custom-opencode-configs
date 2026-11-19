@@ -6,11 +6,11 @@ These optional bundles are Opencode-only. Cursor v1 has no optional MCP bundle i
 
 ## Operating model
 
-Each bundle is a partial `opencode.json` fragment. Optional bundles leave `agent_hive.json` unchanged.
+Each bundle is a partial `opencode.json` fragment. Optional bundles leave `agent_hive.json` unchanged. `scripts/enable-optional.sh` writes only `opencode.json`, and OpenCode reads `opencode.jsonc` after it, so a key the target's `opencode.jsonc` also sets can override or change what a bundle adds. Check that file before enabling a bundle. [Updating an existing install](../../README.md#updating-an-existing-install) describes how each kind of key combines, why overrides stay by default, and how to move a key the operator approves. Apply an approved move only after the base install and every bundle you enable have been merged.
 
 The AGENTS profiles' UI and motion guidance requires `impeccable` and `animate` for matching work. These are separate skill dependencies; the MCP bundles do not install them. Report missing capabilities and obtain authorization before installing tools or skills, including MarkItDown conversion dependencies.
 
-The accompanying profile targets OpenCode v1 >= 1.18.30 only and pins `oc-arkive@5.2.0`. Ownership and skill inventory were checked against `oc-arkive` 5.2.0. Check `opencode --version` before updating the plugin or profile and restarting its host process.
+The accompanying profile targets OpenCode v1 >= 1.18.30 only and pins `oc-arkive@5.3.0`. Ownership and skill inventory were checked against the Agent Hive `v5.3.0` source tag; the root [Requirements](../../README.md#requirements) say what that check covers. Before updating the plugin or profile and restarting its host process, check that `opencode --version` reports a 1.x version at 1.18.30 or later.
 
 Purpose:
 

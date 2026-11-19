@@ -64,8 +64,7 @@ When asked to assess a plan before approval, name the plan's identity in Review 
 
 Apply Engineering Judgment to implementation route selection, keeping the recommendation tied to the current constraint.
 
-- Require explicit justification for new libraries, services, or infrastructure.
-- Prefer a local solution that already matches the codebase before adding machinery.
+- Require explicit justification for new libraries, services, or infrastructure, and for custom machinery that rebuilds what a maintained option provides.
 - Present one primary recommendation. Mention alternatives only when they have materially different tradeoffs.
 - Identify when the decision should be revisited.
 

@@ -20,8 +20,8 @@ or *"map the containers I have up right now"*.
 Provider-agnostic (AWS / Azure / GCP alike). Run from the Terraform working dir:
 
 ```bash
-terraform show -json | <this-skill-dir>/bin/run tfstate.py - -o graph.json
-<this-skill-dir>/bin/run autolayout.py graph.json -o deployed.drawio
+terraform show -json | <this-skill-dir>/scripts/run tfstate.py - -o graph.json
+<this-skill-dir>/scripts/run autolayout.py graph.json -o deployed.drawio
 ```
 
 - Works on live state (above) or a saved plan: `terraform show -json plan.tfplan | …`.
@@ -35,8 +35,8 @@ terraform show -json | <this-skill-dir>/bin/run tfstate.py - -o graph.json
 ## 2. Running containers — Docker
 
 ```bash
-docker inspect $(docker ps -q) | <this-skill-dir>/bin/run dockerimports.py - -o graph.json
-<this-skill-dir>/bin/run autolayout.py graph.json -o running.drawio
+docker inspect $(docker ps -q) | <this-skill-dir>/scripts/run dockerimports.py - -o graph.json
+<this-skill-dir>/scripts/run autolayout.py graph.json -o running.drawio
 ```
 
 - Containers → rounded boxes (name + image); user networks → green ellipses;
@@ -54,8 +54,8 @@ the resource kinds that make the architecture readable (workloads + what wires t
 
 ```bash
 kubectl get deploy,sts,ds,svc,ing,cm,secret,pvc,hpa -n <ns> -o json \
-  | <this-skill-dir>/bin/run k8simports.py - -o graph.json
-<this-skill-dir>/bin/run autolayout.py graph.json -o cluster.drawio
+  | <this-skill-dir>/scripts/run k8simports.py - -o graph.json
+<this-skill-dir>/scripts/run autolayout.py graph.json -o cluster.drawio
 ```
 
 - `kubectl get all` alone omits Ingress / ConfigMap / Secret / PVC — list the

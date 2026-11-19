@@ -76,6 +76,7 @@ for path in sorted(src.rglob('*')):
         target.write_bytes(b'\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\x03\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00')
     else:
         target.write_text('stub\n', encoding='utf-8')
+    target.chmod(path.stat().st_mode & 0o777)
 PY
 }
 
@@ -1293,7 +1294,7 @@ rm -rf "${AGENTS_SKILLS_DIR:?}/${HIVE_RETIRED_NAME}"
 [[ -f "${AGENTS_SKILLS_DIR}/frontend-slides/viewport-base.css" ]] && pass "3q: frontend-slides viewport-base.css" || fail "3r: frontend-slides extra file not copied"
 [[ -f "${AGENTS_SKILLS_DIR}/frontend-slides/scripts/build-standalone.py" ]] && pass "3ao: frontend-slides build-standalone.py" || fail "3ap: frontend-slides build-standalone.py not copied"
 [[ -f "${AGENTS_SKILLS_DIR}/drawio-skill/SKILL.md" ]] && pass "3s: drawio-skill installed" || fail "3t: drawio-skill canonical skill not installed"
-[[ -f "${AGENTS_SKILLS_DIR}/drawio-skill/bin/run" ]] && pass "3u: drawio-skill bin/run" || fail "3v: drawio-skill extra file not copied"
+[[ -f "${AGENTS_SKILLS_DIR}/drawio-skill/scripts/run" && -x "${AGENTS_SKILLS_DIR}/drawio-skill/scripts/run" ]] && pass "3u: drawio-skill executable scripts/run launcher" || fail "3v: drawio-skill launcher not copied as an executable"
 [[ -f "${AGENTS_SKILLS_DIR}/drawio-skill/data/shape-index.json.gz" ]] && pass "3w: drawio-skill gzip index" || fail "3x: drawio-skill gzip index not copied"
 diff -r "${REPO_FIXTURE}/.apm/skills/ui-mockups" "${AGENTS_SKILLS_DIR}/ui-mockups" >/dev/null && [[ -f "${AGENTS_SKILLS_DIR}/ui-mockups/references/storyboards.md" && -f "${AGENTS_SKILLS_DIR}/ui-mockups/scripts/compose_storyboard.py" && ! -e "${td3}/skills/ui-mockups" ]] && pass "3ar: ui-mockups complete tree installed once into agents dir, not Cursor skills" || fail "3as: ui-mockups tree incomplete or misplaced by Cursor install"
 diff -r "${REPO_FIXTURE}/.apm/cursor/skills/stop-design-slop" "${td3}/skills/stop-design-slop" >/dev/null && [[ -f "${td3}/skills/stop-design-slop/references/review-rubric.md" && -f "${td3}/skills/stop-design-slop/scripts/contrast_check.py" && -f "${td3}/skills/stop-design-slop/assets/salience-hierarchy.svg" && -f "${td3}/skills/stop-design-slop/examples/README.md" ]] && pass "3y: stop-design-slop complete tree installed into Cursor skills" || fail "3z: stop-design-slop Cursor copy incomplete"
@@ -1322,6 +1323,57 @@ if ls "${td4}/.backup/"*"/agents-skills/ivan-writing" >/dev/null 2>&1; then
 else
   pass "4j: opt-out did not back up ivan-writing"
 fi
+
+# ---------------------------------------------------------------------------
+# 4u. Repeated opt-in updates an older managed ivan-writing to the current tree
+# ---------------------------------------------------------------------------
+printf '\n=== 4u. Repeated opt-in updates an older managed ivan-writing ===\n'
+td4u="${TMPDIR}/test4u"; mkdir -p "${td4u}"
+build_fixture
+sandbox_agents_skills
+cp -a "${BASELINE_PWD}/profiles/personal/skills/ivan-writing/." "${REPO_FIXTURE}/profiles/personal/skills/ivan-writing/"
+mkdir -p "${AGENTS_SKILLS_DIR}/ivan-writing/references"
+printf 'old managed SKILL\n' > "${AGENTS_SKILLS_DIR}/ivan-writing/SKILL.md"
+printf 'old managed registers\n' > "${AGENTS_SKILLS_DIR}/ivan-writing/references/registers.md"
+printf 'retired reference\n' > "${AGENTS_SKILLS_DIR}/ivan-writing/references/retired.md"
+touch "${AGENTS_SKILLS_DIR}/ivan-writing/.cursor-managed"
+update4u_status=0
+CURSOR_CONFIG_DIR="${td4u}" CURSOR_INSTALL_IVAN_WRITING=1 bash "${CURSOR_HELPER}" install >"${td4u}/install.out" 2>"${td4u}/install.err" || update4u_status=$?
+[[ "${update4u_status}" -eq 0 ]] && pass "4u-a: opt-in update of a managed copy exits 0" || fail "4u-a: opt-in update exited ${update4u_status}: $(cat "${td4u}/install.err")"
+[[ ! -e "${AGENTS_SKILLS_DIR}/ivan-writing/references/retired.md" ]] && diff -r --exclude=.cursor-managed "${BASELINE_PWD}/profiles/personal/skills/ivan-writing" "${AGENTS_SKILLS_DIR}/ivan-writing" >/dev/null && pass "4u-b: retired file removed and managed copy matches the complete current personal source tree" || fail "4u-b: managed copy kept a retired file or differs from the current personal source"
+[[ -f "${AGENTS_SKILLS_DIR}/ivan-writing/.cursor-managed" ]] && pass "4u-c: marker kept after update" || fail "4u-c: marker missing after update"
+grep -Fqx 'old managed SKILL' "${td4u}/.backup/"*/agents-skills/ivan-writing/SKILL.md 2>/dev/null && grep -Fqx 'retired reference' "${td4u}/.backup/"*/agents-skills/ivan-writing/references/retired.md 2>/dev/null && pass "4u-d: old managed copy backed up before replacement" || fail "4u-d: old managed copy was not backed up"
+
+# ---------------------------------------------------------------------------
+# 4v. The opt-in recorded before a personal OpenCode install updates ivan-writing
+# ---------------------------------------------------------------------------
+# A personal OpenCode install in the same agents dir replaces ivan-writing without
+# .cursor-managed. The update records the Cursor opt-in before any installer runs and
+# repeats it explicitly afterwards, without reading the marker again.
+printf '\n=== 4v. Recorded opt-in survives a personal OpenCode install ===\n'
+td4v="${TMPDIR}/test4v"; mkdir -p "${td4v}/cursor" "${td4v}/opencode"
+build_fixture
+sandbox_agents_skills
+cp -a "${BASELINE_PWD}/profiles/personal/skills/ivan-writing/." "${REPO_FIXTURE}/profiles/personal/skills/ivan-writing/"
+cp "${BASELINE_PWD}/profiles/agents/personal-default.md" "${REPO_FIXTURE}/profiles/agents/personal-default.md"
+mkdir -p "${AGENTS_SKILLS_DIR}/ivan-writing/references"
+printf 'old managed SKILL\n' > "${AGENTS_SKILLS_DIR}/ivan-writing/SKILL.md"
+printf 'old managed registers\n' > "${AGENTS_SKILLS_DIR}/ivan-writing/references/registers.md"
+printf 'retired reference\n' > "${AGENTS_SKILLS_DIR}/ivan-writing/references/retired.md"
+touch "${AGENTS_SKILLS_DIR}/ivan-writing/.cursor-managed"
+recorded4v_optin=""
+[[ -f "${AGENTS_SKILLS_DIR}/ivan-writing/.cursor-managed" ]] && recorded4v_optin=1
+opencode4v_status=0
+OPENCODE_CONFIG_DIR="${td4v}/opencode" OPENCODE_AGENTS_PROFILE=personal-default bash "${INSTALL_HELPER}" --apply >"${td4v}/opencode.out" 2>"${td4v}/opencode.err" || opencode4v_status=$?
+[[ "${opencode4v_status}" -eq 0 ]] && pass "4v-a: personal OpenCode install exits 0" || fail "4v-a: personal OpenCode install exited ${opencode4v_status}: $(cat "${td4v}/opencode.err")"
+[[ ! -e "${AGENTS_SKILLS_DIR}/ivan-writing/.cursor-managed" ]] && pass "4v-b: personal OpenCode install removed the Cursor marker" || fail "4v-b: personal OpenCode install kept the Cursor marker, so this scenario no longer models the update risk"
+update4v_status=0
+CURSOR_CONFIG_DIR="${td4v}/cursor" CURSOR_INSTALL_IVAN_WRITING="${recorded4v_optin}" bash "${CURSOR_HELPER}" install >"${td4v}/install.out" 2>"${td4v}/install.err" || update4v_status=$?
+[[ "${recorded4v_optin}" == 1 && "${update4v_status}" -eq 0 ]] && pass "4v-c: Cursor update with the recorded opt-in exits 0" || fail "4v-c: Cursor update exited ${update4v_status} with recorded opt-in '${recorded4v_optin}': $(cat "${td4v}/install.err")"
+diff -r --exclude=.cursor-managed "${BASELINE_PWD}/profiles/personal/skills/ivan-writing" "${AGENTS_SKILLS_DIR}/ivan-writing" >/dev/null && pass "4v-d: ivan-writing matches the complete current personal source tree" || fail "4v-d: ivan-writing differs from the current personal source"
+[[ -f "${AGENTS_SKILLS_DIR}/ivan-writing/.cursor-managed" ]] && pass "4v-e: Cursor marker restored by the recorded opt-in" || fail "4v-e: Cursor marker missing after the update"
+grep -Fqx 'old managed SKILL' "${td4v}/opencode/.backup/"*/agents-skills/ivan-writing/SKILL.md 2>/dev/null && [[ -f "$(printf '%s\n' "${td4v}/opencode/.backup/"*/agents-skills/ivan-writing/.cursor-managed | head -n1)" ]] && pass "4v-f: OpenCode backed up the old managed copy with its marker" || fail "4v-f: OpenCode did not back up the old managed copy"
+diff -r "${BASELINE_PWD}/profiles/personal/skills/ivan-writing" "$(printf '%s\n' "${td4v}/cursor/.backup/"*/agents-skills/ivan-writing | head -n1)" >/dev/null && pass "4v-g: Cursor backed up the unmarked OpenCode copy before replacing it" || fail "4v-g: Cursor did not back up the unmarked OpenCode copy"
 
 # ---------------------------------------------------------------------------
 # 5. Unowned existing ivan-writing preserved on opt-out (no marker)
@@ -2844,13 +2896,13 @@ for source_name, payload in ((hive_path.name, hive), (open_path.name, opencode))
                 errors.append(f"{source_name} {path}={value} is not a native effort for {model}")
 
 plugin = opencode.get("plugin") or []
-if plugin != ["oc-arkive@5.2.0", "oc-multi-imagegen@1.0.0", "arkive-compact@1.3.0"]:
-    errors.append(f"opencode.json plugin must pin exactly oc-arkive@5.2.0, oc-multi-imagegen@1.0.0, arkive-compact@1.3.0: {plugin!r}")
+if plugin != ["oc-arkive@5.3.0", "oc-multi-imagegen@1.0.0", "arkive-compact@1.3.0"]:
+    errors.append(f"opencode.json plugin must pin exactly oc-arkive@5.3.0, oc-multi-imagegen@1.0.0, arkive-compact@1.3.0: {plugin!r}")
 tui = json.loads((root / "profiles/base/tui.json").read_text(encoding="utf-8"))
 if tui != {"$schema": "https://opencode.ai/tui.json", "plugin": ["arkive-compact@1.3.0"]}:
     errors.append(f"profiles/base/tui.json must hold only the schema and the arkive-compact@1.3.0 pin: {tui!r}")
-if not hive.get("$schema", "").startswith("https://raw.githubusercontent.com/imarshallwidjaja/agent-hive/v5.2.0/"):
-    errors.append(f"agent_hive.json $schema must be pinned to the v5.2.0 tag: {hive.get('$schema')!r}")
+if not hive.get("$schema", "").startswith("https://raw.githubusercontent.com/imarshallwidjaja/agent-hive/v5.3.0/"):
+    errors.append(f"agent_hive.json $schema must be pinned to the v5.3.0 tag: {hive.get('$schema')!r}")
 if opencode.get("snapshot") is not False or opencode.get("autoupdate") is not False:
     errors.append("opencode.json must set snapshot and autoupdate to false")
 if opencode.get("compaction") != {"auto": False, "prune": False}:
@@ -2982,7 +3034,7 @@ if complexity.get("baseAgent") != "simplicity-reviewer" or complexity.get("autoL
 if any(name == "complexity-reviewer" for group in groups.values() for name in group.get("members") or []):
     errors.append("complexity-reviewer must not join a council group")
 
-# Council resolution, mirroring oc-arkive 5.2.0 commands/council.ts: a seat is usable only when it is a
+# Council resolution, mirroring oc-arkive 5.3.0 commands/council.ts: a seat is usable only when it is a
 # registered role, not excluded, and derives from a read-only council-eligible base. Every configured
 # member must resolve, so no group silently loses a seat.
 read_only_bases = {"scout-researcher", "plan-reviewer", "code-reviewer", "simplicity-reviewer", "approach-advisor"}
@@ -3020,7 +3072,7 @@ orchestration_skills = {
     "hive-builder": ["parallel-exploration", "dispatching-parallel-agents", "background-delegation"],
     "scout-researcher": ["cymbal"],
     "forager-worker": ["verification"],
-    "forager-investigator": ["verification"],
+    "forager-investigator": ["verification", "cymbal"],
 }
 for name, expected in orchestration_skills.items():
     if (agents.get(name) or {}).get("autoLoadSkills") != expected:
@@ -3078,10 +3130,12 @@ for name, expected in docs_specialists.items():
         errors.append(f"{name} must keep {router} ahead of prose depth skills")
 for name in ("forager-ui", "ui-reviewer", "ui-design-advisor"):
     skills = configured_inherited_skills(name)
-    # oc-arkive@5.2.0 lacks modern-web-guidance, so web-design-guidelines stays until the pin advances.
-    missing_ui = [skill for skill in ("modern-web-guidance", "web-design-guidelines", "stop-design-slop") if skill not in skills]
+    missing_ui = [skill for skill in ("modern-web-guidance", "stop-design-slop") if skill not in skills]
     if missing_ui:
         errors.append(f"{name} configured inherited skills missing UI guidance {missing_ui}")
+    # oc-arkive@5.3.0 bundles modern-web-guidance, so the web-design-guidelines fallback is retired.
+    if "web-design-guidelines" in skills:
+        errors.append(f"{name} must not auto-load the retired web-design-guidelines fallback")
 for name in list(agents) + list(custom):
     skills = configured_inherited_skills(name)
     declared = declared_skills(custom.get(name) if name in custom else agents.get(name))
@@ -3809,7 +3863,7 @@ for relative in docs:
     text = (root / relative).read_text(encoding='utf-8')
     lowered = text.casefold()
     required = (
-        ('e3ac0056ffd231cbbd2e3bef8b4434dd4ac1bf54', 'Engineering Judgment provenance pin'),
+        ('5c163be5075e5928bc798b9882ff3c32161e8b8e', 'Engineering Judgment provenance pin'),
         ('opencode receives engineering judgment from the installed plugin', 'OpenCode delivery'),
         ('cursor cannot load the plugin prompt directly', 'Cursor plugin limitation'),
         ('each installed agent file carries', 'agent composition'),
@@ -3826,8 +3880,8 @@ for relative in docs:
 vendor = root / 'vendor/oc-arkive/engineering-judgment/engineering-judgment.md'
 provenance = json.loads((vendor.parent / 'provenance.json').read_text(encoding='utf-8'))
 expected_release = {
-    'commit': 'e3ac0056ffd231cbbd2e3bef8b4434dd4ac1bf54',
-    'packageVersion': '5.2.0',
+    'commit': '5c163be5075e5928bc798b9882ff3c32161e8b8e',
+    'packageVersion': '5.3.0',
 }
 for field, expected in expected_release.items():
     if provenance.get(field) != expected:
@@ -3956,7 +4010,7 @@ provenance = json.loads(provenance_path.read_text(encoding='utf-8'))
 errors = []
 if provenance.get('schemaVersion') != 2:
     errors.append('provenance schemaVersion must be 2')
-if provenance.get('commit') != 'e3ac0056ffd231cbbd2e3bef8b4434dd4ac1bf54' or provenance.get('packageVersion') != '5.2.0':
+if provenance.get('commit') != '5c163be5075e5928bc798b9882ff3c32161e8b8e' or provenance.get('packageVersion') != '5.3.0':
     errors.append(f'unexpected Hive skill pin: {provenance.get("commit")!r} {provenance.get("packageVersion")!r}')
 engineering = json.loads((root / 'vendor/oc-arkive/engineering-judgment/provenance.json').read_text(encoding='utf-8'))
 if engineering.get('commit') != provenance.get('commit') or engineering.get('packageVersion') != provenance.get('packageVersion'):
@@ -4728,7 +4782,27 @@ required = [
     ('reviewer suite audit', 'code-reviewer', 'This is a scoped review obligation, not a repository-wide audit or TDD selection.'),
     ('reviewer suite audit', 'simplicity-reviewer', 'For an assigned suite audit, use the named roots, existing tests, exercised product paths, and current contracts as evidence; no diff or implementing change is required.'),
     ('reviewer suite audit', 'simplicity-reviewer', 'Diff-only restrictions in this prompt apply to diff reviews.'),
-    ('reviewer output labels', 'simplicity-reviewer', 'Equivalence: [why behavior stays the same]'),
+    ('reviewer output labels', 'simplicity-reviewer', 'Equivalence: [why required and pre-existing behavior stays the same]'),
+    ('reviewer output labels', 'simplicity-reviewer', 'Structural Proposals: - [anchor] `quoted line` - [alternative]'),
+    # A simplification that changes pre-existing behavior, a contract, or external
+    # dependencies is a structural proposal for an operator decision, never a finding.
+    ('structural proposals are not findings', 'simplicity-reviewer', 'A simplification survives as a finding only when none does and required and pre-existing behavior stays equivalent'),
+    ('structural proposals are not findings', 'simplicity-reviewer', 'removing unrequested behavior that the reviewed change itself added stays a finding'),
+    ('structural proposals are not findings', 'simplicity-reviewer', 'or that reaches callers beyond the reviewed scope, is never a finding: report it as a structural proposal'),
+    ('structural proposals are not findings', 'simplicity-reviewer', 'It is not a finding: it does not change the assessment label, may accompany ALREADY_MINIMAL and No action, and authorizes no change by itself.'),
+    ('structural proposals are not findings', 'dash-review', 'A structural proposal skips the challenge step, its open evidence is not a coverage gap, and it does not block a No action result.'),
+    ('structural proposals are not findings', 'rules', "a proposal that changes behavior, a contract, or external dependencies first needs the operator's approval"),
+    ('structural proposals are not findings', 'rules', 'A deferred or declined proposal does not block acceptance or reopen review.'),
+    ('structural proposals are not findings', 'delegation', 'Keep structural proposals from reviewers separate from findings'),
+    ('structural proposals are not findings', 'orchestration', 'a deferred or declined proposal does not gate merge'),
+    # A new external dependency needs explicit assignment authority, and a returned
+    # behavior, contract, or dependency change needs the operator's decision.
+    ('external dependency authority', 'forager', 'Add a new external dependency only when the assignment explicitly authorizes it; otherwise return it to the caller for an operator decision.'),
+    ('external dependency authority', 'delegation', 'whether a new external dependency is authorized'),
+    ('external dependency authority', 'delegation', "A returned unrequested behavior, public-contract, or external-dependency change needs the operator's decision before you authorize it."),
+    # Implementation choice is by fit; a maintained option needs no less justification to rebuild.
+    ('fit-based implementation choice', 'forager', 'choose among them by fit as Engineering Judgment describes'),
+    ('fit-based implementation choice', 'approach-advisor', 'and for custom machinery that rebuilds what a maintained option provides'),
     ('reviewer output labels', 'approach-advisor', 'Rationale and Tradeoffs:'),
     ('investigate is report-only', 'investigate', '`investigator` as a report-only mission'),
     ('investigate is report-only', 'investigate', 'Do not fix product code, start implementation, commit, or merge from this command'),
@@ -4799,6 +4873,9 @@ forbidden = [
     ('stale adapter baseline', 'exploration', 'bce587395000ebdb4d381d2ad183b2673b374065'),
     ('stale reviewer label', 'simplicity-reviewer', 'Why safe:'),
     ('stale reviewer label', 'approach-advisor', 'Why This Approach:'),
+    ('presence-based implementation choice', 'forager', 'reuse existing helpers before adding new code'),
+    ('presence-based implementation choice', 'approach-advisor', 'Prefer a local solution that already matches the codebase'),
+    ('behavior-changing simplification as finding', 'simplicity-reviewer', 'A simplification survives only when none does and behavior stays equivalent.'),
     ('fictional Hive command in grill', 'grill', '/hive-plan'),
     ('blanket one-accent mandate', 'sds', 'one deliberate accent'),
     ('mandatory rubric wording', 'sds-rubric', '## Mandatory tests'),
@@ -5262,19 +5339,421 @@ from pathlib import Path
 
 root = Path(sys.argv[1])
 errors = []
+
+def section(text, heading):
+    match = re.search(rf'^## {re.escape(heading)}\n(.*?)(?=^## |\Z)', text, re.MULTILINE | re.DOTALL)
+    return match.group(1) if match else ''
+
 for name, heading in (
     ('README.md', '## Requirements'),
     ('FOR-LLM-AGENTS.md', '### 2. Check the required base prerequisites'),
 ):
     text = (root / name).read_text(encoding='utf-8')
-    section = re.split(r'^#{1,3} ', text.split(heading + '\n', 1)[1], maxsplit=1, flags=re.MULTILINE)[0]
-    if 'OpenCode v1 >= 1.18.30' not in section or 'This profile targets OpenCode v1 only.' not in section:
+    prereq = re.split(r'^#{1,3} ', text.split(heading + '\n', 1)[1], maxsplit=1, flags=re.MULTILINE)[0]
+    if 'OpenCode v1 >= 1.18.30' not in prereq or 'This profile targets OpenCode v1 only.' not in prereq:
         errors.append(f'{name}: base prerequisites must retain the v1 floor and v1-only scope')
-    if re.search(r'\bv2\b|OpenCode 2', section, re.IGNORECASE):
+    if re.search(r'\bv2\b|OpenCode 2', prereq, re.IGNORECASE):
         errors.append(f'{name}: base prerequisites must not claim v2 support')
+    if 'It must report a 1.x version at 1.18.30 or later.' not in prereq:
+        errors.append(f'{name}: base prerequisites must require an OpenCode 1.x version, not only a minimum version')
+    if 'It did not inspect the published npm package or a running Opencode process.' not in ' '.join(prereq.split()):
+        errors.append(f'{name}: base prerequisites must scope the source-tag check')
 for name in ('README.md', 'FOR-LLM-AGENTS.md', 'profiles/agents/README.md', 'profiles/optional/README.md'):
-    if 'Ownership and skill inventory were checked against `oc-arkive` 5.2.0' not in (root / name).read_text(encoding='utf-8'):
+    text = (root / name).read_text(encoding='utf-8')
+    if 'Ownership and skill inventory were checked against the Agent Hive `v5.3.0` source tag' not in text:
         errors.append(f'{name}: missing scoped ownership/inventory baseline')
+    if 'checked against `oc-arkive` 5.3.0' in text:
+        errors.append(f'{name}: presents a source check as a package check')
+# Effective Hive auto-load is prompt guidance resolved per name, not preloaded skill bodies.
+# README carries the per-role reference; FOR-LLM points to it.
+readme_flat = ' '.join((root / 'README.md').read_text(encoding='utf-8').split())
+forllm_flat = ' '.join((root / 'FOR-LLM-AGENTS.md').read_text(encoding='utf-8').split())
+for phrase in (
+    "Configured `autoLoadSkills` add to Agent Hive's built-in defaults and cannot remove them",
+    'Skill bodies are not preloaded, so a listed skill takes effect only when the model makes that tool call.',
+    'to load `unslop` ahead of the configured names',
+    '`hive-helper` uses its shipped default `hive-config` and ignores configured additions',
+    "A custom agent inherits its base agent's effective list and adds its own names.",
+    'takes precedence over Hive\'s bundled copy',
+    'it leaves out a disabled `unslop` without a warning',
+):
+    if phrase not in readme_flat:
+        errors.append(f'README.md: effective auto-load reference is missing: {phrase}')
+if 'does not preload skill bodies' not in forllm_flat or '[README.md](README.md#agent-hive-config) is the reference for the effective names per role' not in forllm_flat:
+    errors.append('FOR-LLM-AGENTS.md: auto-load note must point to the README reference and state that bodies are not preloaded')
+for name, text in (('README.md', readme_flat), ('FOR-LLM-AGENTS.md', forllm_flat)):
+    for stale in ('always loads its shipped default', 'hardcoded to no auto-loaded skills', 'load `unslop` on demand', 'Keep both until the `oc-arkive` pin'):
+        if stale in text:
+            errors.append(f'{name}: retains stale auto-load wording: {stale}')
+# opencode.jsonc is read after opencode.json, and the installers write only opencode.json.
+for name in ('README.md', 'FOR-LLM-AGENTS.md', 'profiles/optional/README.md'):
+    text = ' '.join((root / name).read_text(encoding='utf-8').split())
+    if 'opencode.jsonc' not in text or ('write only `opencode.json`' not in text and 'writes only `opencode.json`' not in text):
+        errors.append(f'{name}: missing the opencode.jsonc precedence check')
+    # A JSONC key does not uniformly replace the profile value, and an edit to
+    # opencode.json before the installer runs is lost.
+    for stale in (
+        'move each value into `opencode.json`',
+        'overrides the same key in `opencode.json`',
+        'so its keys override the profile',
+        'overrides the bundle',
+        'copy its value into `opencode.json`, delete it, or keep',
+    ):
+        if stale in text:
+            errors.append(f'{name}: retains stale opencode.jsonc guidance: {stale}')
+
+readme_text = (root / 'README.md').read_text(encoding='utf-8')
+forllm_text = (root / 'FOR-LLM-AGENTS.md').read_text(encoding='utf-8')
+readme_update = ' '.join(section(readme_text, 'Updating an existing install').split())
+forllm_update = ' '.join(section(forllm_text, 'Updating An Existing Install').split())
+forllm_setup = ' '.join(section(forllm_text, 'Interview And Setup Workflow').split())
+
+# README owns how kept JSONC keys combine by value type and how an approved move
+# preserves the profile; the other docs point to it.
+for phrase in (
+    'Keep those overrides unless the operator approves moving a key into `opencode.json`',
+    'A scalar such as `model` replaces the profile value',
+    'an object such as `provider` merges field by field',
+    'Arrays such as `plugin` and `instructions` combine differently across OpenCode releases and config directories',
+    "keep the profile's other fields and the three plugin pins",
+    'list the top-level key names in each and the entry names in each `plugin` list',
+    'Report how the other kept or moved values resolved as unverified',
+):
+    if phrase not in readme_update:
+        errors.append(f'README.md: opencode.jsonc migration contract is missing: {phrase}')
+for phrase in (
+    'keep each override unless the operator approves moving it',
+    'list the top-level key names in each and the entry names in each `plugin` list',
+    'Report how the kept or moved values resolved as unverified',
+):
+    if phrase not in forllm_update:
+        errors.append(f'FOR-LLM-AGENTS.md: opencode.jsonc migration contract is missing: {phrase}')
+
+# OpenCode keeps the last plugin entry per package name, and a `plugin` list kept in
+# opencode.jsonc still replaces or adds to opencode.json. So the `plugin` key moves as
+# one approved complete list or stays whole: a kept entry leaves both keys unchanged,
+# the operator approves the complete replacement list before either key is edited,
+# and the jsonc key is removed only after a private read-back equals the approved list
+# in order, names, versions, and options, because a uniqueness or pin check misses
+# dropped options.
+for name, text, phrases, ordered in (
+    ('README.md', readme_update, (
+        'The `plugin` key moves as a whole list or not at all',
+        'leave the whole `plugin` key unchanged in both files',
+        "Compare each entry's package name with the three pinned packages",
+        'carries the approved options onto that one entry',
+        'ask the operator which to keep instead of combining them',
+        'replaces the pin only when the operator explicitly chooses that divergence',
+    ), ('stop before you edit the `plugin` key in either file', 'get the operator\'s approval for the complete list', 'replace the `opencode.json` `plugin` list with it',
+        'read the written `plugin` list back privately and compare it with the approved list', 'equal entry for entry and in the same order', 'the same package names, versions, and options',
+        'Do not print the options or any option value', 'keep the `opencode.jsonc` `plugin` key',
+        'Only when the read-back equals the approved list, remove the whole `plugin` key from `opencode.jsonc`')),
+    ('FOR-LLM-AGENTS.md', forllm_update, (
+        'The `plugin` key moves as a whole list or not at all',
+        'leave the whole `plugin` key unchanged in both files',
+        'compare each package name with the three pinned packages',
+        'carries its approved options onto that one entry',
+        'stays only as a divergence the operator explicitly chose',
+    ), ('stop before editing the `plugin` key in either file', 'approval for the complete replacement list', 'replace the `opencode.json` `plugin` list',
+        'read the written `plugin` list back privately and compare it with the approved list', 'equal entry for entry and in the same order', 'the same package names, versions, and options',
+        'never options or option values', 'keep the `opencode.jsonc` `plugin` key',
+        'Only when the read-back equals the approved list, remove the whole `plugin` key from `opencode.jsonc`')),
+):
+    for phrase in phrases:
+        if phrase not in text:
+            errors.append(f'{name}: whole-key plugin move contract is missing: {phrase}')
+    position = -1
+    for marker in ordered:
+        found = text.find(marker, position + 1)
+        if found < 0:
+            errors.append(f'{name}: plugin move must get approval for the complete list, then verify a private read-back equals it, before removing the opencode.jsonc key: {marker}')
+            break
+        position = found
+    for partial in ('joins the existing list', 'next to the existing `plugin` entries', 'stays where it is', 'still has the three pins'):
+        if partial in text:
+            errors.append(f'{name}: plugin entries must not move one at a time: {partial}')
+
+# One canonical README procedure traces an older loaded oc-arkive to every active
+# config source, by entry names only, before the cache is blamed; FOR-LLM points to it.
+override = readme_update.find('`oc-arkive` entry at another version')
+cache = readme_update.find('cached `oc-arkive`')
+if override < 0 or cache < 0 or override > cache or 'Only when no explicit entry explains the older release' not in readme_update:
+    errors.append('README.md: check explicit oc-arkive overrides before removing the plugin cache')
+for phrase in (
+    'Check every config source active for the affected process',
+    'the list is not exhaustive',
+    'which is the custom `OPENCODE_CONFIG_DIR` when the process sets one',
+    '`opencode.json` and `opencode.jsonc` in the project the process runs in',
+    'The file named by `OPENCODE_CONFIG`',
+    'The inline `OPENCODE_CONFIG_CONTENT` value',
+    'read only the `plugin` entry names',
+):
+    if phrase not in readme_update:
+        errors.append(f'README.md: cache diagnosis must cover every active config source safely: {phrase}')
+forllm_flat = ' '.join(forllm_text.split())
+if forllm_flat.count('follow step 6 of the after-install list in [README.md](README.md#updating-an-existing-install) before touching the plugin cache') != 2:
+    errors.append('FOR-LLM-AGENTS.md: both cache notes must point to README step 6')
+for duplicate in ('OPENCODE_CONFIG_CONTENT', 'cached `oc-arkive`', '`oc-arkive` entry at another version'):
+    if duplicate in forllm_flat:
+        errors.append(f'FOR-LLM-AGENTS.md: cache diagnosis belongs to README step 6, not a second checklist: {duplicate}')
+
+# A personal OpenCode install can replace the agents-dir ivan-writing without its
+# .cursor-managed marker, so the Cursor opt-in is recorded before any installer runs
+# and the later Cursor update uses that record, not the marker.
+readme_record = readme_update.find('record whether the agents-dir `ivan-writing` has an `ivan-writing/.cursor-managed` marker')
+if readme_record < 0 or readme_record > readme_update.find('Then, from the repository clone'):
+    errors.append('README.md: record the Cursor ivan-writing opt-in before any installer runs')
+for phrase in ('Do not decide the opt-in from the marker after an installer has written', 'Use the `ivan-writing` opt-in you recorded before the install', 'set `CURSOR_INSTALL_IVAN_WRITING=1`'):
+    if phrase not in readme_update:
+        errors.append(f'README.md: Cursor update must reuse the recorded ivan-writing opt-in: {phrase}')
+forllm_record = forllm_update.find('record whether the agents-dir `ivan-writing` has `.cursor-managed`')
+if forllm_record < 0 or forllm_record > forllm_update.find('Run the installer with the selected'):
+    errors.append('FOR-LLM-AGENTS.md: record the Cursor ivan-writing opt-in in step 2, before the installer')
+for phrase in ('Use the opt-in recorded in step 2, not the current marker', 'set `CURSOR_INSTALL_IVAN_WRITING=1`'):
+    if phrase not in forllm_update:
+        errors.append(f'FOR-LLM-AGENTS.md: Cursor update must reuse the recorded ivan-writing opt-in: {phrase}')
+if 'Each package name appears once' not in forllm_setup:
+    errors.append('FOR-LLM-AGENTS.md: final plugin check must require one entry per package name')
+# AGENTS_SKILLS_DIR redirects installer writes only, so dependency skills placed there
+# are not shared with any host by default.
+readme_deps = ' '.join(section(readme_text, 'Install options').split())
+if 'to share it with Cursor' in readme_deps or 'the default `~/.agents/skills`, which OpenCode and Cursor both discover' not in readme_deps:
+    errors.append('README.md: UI skill install guidance must name the discovered default, not AGENTS_SKILLS_DIR')
+optional_flat = ' '.join((root / 'profiles/optional/README.md').read_text(encoding='utf-8').split())
+if 'Apply an approved move only after the base install and every bundle you enable have been merged' not in optional_flat:
+    errors.append('profiles/optional/README.md: approved JSONC moves must wait for the base install and bundles')
+
+# Update order: drain workers, stop pre-5.2 writers and clear their legacy locks, record
+# JSONC decisions and move the Context7 key before the installer writes; reapply bundles,
+# apply approved moves, update Cursor and VS Code, restart, check the loaded plugin; only
+# then run pre-5.2 guarded recovery on the new host.
+upgrade_link = 'https://github.com/imarshallwidjaja/agent-hive/blob/v5.3.0/docs/releases/v5.3.0.md#install-and-upgrade'
+ordered = {
+    'README.md': (readme_update, './scripts/install-profile.sh --apply', (
+        'finish or abandon live Hive workers on every host that uses this config, whichever `oc-arkive` release it runs',
+        'Releases before `oc-arkive` 5.2.0',
+        'whatever config directory each host uses',
+        'before installing or copying any shared config',
+        'legacy lock files',
+        upgrade_link,
+        'save its value outside `opencode.json`',
+        'Update the clone with `git pull`',
+        'write-secret.sh context7',
+        './scripts/install-profile.sh --apply',
+        'Reapply each optional bundle you still want with `OPENCODE_CONFIG_DIR=/path/to/opencode-config ./scripts/enable-optional.sh',
+        'Apply the `opencode.jsonc` moves the operator approved',
+        'Only then remove the moved key from `opencode.jsonc`',
+        './scripts/cursor-assets.sh install',
+        'Update the VS Code companion',
+        'Restart every Opencode process',
+        'Do not run `opencode debug config` for this check',
+        'it does not qualify the host',
+        '`hive_worktree_recover`',
+        '`historyIntent`',
+    )),
+    'FOR-LLM-AGENTS.md': (forllm_update, 'Run the installer with the selected', (
+        'Check for `opencode.jsonc`',
+        'finish or abandon live Hive workers on every host that uses this config, whichever `oc-arkive` release it pins',
+        'release before 5.2.0',
+        'whatever config directory each host uses',
+        'any other shared config write',
+        'legacy lock files',
+        'Update the repository clone with `git pull`',
+        'write-secret.sh context7',
+        'Run the installer with the selected',
+        'Reapply the optional bundles',
+        'Apply the `opencode.jsonc` moves the operator approved',
+        'Only then remove the moved key from `opencode.jsonc`',
+        './scripts/cursor-assets.sh install',
+        'install the `v5.3.0` `.vsix`',
+        'Restart every Opencode process',
+        'Do not run `opencode debug config` for this check',
+        'it does not qualify the host',
+        '`hive_worktree_recover`',
+        '`historyIntent`',
+    )),
+}
+for name, (section_text, install_marker, markers) in ordered.items():
+    position = -1
+    for marker in markers:
+        found = section_text.find(marker, position + 1)
+        if found < 0:
+            errors.append(f'{name}: update workflow is missing or misorders: {marker}')
+            break
+        position = found
+    if section_text.find('hive_worktree_recover') < section_text.find(install_marker):
+        errors.append(f'{name}: guarded recovery must follow the install and restart, not precede it')
+    # The Context7 helper comes with the updated clone, so no write precedes the pull.
+    if section_text.find('write-secret.sh') < section_text.find('clone with `git pull`'):
+        errors.append(f'{name}: the Context7 key must move after git pull provides the helper')
+    for stale in (
+        'when moving from `oc-arkive` 5.2.0 to 5.3.0',
+        'When the old install pins `oc-arkive` 5.2.0',
+        'before step 6 or before reapplying a Context7 bundle',
+        'stop every OpenCode process that uses it',
+        '"${OPENCODE_CONFIG_DIR:-$HOME/.config/opencode}" ./scripts/write-secret.sh',
+    ):
+        if stale in section_text:
+            errors.append(f'{name}: retains stale update ordering: {stale}')
+
+# One named pre-5.2 condition: any OpenCode install or VS Code companion sharing the Hive
+# state, running or not, is below 5.2.0 now or has unfinished legacy-lock cleanup or guarded
+# recovery from such an upgrade; a finished earlier upgrade does not count. Under it, pre-5.2.0 OpenCode writers and every VS Code
+# instance that can write the shared state stop before shared writes, only
+# native-locking hosts restart, and guarded recovery runs whatever this update stopped.
+legacy_writer_gate = (
+    'pre-5.2 condition applies',
+    'pre-5.2 condition applies when any OpenCode install or VS Code Agent Hive companion that can write the same projects or the shared `~/.config/opencode/agent_hive.json` currently uses an `oc-arkive` or companion release before 5.2.0, or was upgraded from such a release and its legacy lock cleanup or guarded recovery is still unfinished',
+    'This covers the install being updated and installs whose processes are running, stopped, or crashed',
+    'An earlier upgrade from a release before 5.2.0 whose cleanup and recovery both finished does not trigger the condition',
+    'Under the pre-5.2 condition',
+    'that still runs a release before 5.2.0 and can write those projects or that shared file',
+    'every VS Code instance that can write those projects or that shared file, whatever companion release it runs',
+    'whatever config directory each host uses',
+    'stopped through the whole update',
+    'restart only hosts that now run 5.3.0 or another release with native locking (5.2.0 or later); newly targeted work needs 5.3.0',
+    'Every other pre-5.2.0 host stays stopped until it is upgraded to such a release or isolated from the shared projects and Hive config',
+    'Outside the pre-5.2 condition, skip this',
+)
+recovery_step = {'README.md': '7. Under the pre-5.2 condition, run the guarded recovery', 'FOR-LLM-AGENTS.md': '13. Under the pre-5.2 condition from step 2'}
+for name, section_text in (('README.md', readme_update), ('FOR-LLM-AGENTS.md', forllm_update)):
+    for phrase in legacy_writer_gate:
+        if phrase not in section_text:
+            errors.append(f'{name}: pre-5.2.0 writer gate is missing: {phrase}')
+    if recovery_step[name] not in section_text:
+        errors.append(f'{name}: guarded recovery must apply the pre-5.2 condition: {recovery_step[name]}')
+    for stale in (
+        'when the old install pins one',
+        'When the old install pins an `oc-arkive` release before 5.2.0',
+        'keep them stopped until the restart step below',
+        'keep them stopped until step 11',
+        'When the update stopped a host',
+        'When step 2 stopped a host',
+        'VS Code instance whose Agent Hive companion runs a release before 5.2.0',
+        'used an `oc-arkive` release before 5.2.0',
+    ):
+        if stale in section_text:
+            errors.append(f'{name}: pre-5.2.0 gate is limited to the updated install, to stopped hosts, or to the restart: {stale}')
+
+# Every OpenCode command that starts, signs in, or checks the host uses the selected
+# config directory, by prefix or by one export scoped to the update or setup shell.
+config_dir_rules = {
+    'README.md': (readme_update, ('`opencode serve`', '`opencode auth login`', '`opencode mcp auth`', '`opencode mcp list`', 'run `export OPENCODE_CONFIG_DIR=/path/to/opencode-config` once')),
+    'FOR-LLM-AGENTS.md update': (forllm_update, ('`opencode serve`', '`opencode auth login`', '`opencode mcp auth`', '`opencode mcp list`', 'run `export OPENCODE_CONFIG_DIR=/path/to/opencode-config` once')),
+    'FOR-LLM-AGENTS.md setup': (forllm_setup, ('`opencode auth login`', '`opencode mcp auth atlassian`', '`opencode mcp list`', 'run `export OPENCODE_CONFIG_DIR=/path/to/dir` once')),
+}
+for name, (section_text, phrases) in config_dir_rules.items():
+    if 'every `opencode` command that starts, signs in, or checks the host' not in section_text and 'each `opencode` command that starts, signs in, or checks the host' not in section_text:
+        errors.append(f'{name}: selected config directory rule must cover OpenCode start, sign-in, and check commands')
+    for phrase in phrases:
+        if phrase not in section_text:
+            errors.append(f'{name}: selected config directory rule is missing: {phrase}')
+if 'or a key moved out of it, check the two files the same way as step 12' not in forllm_setup:
+    errors.append('FOR-LLM-AGENTS.md: final setup file check must also cover a key moved out of opencode.jsonc')
+
+# First-time setup applies approved JSONC moves after the last bundle and before the
+# Atlassian sign-in and the first start that reads the resulting config.
+position = -1
+for marker in (
+    'existing `opencode.jsonc`',
+    './scripts/install-profile.sh --apply',
+    './scripts/enable-optional.sh atlassian',
+    'apply them now, after the last bundle and before the Atlassian sign-in and the first start with the installed profile',
+    'opencode mcp auth atlassian',
+    'download the pinned plugins',
+):
+    found = forllm_setup.find(marker, position + 1)
+    if found < 0:
+        errors.append(f'FOR-LLM-AGENTS.md: setup workflow is missing or misorders: {marker}')
+        break
+    position = found
+
+# Final verification accepts approved plugin additions beside the three pins.
+for phrase in (
+    'it is exactly the complete replacement list they approved',
+    'If the operator approved neither additional packages nor options for a pinned package, and chose no alternate version, it is exactly `["oc-arkive@5.3.0", "oc-multi-imagegen@1.0.0", "arkive-compact@1.3.0"]`',
+):
+    if phrase not in forllm_setup:
+        errors.append(f'FOR-LLM-AGENTS.md: final plugin check is missing: {phrase}')
+
+# `opencode debug config` prints the complete resolved config with env and file
+# secrets substituted, so operator docs may name it only to forbid it.
+dump_docs = ['README.md', 'FOR-LLM-AGENTS.md', 'CURSOR.md', 'profiles/agents/README.md', 'profiles/optional/README.md']
+dump_docs += [p.relative_to(root).as_posix() for p in sorted((root / 'profiles/agents').glob('*.md'))]
+for name in dict.fromkeys(dump_docs):
+    flat = ' '.join((root / name).read_text(encoding='utf-8').split())
+    if flat.count('debug config') != flat.count('Do not run `opencode debug config`'):
+        errors.append(f'{name}: names `opencode debug config` outside a prohibition; it prints credentials')
+
+# AGENTS_SKILLS_DIR redirects installer writes; hosts do not read a custom path.
+if 'The variable changes only where the installers write' not in ' '.join(section(readme_text, 'Install options').split()):
+    errors.append('README.md: Target config directory must say AGENTS_SKILLS_DIR redirects installer writes only')
+if 'redirects only where the installers write' not in forllm_setup or 'for an isolated or trial install' in forllm_text:
+    errors.append('FOR-LLM-AGENTS.md: setup must scope AGENTS_SKILLS_DIR to installer writes')
+if '| Shared-skills directory |' not in forllm_text:
+    errors.append('FOR-LLM-AGENTS.md: decision inventory must list the shared-skills directory choice')
+
+# Existing skills name only dependencies a portable install can resolve.
+testing_ref = (root / '.apm/skills/writing-skills/testing-skills-with-subagents.md').read_text(encoding='utf-8')
+for stale in ('superpowers:', 'bulletproof', 'You MUST understand'):
+    if stale.casefold() in testing_ref.casefold():
+        errors.append(f'writing-skills testing reference retains stale mandate: {stale}')
+if 'Load it when this evaluation is selected' not in testing_ref:
+    errors.append('writing-skills testing reference must keep TDD conditional')
+
+# resume-tailoring ships no document generator: DOCX exists only when a Word-writing
+# capability produces it, and PDF only when the user requests it and a PDF capability
+# produces it. SKILL.md 4.2 and 4.3 own that logic; summaries and templates stay conditional.
+resume_root = root / '.apm/skills/resume-tailoring'
+active_resume = {
+    path.relative_to(resume_root).as_posix(): path.read_text(encoding='utf-8')
+    for path in sorted(resume_root.rglob('*.md'))
+    if path.relative_to(resume_root).parts[:2] != ('docs', 'plans')
+}
+resume_skill = ' '.join(active_resume['SKILL.md'].split())
+for phrase in (
+    'When no such capability is available, skip DOCX.',
+    'If user requests PDF:',
+    'report that the PDF was not produced and why',
+    'fall back to markdown-only, and the report names the format that was not produced',
+    'plus DOCX when a Word-writing capability produces it and PDF when the user requests it',
+):
+    if phrase not in resume_skill:
+        errors.append(f'resume-tailoring SKILL.md: missing conditional output contract: {phrase}')
+for number, line in enumerate(active_resume['SKILL.md'].splitlines(), 1):
+    if re.search(r'Resume\.(docx|pdf)|^\s*- \.(docx|pdf) file', line) and not re.search(r'generated|if exists', line):
+        errors.append(f'resume-tailoring SKILL.md:{number}: output file listed without a generated condition: {line.strip()}')
+workflow = ' '.join(active_resume['multi-job-workflow.md'].split())
+for phrase in (
+    '`{Name}_{Company}_{Role}_Resume.docx` (only when generated)',
+    '`{Name}_{Company}_{Role}_Resume.pdf` (only when generated)',
+    '{✓ DOCX if generated} {✓ PDF if generated}',
+    'This example batch assumes a DOCX capability was available',
+    'count only the files actually created',
+):
+    if phrase not in workflow:
+        errors.append(f'resume-tailoring multi-job-workflow.md: missing conditional output contract: {phrase}')
+if '6 without a DOCX capability' not in active_resume['docs/testing/multi-job-test-checklist.md']:
+    errors.append('resume-tailoring checklist must count files without a DOCX capability')
+for rel, text in active_resume.items():
+    flat = ' '.join(text.split())
+    for stale in (
+        'document-skills',
+        'MD + DOCX + PDF + Report',
+        'MD, DOCX, PDF',
+        'Generation (MD + DOCX',
+        'Files generated (MD + DOCX + Report)',
+        'DOCX and PDF when a document capability is available',
+        'DOCX/PDF if available',
+        'when a PDF capability is available',
+    ):
+        if stale in flat:
+            errors.append(f'resume-tailoring {rel}: promises DOCX or PDF unconditionally: {stale}')
+# APM 0.36.1 treats a skill's top-level bin/ as trust-gated executables and drops it
+# from a non-interactive local install, so packaged skill helpers live outside bin/.
+for skill_dir in sorted((root / '.apm/skills').iterdir()):
+    if (skill_dir / 'bin').exists():
+        errors.append(f'{skill_dir.relative_to(root)}/bin is dropped by a non-interactive APM install; move its files outside bin/')
 merge_do = 'Use the owning Hive merge tool with `historyIntent: "rewrite-private"` for private squash/rebase, or `historyIntent: "preserve-source"` and a normal merge for published history. Inspect retained operations with `hive_worktree_recover` before worktree mutations; acknowledge recovery only after all operation processes have stopped. Remove the worktree and task branch after successful integration.'
 merge_dont = 'Load `finishing-a-development-branch` to pick a generic merge/PR/discard menu, use a plain merge commit for private temporary history, or leave generated artifacts/duplicate churn behind'
 profiles = {}
@@ -5307,10 +5786,6 @@ for profile in ('shared', 'shared-context-improved', 'personal-default', 'person
         errors.append(f'{profile}: machine-local rule, duplicated judgment, or skill trigger table')
     if '\n# Agent Self Improvement\n' in text:
         errors.append(f'{profile}: empty self-improvement footer')
-
-def section(text, heading):
-    match = re.search(rf'^## {re.escape(heading)}\n(.*?)(?=^## |\Z)', text, re.MULTILINE | re.DOTALL)
-    return match.group(1) if match else ''
 
 personal_persona = (
     "- Preserve Ivan's actual level of ownership and confidence. Choose the strongest defensible claim; do not reflexively undersell direct experience because a question names a narrower example tool or imperfect category.\n"

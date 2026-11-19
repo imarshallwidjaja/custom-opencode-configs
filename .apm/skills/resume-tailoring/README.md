@@ -26,7 +26,7 @@ This Claude Code skill generates high-quality, tailored resumes optimized for sp
 - **Deep Research:** Analyzes company culture, role requirements, and success profiles
 - **Experience Discovery:** Surfaces undocumented experiences through conversational branching interviews
 - **Smart Matching:** Uses confidence-scored content selection with transparent gap identification
-- **Multi-Format Output:** Generates professional MD, DOCX, PDF, and interview prep reports
+- **Multi-Format Output:** Generates professional MD and interview prep reports, plus DOCX when a Word-writing capability produces it and PDF when you request it and a PDF-writing or conversion capability produces it
 - **Self-Improving:** Library grows with each successful resume
 
 ## Installation
@@ -70,7 +70,7 @@ This Claude Code skill generates high-quality, tailored resumes optimized for sp
 
 **Optional but Recommended:**
 - WebSearch capability (for company research)
-- `document-skills` plugin (for DOCX/PDF generation)
+- An available skill or tool that creates DOCX or PDF files (this skill does not ship one; without it, output is Markdown only)
 - 10+ resumes in your library for best results
 
 **Resume Library Setup:**
@@ -102,7 +102,7 @@ Add your existing resumes in markdown format:
 3. Create optimized template (with checkpoint)
 4. Offer branching experience discovery
 5. Match content with confidence scores (with checkpoint)
-6. Generate MD + DOCX + PDF + Report
+6. Generate MD + Report, plus DOCX when a Word-writing capability produces it and PDF when you request it and a PDF-writing or conversion capability produces it
 7. Optionally update library
 
 **3. Review and approve:**
@@ -183,8 +183,8 @@ Add your existing resumes in markdown format:
 
 **📄 Multi-Format Output**
 - Professional markdown
-- ATS-friendly DOCX
-- Print-ready PDF
+- ATS-friendly DOCX (when a Word-writing capability produces it)
+- Print-ready PDF (when you request it and a PDF-writing or conversion capability produces it)
 - Interview prep report
 
 **🔄 Self-Improving**
@@ -206,7 +206,7 @@ Phase 2.5: Experience Discovery (Optional, Branching)
    ↓
 Phase 3: Assembly (Matching + Scoring)
    ↓  [CHECKPOINT]
-Phase 4: Generation (MD + DOCX + PDF + Report)
+Phase 4: Generation (MD + Report; DOCX/PDF only if produced)
    ↓  [USER REVIEW]
 Phase 5: Library Update (Conditional)
 ```
@@ -412,8 +412,8 @@ Contributions are welcome! Please follow these guidelines:
 - Skill will gracefully fall back to JD-only analysis
 
 **DOCX/PDF generation failing:**
-- Ensure `document-skills` plugin is installed
-- Skill will fall back to markdown-only output
+- Ensure a skill or tool that creates DOCX or PDF files is available in the session
+- Skill will fall back to markdown-only output and report the missing format
 
 **Low match confidence:**
 - Try the Experience Discovery phase

@@ -10,7 +10,7 @@ ready-to-present deck; any multi-page diagram becomes a slide sequence.
   python3 drawio2pptx.py architecture.drawio          # -> architecture.pptx
 
 Needs the draw.io CLI (for the PNG export) and the `python-pptx` package
-(provided by this skill's uv project; invoke via bin/run) for writing the deck. Slides are 13.333in × 7.5in
+(provided by this skill's uv project; invoke via scripts/run) for writing the deck. Slides are 13.333in × 7.5in
 (16:9); each image is centred and scaled to fit inside a small margin.
 
 Usage: python3 drawio2pptx.py <file.drawio> [-o out.pptx] [--scale N]
@@ -62,7 +62,7 @@ def main():
         from pptx import Presentation
         from pptx.util import Emu, Pt
     except ImportError:
-        sys.exit("error: python-pptx is missing — invoke this script via bin/run (uv), not system python3")
+        sys.exit("error: python-pptx is missing — invoke this script via scripts/run (uv), not system python3")
 
     names = page_names(args.file)
     out = args.output or os.path.splitext(args.file)[0] + ".pptx"

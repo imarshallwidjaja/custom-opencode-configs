@@ -36,7 +36,7 @@ into an EDITABLE `.drawio` file. Claude's own vision does the extraction;
 
 3. **Convert it**:
    ```bash
-   <this-skill-dir>/bin/run raster2drawio.py graph.json -o out.drawio
+   <this-skill-dir>/scripts/run raster2drawio.py graph.json -o out.drawio
    ```
    If any node is missing `x`/`y`, don't guess coordinates by hand — leave
    them out and the script auto-places the whole graph via `autolayout.py`

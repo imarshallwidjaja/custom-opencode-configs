@@ -18,8 +18,8 @@ There are two ways to get a style:
 ## Searching shapes
 
 ```bash
-<this-skill-dir>/bin/run shapesearch.py "aws lambda" --limit 5
-<this-skill-dir>/bin/run shapesearch.py "uml actor" --json
+<this-skill-dir>/scripts/run shapesearch.py "aws lambda" --limit 5
+<this-skill-dir>/scripts/run shapesearch.py "uml actor" --json
 ```
 
 - Query is space-separated keywords; matching is tag-based with Soundex
@@ -54,9 +54,9 @@ LangChain, …321 brands) to a draw.io `image` style backed by the
 [lobe-icons](https://github.com/lobehub/lobe-icons) set (MIT).
 
 ```bash
-<this-skill-dir>/bin/run aiicons.py "claude" --json        # CDN reference
-<this-skill-dir>/bin/run aiicons.py "openai" --embed        # self-contained
-<this-skill-dir>/bin/run aiicons.py --list                  # all brands
+<this-skill-dir>/scripts/run aiicons.py "claude" --json        # CDN reference
+<this-skill-dir>/scripts/run aiicons.py "openai" --embed        # self-contained
+<this-skill-dir>/scripts/run aiicons.py --list                  # all brands
 ```
 
 - Picks the `-color` variant when it exists, else the mono logo (e.g. OpenAI is

@@ -41,7 +41,7 @@ Read this **before hand-writing any `.drawio` XML** (workflow step 3). Skip it w
 | `shape=cylinder3;` | cylinder — databases |
 | `swimlane;` | group/container with title bar |
 
-For **vendor/branded icons** (AWS/Azure/GCP/Cisco/Kubernetes) and any non-trivial shape, don't guess the `shape=mxgraph.*` name — a wrong name renders as a blank box. Run `<this-skill-dir>/bin/run shapesearch.py "<keywords>"` to get the exact official style + size, or see `references/shapes.md` for the hand-writable cheatsheet. For **AI/LLM brand logos** (OpenAI, Claude, Gemini, …), which draw.io has none of, use `<this-skill-dir>/bin/run aiicons.py "<brand>"`.
+For **vendor/branded icons** (AWS/Azure/GCP/Cisco/Kubernetes) and any non-trivial shape, don't guess the `shape=mxgraph.*` name — a wrong name renders as a blank box. Run `<this-skill-dir>/scripts/run shapesearch.py "<keywords>"` to get the exact official style + size, or see `references/shapes.md` for the hand-writable cheatsheet. For **AI/LLM brand logos** (OpenAI, Claude, Gemini, …), which draw.io has none of, use `<this-skill-dir>/scripts/run aiicons.py "<brand>"`.
 
 ### Required properties
 

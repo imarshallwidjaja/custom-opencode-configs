@@ -22,7 +22,7 @@ The script exits with a clear message if `dot` is missing — fall back to hand-
 ## Usage
 
 ```bash
-<this-skill-dir>/bin/run autolayout.py graph.json -o diagram.drawio
+<this-skill-dir>/scripts/run autolayout.py graph.json -o diagram.drawio
 ```
 
 It prints `wrote diagram.drawio (N nodes, M edges)` to stderr and writes a normal `.drawio` file. From there, continue at the **Export draft** step of the main workflow (preview PNG with `--width 2000`, self-check, review loop, final export with `-e` + `repair_png.py`).
@@ -81,7 +81,7 @@ Give nodes a `group` key and the script wraps each group in a labeled container 
 `scripts/validate.py` is a deterministic structural linter — run it on the produced `.drawio` before the (slower, vision-based) self-check:
 
 ```bash
-<this-skill-dir>/bin/run validate.py diagram.drawio
+<this-skill-dir>/scripts/run validate.py diagram.drawio
 ```
 
 It catches dangling edge endpoints, duplicate/reserved ids, broken parent references (errors), plus off-grid/negative geometry and overlapping sibling nodes (warnings) — without launching draw.io. Exit status is non-zero on any error (or any warning with `--strict`), so it can gate the workflow. Auto-layout output should always pass clean; a failure means a malformed input graph (e.g. an edge referencing a missing node id).
@@ -105,8 +105,8 @@ Bundled importers turn a codebase or an IaC configuration into a graph JSON read
 | SQL DDL | `scripts/sqlerd.py <file-or-dir>` | table (column list with PK/FK markers) | foreign key (crow's-foot, labeled with the FK column) |
 
 ```bash
-<this-skill-dir>/bin/run pyimports.py myproject -o graph.json
-<this-skill-dir>/bin/run autolayout.py graph.json -o diagram.drawio
+<this-skill-dir>/scripts/run pyimports.py myproject -o graph.json
+<this-skill-dir>/scripts/run autolayout.py graph.json -o diagram.drawio
 ```
 
 Each code importer keeps only **intra-project** edges (third-party/stdlib imports are ignored), shortens node labels (drops the shared package/module/directory prefix; ids stay fully qualified), and shares the same flags: `--direction TB|LR` (default `TB`), `--group`, `--no-reduce`. The IaC importers share `--direction` and `--group` and add `--no-icons`.
@@ -128,8 +128,8 @@ Each code importer keeps only **intra-project** edges (third-party/stdlib import
 `drawiodiff.py old.drawio new.drawio -o diff.json` compares two `.drawio` files and emits a colour-coded graph JSON for autolayout — one diagram showing **what changed**: nodes/edges added (green), removed (red, dashed), changed (orange, a matched node whose label moved) or unchanged (grey).
 
 ```bash
-<this-skill-dir>/bin/run drawiodiff.py old.drawio new.drawio -o diff.json
-<this-skill-dir>/bin/run autolayout.py diff.json -o diff.drawio
+<this-skill-dir>/scripts/run drawiodiff.py old.drawio new.drawio -o diff.json
+<this-skill-dir>/scripts/run autolayout.py diff.json -o diff.drawio
 ```
 
 Nodes match by cell **id** by default — ideal for anything the importers or live-infra snapshots produce (their ids are stable semantic keys), so *snapshot → change → snapshot → diff* shows drift directly (e.g. two `tfstate.py` or `k8simports.py` snapshots). Pass `--by-label` to match on the visible label instead, for hand-drawn diagrams whose ids are random. Only leaf vertices and their edges are compared (containers/group cells and edge labels are skipped); the diff is a flat colour-coded view, so original icons are replaced by status colours (labels are kept). Multi-page files are flattened; compressed pages are skipped with a warning (this skill always writes uncompressed XML).
@@ -139,7 +139,7 @@ Nodes match by cell **id** by default — ideal for anything the importers or li
 `timelapse.py <dir> --importer pyimports` shows how a codebase's structure grew: it walks the git history of `<dir>`, re-runs the importer at each sampled commit (pulling the tree with `git archive` — the working copy is never touched), lays each out and exports a PNG frame, then assembles **one self-contained HTML player** (frames embedded as base64, play / step / scrub controls, no external files or CDNs).
 
 ```bash
-<this-skill-dir>/bin/run timelapse.py src --importer pyimports --max-frames 12
+<this-skill-dir>/scripts/run timelapse.py src --importer pyimports --max-frames 12
 # -> architecture-evolution.html   (open in any browser)
 ```
 
@@ -164,7 +164,7 @@ Dot already routes edges orthogonally as part of its layout pass (`splines=ortho
 When the output still has edges cutting across shapes, fix it at authoring time instead:
 
 ```bash
-<this-skill-dir>/bin/run edgeports.py diagram.drawio          # spread stacked edges over each perimeter
+<this-skill-dir>/scripts/run edgeports.py diagram.drawio          # spread stacked edges over each perimeter
 ```
 
 `edgeports.py` handles the common case — several edges leaving the same side of a node all landing on the same point. It is a port assigner, not a router: for an edge crossing an unrelated shape mid-run, add `<Array as="points">` waypoints or increase node spacing (see `xml-authoring.md` "Edge style rules"). draw.io's obstacle-avoiding connector router is editor-side only: open the `.drawio` in draw.io desktop and re-route there.

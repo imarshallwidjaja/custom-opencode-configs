@@ -11,7 +11,7 @@ and long {type: volume, source: ...} syntax). The output feeds autolayout.py:
 
 Given a directory, the usual compose file names are tried
 (compose.yaml/compose.yml/docker-compose.yml/docker-compose.yaml).
-Requires PyYAML (provided by this skill's uv project; invoke via bin/run). `--group` boxes services by their
+Requires PyYAML (provided by this skill's uv project; invoke via scripts/run). `--group` boxes services by their
 first network.
 
 Usage: python3 composeimports.py <compose-file-or-dir> [-o graph.json]
@@ -70,7 +70,7 @@ def main():
     try:
         import yaml
     except ImportError:
-        sys.exit("error: PyYAML is missing — invoke this script via bin/run (uv), not system python3")
+        sys.exit("error: PyYAML is missing — invoke this script via scripts/run (uv), not system python3")
     path = find_compose(args.path)
     with open(path, encoding="utf-8") as f:
         spec = yaml.safe_load(f) or {}

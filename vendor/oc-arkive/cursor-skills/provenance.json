@@ -1,6 +1,6 @@
 {
-  "commit": "e3ac0056ffd231cbbd2e3bef8b4434dd4ac1bf54",
-  "packageVersion": "5.2.0",
+  "commit": "5c163be5075e5928bc798b9882ff3c32161e8b8e",
+  "packageVersion": "5.3.0",
   "schemaVersion": 2,
   "skills": {
     "adversarial-review": {
@@ -82,8 +82,8 @@
     "complexity-audit": {
       "files": {
         "SKILL.md": {
-          "installedSha256": "215f7fdfd4938855339edfa89d6091d994ac25ebbc3a1a25257f0fe7382f55ee",
-          "sourceSha256": "bb118975241bef88ae4767b493e6c5e66844b6bb48e377c2dd68b3e1f8b02c18"
+          "installedSha256": "a2840402ef6fd1307eddbd73bc8407b3448d40f86c3aed12b60735daa2e7d8d5",
+          "sourceSha256": "f396e3caa55b5fcf555926db51f25d58d5638671f0071960eaccebd2c2926da3"
         }
       },
       "sourcePath": "packages/opencode-hive/skills/complexity-audit"
@@ -91,8 +91,8 @@
     "complexity-review": {
       "files": {
         "SKILL.md": {
-          "installedSha256": "a916ae8c0dd5b4062496607443937aee9c36a0da21b14ca808ce2e73b7a6aac0",
-          "sourceSha256": "ce309b6dfaf1af437a7f5d10059fe31bc5d621fd200e281f91180ed184abf138"
+          "installedSha256": "cf83faa1626161978bf4fc4140b4809fa718b40ab2fcf478c1464a5b85534f4a",
+          "sourceSha256": "a1a7f488c9f21ea4ab41b75bd509cb274825d55dbf78542c3d5ae2b015012a51"
         }
       },
       "sourcePath": "packages/opencode-hive/skills/complexity-review"
@@ -146,20 +146,20 @@
           "sourceSha256": "a2c922f9b81b4f40347ddfa79c38eda0f1278b5a6d108bd4099b4da254c774ee"
         },
         "SKILL.md": {
-          "installedSha256": "310fb1cc6c0d6a952c1fbd9d2180f7221b1b102c263c07a6695a61587ff611fa",
-          "sourceSha256": "310fb1cc6c0d6a952c1fbd9d2180f7221b1b102c263c07a6695a61587ff611fa"
+          "installedSha256": "857a49bb9ca34d76478147ad42ed8abbe3ad3ad581633e472eda59cb4631aeba",
+          "sourceSha256": "857a49bb9ca34d76478147ad42ed8abbe3ad3ad581633e472eda59cb4631aeba"
         },
         "UPSTREAM.md": {
-          "installedSha256": "bb991d3e4192165789df80e13ddd7518d0f121a5d66b1a09e7e5d25cb6772ac9",
-          "sourceSha256": "bb991d3e4192165789df80e13ddd7518d0f121a5d66b1a09e7e5d25cb6772ac9"
+          "installedSha256": "19eb0d178daaefc498951cf775d8612deb9d18bac86b2cc89c9f205d3b98e576",
+          "sourceSha256": "19eb0d178daaefc498951cf775d8612deb9d18bac86b2cc89c9f205d3b98e576"
         },
         "check.py": {
-          "installedSha256": "bfe2a1490cdbd793f0702401af226949dd005e5606c96ad0c78c8685a79e2571",
-          "sourceSha256": "bfe2a1490cdbd793f0702401af226949dd005e5606c96ad0c78c8685a79e2571"
+          "installedSha256": "a95550e6c693b2cb27fe785c8f26444ef50dc007d6c0d0e33db0213e2f954172",
+          "sourceSha256": "a95550e6c693b2cb27fe785c8f26444ef50dc007d6c0d0e33db0213e2f954172"
         },
         "references/patterns.md": {
-          "installedSha256": "3dd5464a87791c100ad2fbfde65570adb2e6add93e40ae8d9df5990550a62d0b",
-          "sourceSha256": "3dd5464a87791c100ad2fbfde65570adb2e6add93e40ae8d9df5990550a62d0b"
+          "installedSha256": "a93bb3d1c39de8a0fe69eaa3691e0049bc677f95d84086d2d396585a2a78e741",
+          "sourceSha256": "a93bb3d1c39de8a0fe69eaa3691e0049bc677f95d84086d2d396585a2a78e741"
         }
       },
       "sourcePath": "packages/opencode-hive/skills/humanizer"
@@ -1130,12 +1130,12 @@
           "sourceSha256": "a2c922f9b81b4f40347ddfa79c38eda0f1278b5a6d108bd4099b4da254c774ee"
         },
         "SKILL.md": {
-          "installedSha256": "e421eef29603f4a726cc761c9712bbd97c26ff4816c0f231d54f3bdfccecfe39",
-          "sourceSha256": "e421eef29603f4a726cc761c9712bbd97c26ff4816c0f231d54f3bdfccecfe39"
+          "installedSha256": "42d64485a7a9dc7909dedccc51a82bde6796ac62a24eea206a0f5747413460d9",
+          "sourceSha256": "42d64485a7a9dc7909dedccc51a82bde6796ac62a24eea206a0f5747413460d9"
         },
         "UPSTREAM.md": {
-          "installedSha256": "f2db2e597bf80ee43080afbc203e30adb62a3a165888e9da8ebafa3e3ecd826f",
-          "sourceSha256": "f2db2e597bf80ee43080afbc203e30adb62a3a165888e9da8ebafa3e3ecd826f"
+          "installedSha256": "742ab5569ccba8c13c28d7bf741eaf1fef0aa0fadf94e513ee58ca7632b499ea",
+          "sourceSha256": "742ab5569ccba8c13c28d7bf741eaf1fef0aa0fadf94e513ee58ca7632b499ea"
         },
         "references/examples.md": {
           "installedSha256": "241fa3e8f538aa1e3eb741aebb64e4a07938bb2ce7d5ecbadf883efc48774978",
@@ -1146,8 +1146,8 @@
           "sourceSha256": "a00806682951d5aa56ea52e31462faa3a884d12a7afbdfa0073f87251ad35a64"
         },
         "references/structures.md": {
-          "installedSha256": "48d52e9f0584a84d3c817e059f537fc6a4510f9db5069c3fb1fec2dbb9ab9b02",
-          "sourceSha256": "48d52e9f0584a84d3c817e059f537fc6a4510f9db5069c3fb1fec2dbb9ab9b02"
+          "installedSha256": "eb5e1960960296c5319958bfa384a751f1d596c31bec074162e579e204a9fffd",
+          "sourceSha256": "eb5e1960960296c5319958bfa384a751f1d596c31bec074162e579e204a9fffd"
         }
       },
       "sourcePath": "packages/opencode-hive/skills/stop-slop"
@@ -1196,17 +1196,25 @@
     },
     "test-quality": {
       "files": {
+        "LICENSE.caldoai": {
+          "installedSha256": "cbe11503c54a6eeecf65772e66fbbca7a37750bff9812c742b11dca47ceb539c",
+          "sourceSha256": "cbe11503c54a6eeecf65772e66fbbca7a37750bff9812c742b11dca47ceb539c"
+        },
         "LICENSE.pstack": {
           "installedSha256": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
           "sourceSha256": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e"
         },
         "SKILL.md": {
-          "installedSha256": "6be0e7b9ddc10ef7e6a3c05d00ce3ae5cafc187850f8dcb272a4a90e0c20d495",
-          "sourceSha256": "6be0e7b9ddc10ef7e6a3c05d00ce3ae5cafc187850f8dcb272a4a90e0c20d495"
+          "installedSha256": "6ea1a0bd5876d85517c3bf510263a0d75c61b186edef8074a3d4c95450b4566e",
+          "sourceSha256": "6ea1a0bd5876d85517c3bf510263a0d75c61b186edef8074a3d4c95450b4566e"
         },
         "UPSTREAM.md": {
-          "installedSha256": "aa16c85088941ba612e111a2486506750a459c27d6f4977d259b7572ff1e3822",
-          "sourceSha256": "aa16c85088941ba612e111a2486506750a459c27d6f4977d259b7572ff1e3822"
+          "installedSha256": "e82279af37df92e4b62e00c4cddadc7c5cc06556a42c4640ec670e00b289aee9",
+          "sourceSha256": "e82279af37df92e4b62e00c4cddadc7c5cc06556a42c4640ec670e00b289aee9"
+        },
+        "references/prune.md": {
+          "installedSha256": "8914a67d402d3ceaf97e10518b45877fa58369ec8b37e6656f2246a08a184db7",
+          "sourceSha256": "8914a67d402d3ceaf97e10518b45877fa58369ec8b37e6656f2246a08a184db7"
         },
         "references/suite-audit.md": {
           "installedSha256": "5e650033597f90b770d9c094c25e7497afdc841379761bf541825eade91db0de",
@@ -1218,12 +1226,12 @@
     "unslop": {
       "files": {
         "SKILL.md": {
-          "installedSha256": "b078e8553d63fc51d585421d46ca2468ad9377405f31bb786022c779566f659c",
-          "sourceSha256": "670bff4c27f02eaa05575803b36e944335e015a443a01a9ea4d8cdb9f723bd64"
+          "installedSha256": "07f06687f9958b89ad46666faf5537e9e1348c863c185fefdadbe43682536d97",
+          "sourceSha256": "2bc0a0a8abec06ab1ae4b2fed7e76410c0108f0a3215dc9b8bca1fd8cd2097c0"
         },
         "UPSTREAM.md": {
-          "installedSha256": "76e06c9e2106275045348aaf318637f9b66f167a44a7321b4b752d78ff6c6c22",
-          "sourceSha256": "76e06c9e2106275045348aaf318637f9b66f167a44a7321b4b752d78ff6c6c22"
+          "installedSha256": "62dfb335f79ffca4151c79cdeca19ba98811d99091ce50af9539ab2a58985939",
+          "sourceSha256": "62dfb335f79ffca4151c79cdeca19ba98811d99091ce50af9539ab2a58985939"
         }
       },
       "sourcePath": "packages/opencode-hive/skills/unslop"
@@ -1310,20 +1318,20 @@
           "sourceSha256": "a2c922f9b81b4f40347ddfa79c38eda0f1278b5a6d108bd4099b4da254c774ee"
         },
         "SKILL.md": {
-          "installedSha256": "1233f3e4055549c51cff23c29d7c68a7768eacdcee0daba81ef84b1ae23ab0e4",
-          "sourceSha256": "1233f3e4055549c51cff23c29d7c68a7768eacdcee0daba81ef84b1ae23ab0e4"
+          "installedSha256": "fe4e2a7140e0f69a6c3d6a3ffbfc90a8d9d4e8a76d91c0db4d98cfd5fb5430e2",
+          "sourceSha256": "fe4e2a7140e0f69a6c3d6a3ffbfc90a8d9d4e8a76d91c0db4d98cfd5fb5430e2"
         },
         "UPSTREAM.md": {
-          "installedSha256": "9cdfea94e90c70246ef162e6af1cb999092971286d3ac64b50aa26fb9a7e4f6f",
-          "sourceSha256": "9cdfea94e90c70246ef162e6af1cb999092971286d3ac64b50aa26fb9a7e4f6f"
+          "installedSha256": "bc992593a727314bdb17ca1b35be509f8e8808e012b31a2d204e991d4743990f",
+          "sourceSha256": "bc992593a727314bdb17ca1b35be509f8e8808e012b31a2d204e991d4743990f"
         },
         "references/examples.md": {
-          "installedSha256": "b761e99e22b2322e6fc318bd91076e05ac265e145333a3d2af41c50329fd43b2",
-          "sourceSha256": "b761e99e22b2322e6fc318bd91076e05ac265e145333a3d2af41c50329fd43b2"
+          "installedSha256": "77ca76ed4f848c7b7787a6b59da700f82df293884b2aa7ae60794d6ae817b0ce",
+          "sourceSha256": "77ca76ed4f848c7b7787a6b59da700f82df293884b2aa7ae60794d6ae817b0ce"
         },
         "references/sources.md": {
-          "installedSha256": "40fffe5497193f71b4325ab94e249f38d1f5e46e869a327c908a1ce751b0e85b",
-          "sourceSha256": "845963a82017f123cdb619f1828930b0cb0a0ff0775d00f0bd0060751a017c8a"
+          "installedSha256": "e8c338a8c7c14bac43e9c269865c56acad375e9c7e86ed79d1cd081bdf1b8c84",
+          "sourceSha256": "521baf06cb0a0a6d610fc2600da641e735efc54a2a6a51e30c05e09718eff17f"
         }
       },
       "sourcePath": "packages/opencode-hive/skills/writing-for-humans"

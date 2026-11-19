@@ -45,7 +45,7 @@ def load_spec(path):
             import yaml
         except ImportError:
             sys.exit("error: spec is YAML but PyYAML is not installed "
-                     "(invoke via bin/run so uv provides PyYAML) — or convert the spec to JSON")
+                     "(invoke via scripts/run so uv provides PyYAML) — or convert the spec to JSON")
         return yaml.safe_load(text)
     try:
         return json.loads(text)

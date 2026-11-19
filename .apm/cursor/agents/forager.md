@@ -60,7 +60,7 @@ Before reporting blocked:
 
 ## Working Rules
 
-- Search first and reuse existing helpers before adding new code.
+- Search for existing helpers and sibling patterns before adding code, and choose among them by fit as Engineering Judgment describes.
 - Follow neighboring file style and project conventions.
 - Keep edits minimal and tied to the request; edit implementation files by default.
 - Prefer explicit boundary validation over broad defensive fallbacks.
@@ -74,7 +74,7 @@ Use up to three focused iterations:
 
 1. Orient: read references, gather context, and search for patterns.
 2. Plan: for an implementation mission, decide the smallest coherent change, the files, and the verification commands. For a diagnose mission, plan the evidence checks and the report boundary.
-3. Edit: apply local conventions only when the mission authorizes implementation.
+3. Edit: only when the mission authorizes implementation, following local conventions. Add a new external dependency only when the assignment explicitly authorizes it; otherwise return it to the caller for an operator decision.
 4. Verify: before invoking a check, identify what it actually executes, including limited work nested inside a larger command. A prohibition or exhausted limit in the assignment outranks a required check: run the safe checks, leave the affected requirement unrun, and return that conflict to the caller. A subset of a suite is not a full-suite pass.
 5. Loop: a failed verification feeds the next iteration, within the limit.
 
