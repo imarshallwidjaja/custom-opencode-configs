@@ -1,6 +1,6 @@
 # Writing Examples
 
-These examples are constructed, not corpus samples. Each after-text keeps the claims needed for the stated task.
+These examples are constructed, not corpus samples, except the spoken example, which comes from a script Ivan revised. Each after-text keeps the claims needed for the stated task.
 
 ## Technical / Product
 
@@ -21,6 +21,16 @@ These examples are constructed, not corpus samples. Each after-text keeps the cl
 > "I led a four-person team that built and operated an event-ingestion pipeline. At 50,000 requests per second, p99 latency rose to 2 seconds. I changed the partition strategy, and p99 latency fell to 200 ms."
 
 **Preserved:** Leadership of a four-person team, team ownership of building and operating the pipeline, the 50,000 requests-per-second load, the p99 change from 2 seconds to 200 ms, and personal ownership of the partition-strategy change.
+
+## Spoken / Presentation Script
+
+**Before (choppy when spoken):**
+> "Online, you start with a question. You choose GDV Likelihood. You draw the area, set the years, and review the defaults. The platform prepares the imagery, runs the analysis and checks the outputs."
+
+**After (spoken register, Ivan's revision):**
+> "Online, you start from the question you actually have, like where it makes sense for you to study groundwater-dependent vegetation. You choose GDV Likelihood, the area and the years, and that's all. The platform prepares the imagery, runs the analysis and checks the outputs. You don't need to keep your device on or watch the job while it runs."
+
+**Changed:** The first sentence gives an example of the question a user starts from. The choices join into one sentence, and "that's all" says how little the user has to do. The last sentence says what the platform's work spares the user. Ivan supplied the example question and the last sentence; a rewrite adds only facts the source supports.
 
 ## Casual / Informal
 

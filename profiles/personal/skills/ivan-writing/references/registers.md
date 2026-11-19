@@ -22,6 +22,19 @@ Lead with production or paid delivery when it proves the claim. Use projects and
 
 Ownership follows the source. Use "I", "we", a named team, or a third party only when the source supports it. When the owner is missing, keep the sentence neutral or flag the ownership gap; do not default to "the team".
 
+## Spoken / Presentation Script
+
+Use for text Ivan will say aloud: talk scripts, demo lines, and speaker notes. Slide text and documents keep their own register.
+
+For delivered speech, this register replaces the Technical / Product sentence shape and any ASD-STE100-inspired preference for technical prose. Keep the same precision of facts: stable terms, correct conditions, and supported claims.
+
+- **Connected speech.** Join related points with because, so, and, but, when, or once. Vary sentence length; a run of short declarative sentences sounds wrong when spoken. Carry a thread from one section to the next with a plain transition, such as "So that's the desktop side. Online, ...".
+- **Significance over narration.** Say why a step matters or what it spares the user. The slide already shows what is on screen, so the script gives the reason. Take the reason from the source or from Ivan. When neither gives one, use only a benefit that follows directly from the source facts, or ask.
+- **General framing.** Explain how the workflow works in general and use a real run as the example. Every general claim must hold beyond that run. State what a record shows ("whether anything had to be filled in") before one run's outcome ("nothing was filled in"), and label the outcome as that run's. Give observed reasons as examples, and keep the conditions that a behaviour depends on.
+- **Co-presenters.** Refer to them implicitly ("as <name> said"), never by slide number or title.
+- **Plain delivery.** Contractions and a light first person are fine. Leave out buzzwords, rhetorical questions, triplets used for rhythm, "not X, but Y" runs, and punchy closers.
+- **Advantages.** Let most comparisons stay implied by what the workflow does. Make at most one or two explicit.
+
 ## Casual / Informal
 
 Write what you think. Keep natural qualifiers such as "I think" or "seems" when they express the person's actual stance, rather than adding them as padding. Be direct and simple. Sentence fragments and conversational rhythm are fine. Present facts as personal observation, not reported research. Close plainly ("Cheers," not "Kind regards").

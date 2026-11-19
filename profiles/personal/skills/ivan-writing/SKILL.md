@@ -21,7 +21,9 @@ Read `references/registers.md` when choosing a register or adapting it to the au
 
 - **Technical / Product** (default): Choose vocabulary for the actual reader, including product stakeholders. Use stable terms and explicit relationships; preserve necessary domain terms and identifiers. Precision comes before compression. This is ASD-STE100-inspired, not formal compliance, a controlled dictionary, or a sentence-length rule.
 - **Professional / Role Application**: For job applications and experience narratives, explain supported work and operating experience with concrete relationships and constraints.
+- **Spoken / Presentation Script**: For text Ivan will say aloud, such as talk scripts, demo lines, and speaker notes. Write connected speech that says why each step matters. For delivered speech, this register replaces the Technical / Product sentence shape and keeps its precision of facts.
 - **Casual / Informal** (opt-in): Write what you think. Natural qualifiers. Sentence fragments fine. Present facts as observation, not research. Not for resumes or professional docs.
+- **Neutral / Team / Third-Party**: Keep the requested authorship and apply the register suited to the reader and task.
 
 For working product-alignment notes or structured brain dumps, prefer short task-based sections with list-led peer ideas and brief commentary. Use prose for causal reasoning; distinguish workflows, useful outputs, and mechanisms when present.
 
@@ -64,4 +66,4 @@ Use `Where:` for mappings and `Some notes:` for constraints when helpful.
 
 ## Examples
 
-Read `references/examples.md` when calibrating a transformation or a technical/product claim.
+Read `references/examples.md` when calibrating a transformation, a technical/product claim, or a spoken script.
