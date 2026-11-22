@@ -24,6 +24,10 @@ Running `./scripts/install-profile.sh` with no arguments previews the install wi
 
 If those target paths already exist, the installer writes a timestamped backup under `<target>/.backup/` before replacing managed files. In `skills/` it replaces the OpenCode-local skill. A shared canonical name, Hive-owned name, Hive-bundled skill, or retired OpenCode-local skill already in that directory is left in place. In `${AGENTS_SKILLS_DIR:-$HOME/.agents/skills}`, it installs the fifteen shared canonical skills once for both Cursor and OpenCode, including `connecting-atlassian-tools`, `managing-work-in-jira`, and `working-with-atlassian`. Those skills are not copied into Cursor `skills/` or the OpenCode config `skills/` directory. A Hive-bundled skill already in the agents skills directory, including a dangling symlink, is left in place and reported as a conflict with `Hive materialization`. Other skills there are left alone. Each conflict or unversioned skill is one stderr line, `decision needed: conflict: <existing-path> is outside the managed install path <managed-path>; left in place` or `decision needed: unversioned: <existing-path> is not packaged by this install; left in place`. The installer finishes plugins, commands, the optional bundle, and warnings, then exits 1 when any of those lines was printed. A clean install exits 0. Set `OPENCODE_AGENTS_MODE=skip` when you want to update the profile files but keep an existing `AGENTS.md` in place for a manual merge.
 
+## OpenCode V2 status
+
+This profile has no supported OpenCode V2 install yet, so do not install it on a V2 host. Before moving a machine from V1 to V2, read [Migrating from OpenCode V1 to V2](docs/migrate-opencode-v2.md). It records the profile status, what was tested about carrying conversation history across, a rehearsal on scratch data, and the checks a future cutover needs.
+
 ## Requirements
 
 Base setup requires:
@@ -114,7 +118,7 @@ Where:
 
 ## Updating an existing install
 
-Before updating the plugin or profile, run `opencode --version`. It must report a 1.x version at 1.18.30 or later. Upgrade an older OpenCode v1 host as [Requirements](#requirements) describes and rerun the version check. Stop on any other major version, because this profile supports OpenCode v1 only.
+Before updating the plugin or profile, run `opencode --version`. It must report a 1.x version at 1.18.30 or later. Upgrade an older OpenCode v1 host as [Requirements](#requirements) describes and rerun the version check. Stop on any other major version, because this profile supports OpenCode v1 only. This update does not apply to V2. For V2, see [Migrating from OpenCode V1 to V2](docs/migrate-opencode-v2.md).
 
 Run every step against the config directory being updated. Where a command below shows `OPENCODE_CONFIG_DIR=/path/to/opencode-config`, replace the path with that directory, or with `$HOME/.config/opencode` for the default install. The prefix applies only to the command on the same line. A script run without it writes to `$HOME/.config/opencode` unless your shell exports `OPENCODE_CONFIG_DIR`, and an `opencode` command run without it uses that default directory too. For a custom directory, give the same prefix to every `opencode` command that starts, signs in, or checks the host, such as `opencode`, `opencode serve`, `opencode auth login`, `opencode mcp auth`, `opencode mcp list`, and `opencode models`. Alternatively, run `export OPENCODE_CONFIG_DIR=/path/to/opencode-config` once and run every update command from that shell. A process started from another shell or by a service needs its own setting.
 

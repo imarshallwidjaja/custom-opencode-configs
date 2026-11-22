@@ -165,6 +165,16 @@ Some notes:
 - if `git pull` fails because the repository clone has local edits, stop and ask whether to preserve, commit, stash, or discard those edits
 - when updating from a much older config, prefer asking one focused question with a recommendation over presenting every install option again
 
+## OpenCode V2 Migration Requests
+
+When the operator asks to move to OpenCode V2, upgrade to V2, or keep conversation history across V1 and V2, read [docs/migrate-opencode-v2.md](docs/migrate-opencode-v2.md) first. This profile supports V1 only, so the setup and update workflows in this document stay V1-only, and the guide has no supported cutover to run.
+
+- Report the profile status and the tested results from the guide.
+- Offer the guide's scratch rehearsal when the operator wants to try the history transfer. Use only a disposable V1 database with synthetic sessions and stop its writers before copying it. Run the rehearsal outside any OpenCode session that uses the operator's data.
+- For an existing V1 or V2 install, give the operator the guide's recovery and cutover checklists to check by hand. Leave the OpenCode host, its database and its config untouched: stopping the host ends your session, and V2 converts any V1 database it opens.
+
+Report the boundary you stopped at and what the operator must check next.
+
 ## Files To Read First
 
 Before making changes, read these files from this repository:
