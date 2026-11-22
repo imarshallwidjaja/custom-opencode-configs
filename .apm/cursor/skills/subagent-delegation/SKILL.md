@@ -106,6 +106,8 @@ An `investigator` assignment follows the Rules' Experiments section. It names:
 
 A source assessment omits the run, placement, and cleanup fields.
 
+When the run independently checks implemented work, supply the requirement, binding decisions, candidate, and the project's verification guidance; leave out the author's report, the diff, and your leads; and have the investigator write its expected outcomes to the evidence destination before it inspects or materializes the candidate. A run that is not an independent check keeps the ordinary investigation order.
+
 Shape of an experiment assignment (fictional repository):
 
 ```text
@@ -126,7 +128,7 @@ Reviewers and advisors do not inherit your context either. For an implementation
 - Boundaries: contracts, interfaces, or persisted shapes the change touches, with known consumers, sibling implementations, and owning tests as paths or symbols.
 - Lenses: skills or project rules that bear on this change beyond the required ones.
 - Leads: concerns you noticed in the worker report or diff, each with an anchor and the question that would settle it, marked unverified. Leads direct attention without narrowing the reviewer's scope.
-- Evidence: the worker's verification commands and results, the scope they cover, stated deviations, and known risks.
+- Evidence: the worker's verification commands and results, the scope they cover, stated deviations, and known risks, with its break records (each edit and failing assertion, or the stated red run, exemption, or gap) and its contract-caller record, quoted from its report.
 - Re-review: prior findings with your decision on each, the prior review's coverage, the fix range (prior to current candidate), and what the fix can affect.
 
 For an independent challenge on a high-risk surface, send an existing reviewer the same candidate with an explicit adversarial posture and name `adversarial-review` as a required skill. Do not invent a new reviewer.
@@ -155,7 +157,7 @@ For writing Cursor subagents or lanes, assign ownership up front:
 - If a lane fails, start a fresh named subagent instead of resuming the failed one.
 - Pass concise failure context: the attempted path, where it failed, relevant errors, and the likely cause.
 - If a child may still be running, wait until it returns. Do not send another prompt into that session or launch an overlapping writer.
-- If a writer ended without a trustworthy report, follow the interrupted-writer steps in `orchestrating-ad-hoc-work` before any replacement starts.
+- An error or cancellation report, a cancellation request, a closed transcript, or silence does not prove that a writer and the processes it started have stopped. Before a retry or replacement for a writing lane, follow the interrupted-writer steps in `orchestrating-ad-hoc-work`, which establish that the prior writer stopped and what it left.
 - Do not let a failed lane block unrelated independent lanes.
 - Resolve all lanes before review, integration, cleanup, or final reporting.
 
@@ -164,6 +166,7 @@ For writing Cursor subagents or lanes, assign ownership up front:
 After lanes finish:
 
 - Read each final summary. Worker prose is attributed evidence, not integrated acceptance; read any reported adaptations and design friction before accepting a green result.
+- Read the worker's break records and contract-caller record, then apply the caller-check gate in the Rules' Review Follow-Up before integrating.
 - Decide each returned conflict yourself: amend the assignment or ask the operator. A returned unrequested behavior, public-contract, or external-dependency change needs the operator's decision before you authorize it.
 - Materialize or integrate isolated results into an integration workspace before assessing the combined change.
 - Do not run installs, builds, formatters, generators, or tests in a directory a live writer still occupies.
@@ -202,4 +205,4 @@ After lanes finish:
 
 ## Provenance
 
-Cursor-only skill with no Hive source skill. Its worker, experiment, and reviewer handoff fields adapt the worker-assignment, experiment-method, review-handoff, and review-follow-up guidance in the agent prompts of Agent Hive (`oc-arkive` package version 5.2.0, commit `e3ac0056ffd231cbbd2e3bef8b4434dd4ac1bf54`) and the invariants of its parallel-dispatch skill, by hand and without Hive tools. The external-dependency authority, returned-change operator decision, and structural-proposal follow-up rules were folded in by hand from Agent Hive `v5.3.0` (commit `5c163be5075e5928bc798b9882ff3c32161e8b8e`). This skill is not synced.
+Cursor-only skill with no Hive source skill. Its worker, experiment, and reviewer handoff fields adapt the worker-assignment, experiment-method, review-handoff, and review-follow-up guidance in the agent prompts of Agent Hive (`oc-arkive` package version 5.2.0, commit `e3ac0056ffd231cbbd2e3bef8b4434dd4ac1bf54`) and the invariants of its parallel-dispatch skill, by hand and without Hive tools. The external-dependency authority, returned-change operator decision, and structural-proposal follow-up rules were folded in by hand from Agent Hive `v5.3.0` (commit `5c163be5075e5928bc798b9882ff3c32161e8b8e`). The review-packet break and contract-caller evidence, the caller-check integration hold, the independent investigator expected-outcome rule, and the rule that an error or cancellation report does not prove a writer stopped were folded in by hand from Agent Hive `v6.0.0` (commit `6f2546d47b1698a8a2be84beca81d413a7476929`). This skill is not synced.

@@ -126,7 +126,7 @@ AGENT
   done
 
   # Cursor commands
-  for cmd in compact-summary council-directive council dash-review grill handoff implement implementation-brief interview investigate merge-to-main test-audit vuln-review walkthrough; do
+  for cmd in compact-summary council dash-review grill handoff implement implementation-brief interview investigate merge-to-main test-audit vuln-review walkthrough; do
     echo "# ${cmd}" > "${REPO_FIXTURE}/.apm/cursor/commands/${cmd}.md"
   done
 
@@ -209,7 +209,7 @@ provenance = {
 PY
 
   # Cursor skills
-  for skill in adversarial-review agents-md-mastery brainstorming code-design-principles complexity-audit complexity-review finishing-a-development-branch grilling how humanizer modern-web-guidance orchestrating-ad-hoc-work parallel-exploration pr-writing project-verification stop-slop subagent-delegation systematic-debugging test-driven-development test-quality unslop using-git-worktrees verification why writing-for-agents writing-for-humans; do
+  for skill in adversarial-review agents-md-mastery brainstorming code-design-principles complexity-audit complexity-review council finishing-a-development-branch grilling how humanizer modern-web-guidance orchestrating-ad-hoc-work parallel-exploration pr-writing project-verification stop-slop subagent-delegation systematic-debugging test-driven-development test-quality unslop using-git-worktrees verification why writing-for-agents writing-for-humans; do
     mkdir -p "${REPO_FIXTURE}/.apm/cursor/skills/${skill}"
     cat > "${REPO_FIXTURE}/.apm/cursor/skills/${skill}/SKILL.md" <<SKILL
 ---
@@ -3884,7 +3884,7 @@ for relative in docs:
     text = (root / relative).read_text(encoding='utf-8')
     lowered = text.casefold()
     required = (
-        ('5c163be5075e5928bc798b9882ff3c32161e8b8e', 'Engineering Judgment provenance pin'),
+        ('6f2546d47b1698a8a2be84beca81d413a7476929', 'Engineering Judgment provenance pin'),
         ('opencode receives engineering judgment from the installed plugin', 'OpenCode delivery'),
         ('cursor cannot load the plugin prompt directly', 'Cursor plugin limitation'),
         ('each installed agent file carries', 'agent composition'),
@@ -3901,8 +3901,8 @@ for relative in docs:
 vendor = root / 'vendor/oc-arkive/engineering-judgment/engineering-judgment.md'
 provenance = json.loads((vendor.parent / 'provenance.json').read_text(encoding='utf-8'))
 expected_release = {
-    'commit': '5c163be5075e5928bc798b9882ff3c32161e8b8e',
-    'packageVersion': '5.3.0',
+    'commit': '6f2546d47b1698a8a2be84beca81d413a7476929',
+    'packageVersion': '6.0.0',
 }
 for field, expected in expected_release.items():
     if provenance.get(field) != expected:
@@ -4031,7 +4031,7 @@ provenance = json.loads(provenance_path.read_text(encoding='utf-8'))
 errors = []
 if provenance.get('schemaVersion') != 2:
     errors.append('provenance schemaVersion must be 2')
-if provenance.get('commit') != '5c163be5075e5928bc798b9882ff3c32161e8b8e' or provenance.get('packageVersion') != '5.3.0':
+if provenance.get('commit') != '6f2546d47b1698a8a2be84beca81d413a7476929' or provenance.get('packageVersion') != '6.0.0':
     errors.append(f'unexpected Hive skill pin: {provenance.get("commit")!r} {provenance.get("packageVersion")!r}')
 engineering = json.loads((root / 'vendor/oc-arkive/engineering-judgment/provenance.json').read_text(encoding='utf-8'))
 if engineering.get('commit') != provenance.get('commit') or engineering.get('packageVersion') != provenance.get('packageVersion'):
@@ -4577,11 +4577,11 @@ paths = {
     'dash-review': 'commands/dash-review.md',
     'vuln-review': 'commands/vuln-review.md',
     'interview': 'commands/interview.md',
-    'council': 'commands/council.md',
+    'council': 'skills/council/SKILL.md',
+    'council-command': 'commands/council.md',
     'simplicity-reviewer': 'agents/simplicity-reviewer.md',
     'approach-advisor': 'agents/approach-advisor.md',
     'grill': 'commands/grill.md',
-    'council-directive': 'commands/council-directive.md',
     'implement': 'commands/implement.md',
     'investigate': 'commands/investigate.md',
     'walkthrough': 'commands/walkthrough.md',
@@ -4672,9 +4672,15 @@ required = [
     ('review authority boundary', 'rules', 'The investigator is an execution worker, not a reviewer'),
     ('review authority boundary', 'dash-review', 'Proceed only when an operator instruction already covers'),
     ('review authority boundary', 'dash-review', 'The investigator is not a reviewer'),
-    ('review authority boundary', 'vuln-review', '`vulnerability-reviewer` stays non-executing.'),
+    ('review authority boundary', 'vuln-review', '`vulnerability-reviewer` stays non-executing'),
     ('review authority boundary', 'vuln-review', 'No request extends to exploiting a live system'),
-    ('review authority boundary', 'council', '`forager` and `investigator` write files, so they are never councillors'),
+    ('review authority boundary', 'council', '`forager` and `investigator` write files, so they are never seats'),
+    # /vuln-review is a source review: it executes nothing, and a lead whose
+    # challenger never answered stays unresolved instead of surviving.
+    ('vuln-review is source-only', 'vuln-review', 'it dispatches no `investigator`, runtime reproduction, or other execution of the target'),
+    ('vuln-review is source-only', 'vuln-review', 'When a lead needs runtime proof to confirm or clear it, report it under **Unresolved Leads** with the missing proof.'),
+    ('silent challenger is not disproof', 'vuln-review', 'A candidate survives only when the challenge ran and failed to disprove a gate.'),
+    ('silent challenger is not disproof', 'vuln-review', 'report the candidate under **Unresolved Leads** as unchallenged and record the missing challenge in **Coverage**'),
     ('diagnosis ownership', 'forager', 'Standalone diagnosis, experiments, and verify-only runs belong to `investigator`.'),
     ('diagnosis ownership', 'rules', 'Diagnosis coupled to an implementation lane stays with that lane\'s `forager`'),
     ('diagnosis ownership', 'exploration', 'A question that needs running code goes to `investigator`'),
@@ -4685,6 +4691,14 @@ required = [
     ('recovery without Hive tools', 'rules', 'Cursor exposes no Hive board, trace, or recovery tool.'),
     ('recovery without Hive tools', 'rules', 'report that uncertainty and wait or ask instead of guessing'),
     ('recovery without Hive tools', 'orchestration', 'preserve the failure evidence outside the placement'),
+    ('a failure report does not prove the writer stopped', 'delegation', 'An error or cancellation report, a cancellation request, a closed transcript, or silence does not prove that a writer and the processes it started have stopped.'),
+    ('a failure report does not prove the writer stopped', 'delegation', 'follow the interrupted-writer steps in `orchestrating-ad-hoc-work`'),
+    ('independent check fixes expectations first', 'delegation', 'write its expected outcomes to the evidence destination before it inspects or materializes the candidate'),
+    ('independent check fixes expectations first', 'investigator', 'write them to the evidence destination before you inspect or materialize the candidate'),
+    ('caller-check gate has one owner', 'rules', 'A caller check that has not run holds integration'),
+    ('caller-check gate has one owner', 'delegation', "apply the caller-check gate in the Rules' Review Follow-Up before integrating"),
+    ('parent and contract callers are distinct', 'forager', 'In this prompt, "the caller" is the parent Agent that assigned this work.'),
+    ('parent and contract callers are distinct', 'forager', 'naming the check for the parent Agent to have run before integration'),
     ('interview alignment', 'interview', 'Load the `grilling` skill'),
     ('interview alignment', 'interview', 'three-way alignment confirmation'),
     ('interview alignment', 'interview', "Cursor's Plan mode"),
@@ -4692,8 +4706,17 @@ required = [
     ('grill next step', 'grill', 'the closing readback is given, recommend the next step the result calls for'),
     ('grill next step', 'grill', '`/investigate` when an open question needs evidence first'),
     ('grill next step', 'grill', 'name it and let the operator switch; do not switch for them'),
+    ('council trailing text is prose', 'council-command', 'nothing is parsed out of it as an option'),
     ('council trailing text is prose', 'council', 'nothing is parsed out of it as an option'),
-    ('council trailing text is prose', 'council-directive', 'reads the text after it as ordinary prose'),
+    # The council skill owns the procedure; /council only loads it.
+    ('council command loads the skill', 'council-command', 'Load the `council` skill and follow it'),
+    ('council covers prose, drafts, and standing conditions', 'council', 'A plain-prose request that never uses the command'),
+    ('council covers prose, drafts, and standing conditions', 'council', 'the instruction stays in force for later turns of the session until the operator withdraws it'),
+    ('council drafts suggest read-only seats', 'council', 'Suggest only read-only seats from section 3, and label the suggestion unvalidated'),
+    ('council stops with no eligible seat', 'council', 'When the explicit names or the default choice leave zero eligible seats, stop before any launch.'),
+    ('council never substitutes', 'council', 'Never substitute a default set, another group, or an unrequested seat for an explicit request or a named council.'),
+    ('council counts each seat once', 'council', 'The retry is the same seat, not an additional one'),
+    ('council counts each seat once', 'council', 'Count each selected seat once.'),
     ('strict tracked-write isolation', 'rules', 'Every tracked-write lane, including parallel writing lanes and a small mechanical edit, gets its own directory, and each placement has one writer.'),
     ('strict tracked-write isolation', 'rules', 'it is still a tracked write and lands in an isolated placement'),
     ('strict tracked-write isolation', 'delegation', 'Every tracked-write lane, including parallel writing lanes and a small mechanical edit, gets its own git worktree or isolated copy, and each placement has one writer.'),
@@ -4916,6 +4939,10 @@ forbidden = [
     ('onward drift rebuilt without authority', 'finishing', 'If it moved, do not adopt the new commit: record the observed target T'),
     ('onward drift rebuilt without authority', 'finishing', 'Main moving past 9f3c2a1 before integration gets a leg-2 target T'),
     ('preparation mutates the destination', 'finishing', 'the clean integration checkout serves'),
+    ('vuln-review dispatches runtime work', 'vuln-review', 'run it through `investigator`'),
+    ('vuln-review dispatches runtime work', 'vuln-review', 'Outside an authorized runtime exercise'),
+    ('restated caller-check gate', 'delegation', 'holds integration while a caller check is unrun or unresolved'),
+    ('council procedure duplicated in the command', 'council-command', '## 3. Resolve The Seats'),
 ]
 
 def check(current):
@@ -5133,11 +5160,12 @@ else
   fail "68p: temp Cursor install from real worktree helper exited ${install68p_status}: $(cat "${TMPDIR}/install68p.err")"
 fi
 
-printf '\n=== 68q. Cursor installer leaves leftover retired skills for a decision ===\n'
+printf '\n=== 68q. Cursor installer leaves leftover retired skills and commands for a decision ===\n'
 td68q="${TMPDIR}/cursor68q"
-mkdir -p "${td68q}/skills/consolidate-test-suites" "${td68q}/skills/root-cause-finder"
+mkdir -p "${td68q}/skills/consolidate-test-suites" "${td68q}/skills/root-cause-finder" "${td68q}/commands"
 printf '%s\n' 'stale leftover consolidate-test-suites' > "${td68q}/skills/consolidate-test-suites/SKILL.md"
 printf '%s\n' 'stale leftover root-cause-finder' > "${td68q}/skills/root-cause-finder/SKILL.md"
+printf '%s\n' 'operator copy of council-directive' > "${td68q}/commands/council-directive.md"
 sandbox_agents_skills
 dry68q_status=0
 env -u CURSOR_CONFIG_DIRS CURSOR_CONFIG_DIR="${td68q}" "${BASELINE_PWD}/scripts/cursor-assets.sh" install --dry-run >"${TMPDIR}/dry68q.out" 2>"${TMPDIR}/dry68q.err" || dry68q_status=$?
@@ -5145,6 +5173,13 @@ if [[ "${dry68q_status}" -eq 1 ]]; then
   grep -Fqx "decision needed: unversioned: ${td68q}/skills/consolidate-test-suites is not packaged by this install; left in place" "${TMPDIR}/dry68q.err" && pass "68q-a: dry-run reports leftover consolidate-test-suites" || fail "68q-b: dry-run omitted leftover consolidate-test-suites: $(cat "${TMPDIR}/dry68q.err")"
   grep -Fqx "decision needed: unversioned: ${td68q}/skills/root-cause-finder is not packaged by this install; left in place" "${TMPDIR}/dry68q.err" && pass "68q-c: dry-run reports leftover root-cause-finder" || fail "68q-d: dry-run omitted leftover root-cause-finder: $(cat "${TMPDIR}/dry68q.err")"
   grep -Fqx 'stale leftover consolidate-test-suites' "${td68q}/skills/consolidate-test-suites/SKILL.md" && grep -Fqx 'stale leftover root-cause-finder' "${td68q}/skills/root-cause-finder/SKILL.md" && pass "68q-c2: dry-run left retired skills in place" || fail "68q-d2: dry-run changed retired skills"
+  if grep -Fqx "decision needed: unversioned: ${td68q}/commands/council-directive.md is not packaged by this install; left in place" "${TMPDIR}/dry68q.err" \
+    && grep -Fqx 'operator copy of council-directive' "${td68q}/commands/council-directive.md" \
+    && [[ ! -e "${td68q}/commands/council.md" ]]; then
+    pass "68q-c3: dry-run reports the retired council-directive command and changes nothing"
+  else
+    fail "68q-d3: dry-run omitted or changed the retired council-directive command: $(cat "${TMPDIR}/dry68q.err")"
+  fi
 else
   fail "68q-a: leftover Cursor retired-skill dry-run exited ${dry68q_status}: $(cat "${TMPDIR}/dry68q.err")"
 fi
@@ -5162,8 +5197,49 @@ if [[ "${install68q_status}" -eq 1 ]]; then
   else
     pass "68q-r: retired Cursor skills were not backed up"
   fi
+  # The retired command stays for the operator, and the managed assets are
+  # still written before the install exits 1.
+  if grep -Fqx 'operator copy of council-directive' "${td68q}/commands/council-directive.md" \
+    && grep -Fqx "decision needed: unversioned: ${td68q}/commands/council-directive.md is not packaged by this install; left in place" "${TMPDIR}/install68q.err" \
+    && ! ls "${td68q}/.backup/"*"/commands/council-directive.md" >/dev/null 2>&1 \
+    && cmp -s "${BASELINE_PWD}/.apm/cursor/commands/council.md" "${td68q}/commands/council.md" \
+    && cmp -s "${BASELINE_PWD}/.apm/cursor/skills/council/SKILL.md" "${td68q}/skills/council/SKILL.md"; then
+    pass "68q-s: retired council-directive is preserved without backup and reported after the managed council assets install"
+  else
+    fail "68q-t: retired council-directive was removed, backed up, or unreported, or the council assets were not installed: $(cat "${TMPDIR}/install68q.err")"
+  fi
 else
   fail "68q-e: leftover Cursor retired-skill install exited ${install68q_status}: $(cat "${TMPDIR}/install68q.err")"
+fi
+
+# Dual targets: a retired command in the second target is still reported, both
+# targets get the managed assets, and the run exits 1 once at the end.
+td68qa="${TMPDIR}/cursor68q-dual-a"
+td68qb="${TMPDIR}/cursor68q-dual-b"
+mkdir -p "${td68qa}" "${td68qb}/commands"
+printf '%s\n' 'second-target council-directive' > "${td68qb}/commands/council-directive.md"
+sandbox_agents_skills
+dual68q_line="decision needed: unversioned: ${td68qb}/commands/council-directive.md is not packaged by this install; left in place"
+dualdry68q_status=0
+env -u CURSOR_CONFIG_DIR CURSOR_CONFIG_DIRS="${td68qa};${td68qb}" "${BASELINE_PWD}/scripts/cursor-assets.sh" install --dry-run >"${TMPDIR}/dualdry68q.out" 2>"${TMPDIR}/dualdry68q.err" || dualdry68q_status=$?
+if [[ "${dualdry68q_status}" -eq 1 ]] && [[ "$(grep -Fxc "${dual68q_line}" "${TMPDIR}/dualdry68q.err")" -eq 1 ]] \
+  && [[ ! -e "${td68qa}/commands" && ! -e "${td68qb}/commands/council.md" ]]; then
+  pass "68q-u: dual-target dry-run reports the second target's retired command once and writes nothing"
+else
+  fail "68q-v: dual-target dry-run exited ${dualdry68q_status} or misreported: $(cat "${TMPDIR}/dualdry68q.err")"
+fi
+dual68q_status=0
+env -u CURSOR_CONFIG_DIR CURSOR_CONFIG_DIRS="${td68qa};${td68qb}" "${BASELINE_PWD}/scripts/cursor-assets.sh" install >"${TMPDIR}/dual68q.out" 2>"${TMPDIR}/dual68q.err" || dual68q_status=$?
+if [[ "${dual68q_status}" -eq 1 ]] && [[ "$(grep -Fxc "${dual68q_line}" "${TMPDIR}/dual68q.err")" -eq 1 ]] \
+  && grep -Fqx 'second-target council-directive' "${td68qb}/commands/council-directive.md" \
+  && [[ ! -e "${td68qa}/commands/council-directive.md" ]] \
+  && ! ls "${td68qb}/.backup/"*"/commands/council-directive.md" >/dev/null 2>&1 \
+  && cmp -s "${BASELINE_PWD}/.apm/cursor/commands/council.md" "${td68qa}/commands/council.md" \
+  && cmp -s "${BASELINE_PWD}/.apm/cursor/commands/council.md" "${td68qb}/commands/council.md" \
+  && [[ -f "${td68qa}/skills/council/SKILL.md" && -f "${td68qb}/skills/council/SKILL.md" ]]; then
+  pass "68q-w: dual-target install preserves and reports the retired command once and installs both targets"
+else
+  fail "68q-x: dual-target install exited ${dual68q_status}, lost the retired command, or skipped a target: $(cat "${TMPDIR}/dual68q.err")"
 fi
 
 # ---------------------------------------------------------------------------
@@ -5206,6 +5282,12 @@ expect_validate_fail "reference to a Hive skill Cursor does not ship is rejected
 
 printf '\nLoad writing-policy first.\n' >> "${REPO_FIXTURE}/.apm/cursor/agents/scout.md"
 expect_validate_fail "reference to the retired writing-policy is rejected" "references skill writing-policy"
+
+printf '\nLoad security-audit for this review.\n' >> "${REPO_FIXTURE}/.apm/cursor/commands/vuln-review.md"
+expect_validate_fail "reference to the undelivered security-audit skill is rejected" "references skill security-audit"
+
+printf '# council-directive\n' > "${REPO_FIXTURE}/.apm/cursor/commands/council-directive.md"
+expect_validate_fail "reintroduced retired council-directive command is rejected" "found ['compact-summary', 'council', 'council-directive',"
 
 mkdir -p "${REPO_FIXTURE}/.apm/cursor/skills/how/references"
 printf '\nSee [notes](references/missing.md).\n' >> "${REPO_FIXTURE}/.apm/cursor/skills/how/SKILL.md"

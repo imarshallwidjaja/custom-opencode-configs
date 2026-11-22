@@ -1,6 +1,6 @@
 {
-  "commit": "5c163be5075e5928bc798b9882ff3c32161e8b8e",
-  "packageVersion": "5.3.0",
+  "commit": "6f2546d47b1698a8a2be84beca81d413a7476929",
+  "packageVersion": "6.0.0",
   "schemaVersion": 2,
   "skills": {
     "adversarial-review": {
@@ -61,16 +61,16 @@
           "sourceSha256": "db8e89e3536704373d119365a6ca4021a43b9b7480838a6b0e909d9be18e4f1e"
         },
         "UPSTREAM.md": {
-          "installedSha256": "56aa9d5abff21389b96013802825a4ee424191f5d5168c7505d0c3cb321c0fda",
-          "sourceSha256": "56aa9d5abff21389b96013802825a4ee424191f5d5168c7505d0c3cb321c0fda"
+          "installedSha256": "75260fd4b2c6e99a0a4b81b71822d487d49a587ea314eaf871afcadca9fb17b1",
+          "sourceSha256": "75260fd4b2c6e99a0a4b81b71822d487d49a587ea314eaf871afcadca9fb17b1"
         },
         "references/boundaries-and-types.md": {
           "installedSha256": "5a0c0f350bf7a767b64555f7c838db48a66f448749ac8431918b9dbf8e766e12",
           "sourceSha256": "5a0c0f350bf7a767b64555f7c838db48a66f448749ac8431918b9dbf8e766e12"
         },
         "references/domain-modeling.md": {
-          "installedSha256": "8e5650ef95511b3e9d55e5081d4ce9658d1fd574b7d382ba9e3f5fc4dcc16554",
-          "sourceSha256": "8e5650ef95511b3e9d55e5081d4ce9658d1fd574b7d382ba9e3f5fc4dcc16554"
+          "installedSha256": "b45a408fa5623c371f636570478785010ed9de3c9f30608007c0078a1b6c117c",
+          "sourceSha256": "b45a408fa5623c371f636570478785010ed9de3c9f30608007c0078a1b6c117c"
         },
         "references/lifecycle-and-migration.md": {
           "installedSha256": "eef2d2b7a5576a5c0c236d7af672767220a9d910f0ac667442015611cdf146ca",
@@ -82,8 +82,8 @@
     "complexity-audit": {
       "files": {
         "SKILL.md": {
-          "installedSha256": "a2840402ef6fd1307eddbd73bc8407b3448d40f86c3aed12b60735daa2e7d8d5",
-          "sourceSha256": "f396e3caa55b5fcf555926db51f25d58d5638671f0071960eaccebd2c2926da3"
+          "installedSha256": "04cd25776c7d67514bd3f3571eab131d191d1b65c0dd2bef219a59047370ff61",
+          "sourceSha256": "6340fa485911051f908bead1fa25a6dfc6318f7ed119dc690b1cbcde6a56e48f"
         }
       },
       "sourcePath": "packages/opencode-hive/skills/complexity-audit"
@@ -91,8 +91,8 @@
     "complexity-review": {
       "files": {
         "SKILL.md": {
-          "installedSha256": "cf83faa1626161978bf4fc4140b4809fa718b40ab2fcf478c1464a5b85534f4a",
-          "sourceSha256": "a1a7f488c9f21ea4ab41b75bd509cb274825d55dbf78542c3d5ae2b015012a51"
+          "installedSha256": "9c54bee47259aec9ed9934f54954a545b4cb8b68febe27c19fb2511c8f0db42f",
+          "sourceSha256": "534a260e97c5dcb48718b73e80975b30db6dd0bb1c0e6b330c60d010c9cb8c40"
         }
       },
       "sourcePath": "packages/opencode-hive/skills/complexity-review"
@@ -1184,8 +1184,8 @@
           "sourceSha256": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e"
         },
         "SKILL.md": {
-          "installedSha256": "4cd455d986da9081daa1ee893c75fd264c07b4a4ac1902351a346dea29c13b15",
-          "sourceSha256": "4cd455d986da9081daa1ee893c75fd264c07b4a4ac1902351a346dea29c13b15"
+          "installedSha256": "1732b1dbbf947991261627f137b5faa2527920acfd56f0ba028af9a7afeaa93c",
+          "sourceSha256": "1732b1dbbf947991261627f137b5faa2527920acfd56f0ba028af9a7afeaa93c"
         },
         "UPSTREAM.md": {
           "installedSha256": "e386522b96f23bff097ef94853026af5dd392680ca6f6073aba102122510cf53",
@@ -1205,12 +1205,12 @@
           "sourceSha256": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e"
         },
         "SKILL.md": {
-          "installedSha256": "6ea1a0bd5876d85517c3bf510263a0d75c61b186edef8074a3d4c95450b4566e",
-          "sourceSha256": "6ea1a0bd5876d85517c3bf510263a0d75c61b186edef8074a3d4c95450b4566e"
+          "installedSha256": "fb41a64bac9b23670830d1df969a628aa1b535ee23cce6f2fda814f7605fd277",
+          "sourceSha256": "fb41a64bac9b23670830d1df969a628aa1b535ee23cce6f2fda814f7605fd277"
         },
         "UPSTREAM.md": {
-          "installedSha256": "e82279af37df92e4b62e00c4cddadc7c5cc06556a42c4640ec670e00b289aee9",
-          "sourceSha256": "e82279af37df92e4b62e00c4cddadc7c5cc06556a42c4640ec670e00b289aee9"
+          "installedSha256": "7ce61edc3d6311a9a9e09999fcb7f6c12315182e546f9e5d40b374a4cf1bd367",
+          "sourceSha256": "7ce61edc3d6311a9a9e09999fcb7f6c12315182e546f9e5d40b374a4cf1bd367"
         },
         "references/prune.md": {
           "installedSha256": "8914a67d402d3ceaf97e10518b45877fa58369ec8b37e6656f2246a08a184db7",

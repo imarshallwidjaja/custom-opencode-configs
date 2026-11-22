@@ -27,7 +27,6 @@ AGENTS=(
 # .apm/prompts/<name>.prompt.md instead.
 COMMANDS=(
   compact-summary
-  council-directive
   council
   dash-review
   grill
@@ -41,6 +40,11 @@ COMMANDS=(
   vuln-review
   walkthrough
 )
+# Commands this repository stopped shipping. Install leaves an existing copy in
+# place and reports it for the operator to remove; nothing deletes it.
+RETIRED_COMMANDS=(
+  council-directive
+)
 SHARED_COMMANDS=(
   interview-drill-down
   planning-prompt
@@ -53,6 +57,7 @@ SKILLS=(
   code-design-principles
   complexity-audit
   complexity-review
+  council
   finishing-a-development-branch
   grilling
   how
@@ -170,6 +175,12 @@ report_cursor_skill_decisions() {
   done
   for name in "${RETIRED_AGENTS_SKILLS[@]}"; do
     path="${AGENTS_SKILLS_DIR}/${name}"
+    if [[ -e "${path}" || -L "${path}" ]]; then
+      note_unversioned "${path}"
+    fi
+  done
+  for name in "${RETIRED_COMMANDS[@]}"; do
+    path="${target_dir}/commands/${name}.md"
     if [[ -e "${path}" || -L "${path}" ]]; then
       note_unversioned "${path}"
     fi
@@ -300,6 +311,7 @@ undelivered_hive_skills = {
     'dispatching-parallel-agents',
     'executing-plans',
     'hive-config',
+    'security-audit',
     'starting-ad-hoc-implementation',
     'writing-plans',
 }
