@@ -46,6 +46,7 @@ OPENCODE_RETIRED_SKILLS=(
   consolidate-test-suites
   root-cause-finder
   context-mode
+  background-delegation
 )
 SHARED_SKILLS=(
   aero-design
@@ -67,12 +68,12 @@ SHARED_SKILLS=(
 HIVE_BUNDLED_SKILLS=(
   adversarial-review
   agents-md-mastery
-  background-delegation
   brainstorming
   code-design-principles
   complexity-audit
   complexity-review
   context-engineering
+  council
   dispatching-parallel-agents
   executing-plans
   grilling
@@ -84,6 +85,7 @@ HIVE_BUNDLED_SKILLS=(
   parallel-exploration
   pr-writing
   project-verification
+  security-audit
   starting-ad-hoc-implementation
   stop-design-slop
   stop-slop

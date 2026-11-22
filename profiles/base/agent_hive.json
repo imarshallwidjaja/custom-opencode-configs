@@ -1,20 +1,10 @@
 {
-  "$schema": "https://raw.githubusercontent.com/imarshallwidjaja/agent-hive/v5.3.0/packages/opencode-hive/schema/agent_hive.schema.json",
+  "$schema": "https://raw.githubusercontent.com/imarshallwidjaja/agent-hive/v6.0.0/packages/opencode-hive/schema/agent_hive.schema.json",
   "enableToolsFor": [],
   "disableSkills": [],
   "agentMode": "dedicated",
   "council": {
     "defaultGroup": "decision",
-    "maxMembers": 4,
-    "excludedAgents": [
-      "hive-master",
-      "swarm-orchestrator",
-      "forager-worker",
-      "forager-investigator",
-      "forager-backup",
-      "hive-builder",
-      "hive-helper"
-    ],
     "groups": {
       "design": {
         "description": "Architecture and what shape a correct implementation should take",
@@ -24,8 +14,7 @@
           "plan-reviewer",
           "code-reviewer",
           "ui-reviewer"
-        ],
-        "maxMembers": 5
+        ]
       },
       "decision": {
         "description": "Unresolved tradeoffs that would change persistence, deployment, integration, or an irreversible route",
@@ -41,6 +30,7 @@
         "members": [
           "scout-researcher",
           "simplicity-reviewer",
+          "complexity-reviewer",
           "code-reviewer",
           "adversarial-simplicity-reviewer"
         ]
@@ -69,6 +59,15 @@
           "adversarial-plan-reviewer",
           "adversarial-code-reviewer",
           "adversarial-simplicity-reviewer"
+        ]
+      },
+      "security": {
+        "description": "Trust boundaries, attacker control, and missing controls in a design, plan, or change",
+        "members": [
+          "scout-researcher",
+          "vulnerability-reviewer",
+          "adversarial-code-reviewer",
+          "approach-advisor-xhigh-reasoning"
         ]
       }
     }
@@ -108,9 +107,13 @@
     },
     "forager-browser": {
       "baseAgent": "forager-investigator",
-      "description": "Use for browser operation: navigating websites and web apps, executing explicitly assigned browser workflows, reproducing visible UI behavior, and gathering screenshots and console or network evidence. Uses the available browser tools, not whole-desktop control. Returns observed results and unresolved steps. Source-code changes go to forager-ui or forager-worker, causal diagnosis to forager-investigator, and review judgment to the existing reviewers.",
+      "description": "Use only when browser operation is the main assignment: carry out a defined interaction, reproduce a specified visible symptom, or capture what the interface shows. Use the available browser tools, not whole-desktop control, and report the steps and observed evidence. Do not select this agent merely because the product has a UI, a test uses Playwright, or an investigation may need a screenshot. Use forager-investigator when the cause or the right check is unclear.",
       "model": "openai/gpt-6.1-terra",
       "variant": "xhigh"
+    },
+    "forager-qa": {
+      "baseAgent": "forager-investigator",
+      "description": "Use for a known, focused check on a settled candidate when the result can be judged from text output or automated assertions. Do not use when the check requires interpreting rendered appearance, screenshots, or visual diffs. Report expected versus observed results and preserve failure evidence without changing the candidate. Leave open-ended diagnosis to forager-investigator."
     },
     "adversarial-plan-reviewer": {
       "baseAgent": "plan-reviewer",
@@ -163,7 +166,7 @@
     },
     "complexity-reviewer": {
       "baseAgent": "simplicity-reviewer",
-      "description": "Dispatch only when the operator explicitly requests a bounded complexity review of a diff or named scope. Run it alongside simplicity-reviewer, not as its replacement, and never as a routine or automatic extra review pass. Assign this reviewer coverage context; do not widen into a repository audit. The orchestrator owns triage and deduplication of findings.",
+      "description": "Dispatch alongside simplicity-reviewer, not as its replacement, for a bounded complexity pass on a diff or named scope: when the operator explicitly requests a bounded complexity review, or as a seat of the minimal-change council. Never use it as a routine or automatic extra review pass. Assign this reviewer coverage context; do not widen into a repository audit. The orchestrator owns triage and deduplication of findings.",
       "model": "openai/gpt-6.1-terra",
       "variant": "max",
       "autoLoadSkills": [
@@ -223,8 +226,7 @@
         "brainstorming",
         "writing-plans",
         "parallel-exploration",
-        "dispatching-parallel-agents",
-        "background-delegation"
+        "dispatching-parallel-agents"
       ],
       "variant": "high"
     },
@@ -233,7 +235,6 @@
       "autoLoadSkills": [
         "dispatching-parallel-agents",
         "parallel-exploration",
-        "background-delegation",
         "executing-plans"
       ],
       "variant": "high"
@@ -256,7 +257,7 @@
     },
     "forager-investigator": {
       "model": "openai/gpt-6.1-sol",
-      "description": "Default for standalone diagnosis, experiments, judgment-based stocktakes, and verify-only work whose deliverable is evidence or a conclusion. Can assess source and evidence without running code, and investigate runtime or browser targets without a Git checkout. Scope scratch and runtime effects and experimental variants explicitly; product fixes require a separate implementation assignment. Diagnosis coupled to an authorized fix stays with its implementation owner. Bounded retrieval stays with scout-researcher, Hive session or worktree forensics with hive-helper, and architecture or tradeoff decisions with the advisors.",
+      "description": "Default for standalone diagnosis, experiments, stocktakes requiring judgment, and verify-only work when the cause, the right check, or the best specialist is unclear. Choose the evidence needed, run a focused probe when reading is insufficient, and report what the evidence establishes. Pick forager-qa or forager-browser only when the assignment clearly fits their scope. Diagnosis coupled to an authorized fix stays with its implementation owner. Bounded retrieval goes to scout-researcher, Hive session or worktree forensics to hive-helper, and architecture or tradeoff decisions to the advisors.",
       "autoLoadSkills": [
         "verification",
         "cymbal"
@@ -302,8 +303,7 @@
       "model": "openai/gpt-6.1-sol",
       "autoLoadSkills": [
         "parallel-exploration",
-        "dispatching-parallel-agents",
-        "background-delegation"
+        "dispatching-parallel-agents"
       ],
       "variant": "high"
     }

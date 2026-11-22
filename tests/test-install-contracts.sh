@@ -40,8 +40,8 @@ REPO_FIXTURE="${TMPDIR}/reporoot"
 # Cursor skills that Hive also bundles, and the name the Cursor bundle retired.
 HIVE_BUNDLED_NAMES="humanizer modern-web-guidance stop-design-slop stop-slop unslop writing-for-agents writing-for-humans"
 HIVE_RETIRED_NAME=writing-policy
-OPENCODE_HIVE_BUNDLED_NAMES="adversarial-review agents-md-mastery background-delegation brainstorming code-design-principles complexity-audit complexity-review context-engineering dispatching-parallel-agents executing-plans grilling hive-config how humanizer modern-web-guidance orchestrating-ad-hoc-work parallel-exploration pr-writing project-verification starting-ad-hoc-implementation stop-design-slop stop-slop systematic-debugging test-driven-development test-quality unslop verification why writing-for-agents writing-for-humans writing-plans"
-OPENCODE_RETIRED_NAMES="writing-policy code-reviewer docker-mastery verification-before-completion verification-reviewer ast-grep using-git-worktrees finishing-a-development-branch consolidate-test-suites root-cause-finder context-mode"
+OPENCODE_HIVE_BUNDLED_NAMES="adversarial-review agents-md-mastery brainstorming code-design-principles complexity-audit complexity-review context-engineering council dispatching-parallel-agents executing-plans grilling hive-config how humanizer modern-web-guidance orchestrating-ad-hoc-work parallel-exploration pr-writing project-verification security-audit starting-ad-hoc-implementation stop-design-slop stop-slop systematic-debugging test-driven-development test-quality unslop verification why writing-for-agents writing-for-humans writing-plans"
+OPENCODE_RETIRED_NAMES="writing-policy code-reviewer docker-mastery verification-before-completion verification-reviewer ast-grep using-git-worktrees finishing-a-development-branch consolidate-test-suites root-cause-finder context-mode background-delegation"
 OPENCODE_SHADOW_NAMES="${OPENCODE_HIVE_BUNDLED_NAMES} ${OPENCODE_RETIRED_NAMES}"
 
 stub_canonical_skill_tree() {
@@ -2902,13 +2902,22 @@ for source_name, payload in ((hive_path.name, hive), (open_path.name, opencode))
                 errors.append(f"{source_name} {path}={value} is not a native effort for {model}")
 
 plugin = opencode.get("plugin") or []
-if plugin != ["oc-arkive@5.3.0", "oc-multi-imagegen@1.0.0", "arkive-compact@1.3.0"]:
-    errors.append(f"opencode.json plugin must pin exactly oc-arkive@5.3.0, oc-multi-imagegen@1.0.0, arkive-compact@1.3.0: {plugin!r}")
+if plugin != ["oc-arkive@6.0.0", "oc-multi-imagegen@1.0.0", "arkive-compact@1.3.0"]:
+    errors.append(f"opencode.json plugin must pin exactly oc-arkive@6.0.0, oc-multi-imagegen@1.0.0, arkive-compact@1.3.0: {plugin!r}")
 tui = json.loads((root / "profiles/base/tui.json").read_text(encoding="utf-8"))
 if tui != {"$schema": "https://opencode.ai/tui.json", "plugin": ["arkive-compact@1.3.0"]}:
     errors.append(f"profiles/base/tui.json must hold only the schema and the arkive-compact@1.3.0 pin: {tui!r}")
-if not hive.get("$schema", "").startswith("https://raw.githubusercontent.com/imarshallwidjaja/agent-hive/v5.3.0/"):
-    errors.append(f"agent_hive.json $schema must be pinned to the v5.3.0 tag: {hive.get('$schema')!r}")
+# The V2 template carries only the Hive plugin entry, which the operator points at the absolute
+# dist directory of a dedicated npm install, and the helper depth Architect delegation needs.
+v2_template = json.loads((root / "profiles/opencode-v2/opencode.json").read_text(encoding="utf-8"))
+if v2_template != {
+    "$schema": "https://opencode.ai/config.json",
+    "plugins": [{"package": "/absolute/install/node_modules/oc-arkive/dist"}],
+    "experimental": {"subagent_depth": 2},
+}:
+    errors.append(f"profiles/opencode-v2/opencode.json must hold only the oc-arkive dist placeholder and subagent depth 2: {v2_template!r}")
+if hive.get("$schema") != "https://raw.githubusercontent.com/imarshallwidjaja/agent-hive/v6.0.0/packages/opencode-hive/schema/agent_hive.schema.json":
+    errors.append(f"agent_hive.json $schema must be the v6.0.0 tagged schema: {hive.get('$schema')!r}")
 if opencode.get("snapshot") is not False or opencode.get("autoupdate") is not False:
     errors.append("opencode.json must set snapshot and autoupdate to false")
 if opencode.get("compaction") != {"auto": False, "prune": False}:
@@ -2975,9 +2984,12 @@ if "code-reviewer-documentation" in docs_members:
     errors.append("council.groups.documents still references code-reviewer-documentation")
 
 groups = ((hive.get("council") or {}).get("groups") or {})
-design = groups.get("design") or {}
-if design.get("maxMembers") != 5:
-    errors.append(f"council.groups.design.maxMembers={design.get('maxMembers')!r}, expected 5")
+# oc-arkive 6.0.0 ignores council caps and exclusions and its schema marks them deprecated.
+council = hive.get("council") or {}
+deprecated_council = [key for key in ("maxMembers", "excludedAgents") if key in council]
+deprecated_council += [f"groups.{name}.maxMembers" for name, group in groups.items() if "maxMembers" in group]
+if deprecated_council:
+    errors.append(f"council must not set settings oc-arkive 6.0.0 ignores: {deprecated_council}")
 for group_name in ("design", "ui"):
     members = (groups.get(group_name) or {}).get("members") or []
     if "ui-reviewer" not in members:
@@ -3016,39 +3028,44 @@ exact_seats = {
     "complexity-reviewer": (TERRA, "max"),
     "adversarial-code-reviewer": (TERRA, "max"),
     "adversarial-simplicity-reviewer": (TERRA, "max"),
+    # Sets neither field, so Hive runs it on its base role's model and effort (forager-investigator, Sol high).
+    "forager-qa": (None, None),
 }
-if len(exact_seats) != 29 or len(agents) != 13 or len(custom) != 15:
-    errors.append(f"seat counts: map={len(exact_seats)} builtin={len(agents)} custom={len(custom)}, expected 29/13/15")
+if len(exact_seats) != 30 or len(agents) != 13 or len(custom) != 16:
+    errors.append(f"seat counts: map={len(exact_seats)} builtin={len(agents)} custom={len(custom)}, expected 30/13/16")
 seats = {**agents, **custom, "taskTraceSummarizer": hive.get("taskTraceSummarizer") or {}}
 if set(seats) != set(exact_seats):
     errors.append(f"unexpected role set: {sorted(set(seats) ^ set(exact_seats))}")
 for name, expected in exact_seats.items():
     entry = seats.get(name) or {}
+    if expected == (None, None):
+        # An inheriting seat omits both keys; Agent Hive rejects an explicit null.
+        present = sorted(key for key in ("model", "variant") if key in entry)
+        if present:
+            errors.append(f"{name} must omit model and variant to inherit its base role, but sets {present}")
+        continue
     actual = (entry.get("model"), entry.get("variant"))
     if actual != expected:
         errors.append(f"{name} model/variant={actual!r}, expected {expected!r}")
 for name, entry in custom.items():
     if entry.get("baseAgent") not in agents:
         errors.append(f"{name} has unsupported baseAgent {entry.get('baseAgent')!r}")
-if (custom.get("forager-browser") or {}).get("baseAgent") != "forager-investigator":
-    errors.append("forager-browser must derive from forager-investigator")
+for name in ("forager-browser", "forager-qa"):
+    if (custom.get(name) or {}).get("baseAgent") != "forager-investigator":
+        errors.append(f"{name} must derive from forager-investigator")
 if "forager-capable" in custom:
     errors.append("forager-capable is retired; forager-worker owns state, concurrency, and coupled-invariant changes")
 complexity = custom.get("complexity-reviewer") or {}
 if complexity.get("baseAgent") != "simplicity-reviewer" or complexity.get("autoLoadSkills") != ["complexity-review"]:
     errors.append(f"complexity-reviewer must derive from simplicity-reviewer and autoload only complexity-review: {complexity!r}")
-if any(name == "complexity-reviewer" for group in groups.values() for name in group.get("members") or []):
-    errors.append("complexity-reviewer must not join a council group")
+complexity_groups = sorted(name for name, group in groups.items() if "complexity-reviewer" in (group.get("members") or []))
+if complexity_groups != ["minimal-change"]:
+    errors.append(f"complexity-reviewer must sit only on the minimal-change council: {complexity_groups!r}")
 
-# Council resolution, mirroring oc-arkive 5.3.0 commands/council.ts: a seat is usable only when it is a
-# registered role, not excluded, and derives from a read-only council-eligible base. Every configured
-# member must resolve, so no group silently loses a seat.
-read_only_bases = {"scout-researcher", "plan-reviewer", "code-reviewer", "simplicity-reviewer", "approach-advisor"}
-council = hive.get("council") or {}
-excluded = set(council.get("excludedAgents") or [])
-required_excluded = {"hive-master", "swarm-orchestrator", "forager-worker", "forager-investigator", "hive-builder", "hive-helper"}
-if not required_excluded <= excluded:
-    errors.append(f"council.excludedAgents must keep oc-arkive's mutable-role defaults: missing {sorted(required_excluded - excluded)}")
+# Council resolution, mirroring oc-arkive 6.0.0: a seat is usable only when it is a registered role
+# derived from one of the six council base roles, and every usable seat a group lists runs. Every
+# configured member must resolve, so no group silently loses a seat.
+read_only_bases = {"scout-researcher", "plan-reviewer", "code-reviewer", "simplicity-reviewer", "approach-advisor", "vulnerability-reviewer"}
 if council.get("defaultGroup") not in groups:
     errors.append(f"council.defaultGroup {council.get('defaultGroup')!r} is not a configured group")
 def base_of(name):
@@ -3058,11 +3075,12 @@ for name, group in groups.items():
     unknown = set(members) - (set(agents) | set(custom))
     if unknown:
         errors.append(f"council.groups.{name} references unknown roles: {sorted(unknown)}")
-    usable = [member for member in members if member not in excluded and base_of(member) in read_only_bases]
+    usable = [member for member in members if base_of(member) in read_only_bases]
     if usable != members or len(set(members)) != len(members):
         errors.append(f"council.groups.{name} has unusable or duplicate seats: {sorted(set(members) - set(usable))}")
-    if len(members) > group.get("maxMembers", council.get("maxMembers", 4)):
-        errors.append(f"council.groups.{name} lists more members than its cap")
+security_members = (groups.get("security") or {}).get("members") or []
+if "vulnerability-reviewer" not in security_members:
+    errors.append(f"council.groups.security must seat vulnerability-reviewer: {security_members!r}")
 minimal_members = (groups.get("minimal-change") or {}).get("members") or []
 if "adversarial-simplicity-reviewer" not in minimal_members or "adversarial-code-reviewer" in minimal_members:
     errors.append(f"council.groups.minimal-change must use adversarial-simplicity-reviewer: {minimal_members!r}")
@@ -3073,9 +3091,9 @@ if "sandbox" in hive:
 
 orchestration_skills = {
     "hive-master": ["parallel-exploration"],
-    "architect-planner": ["brainstorming", "writing-plans", "parallel-exploration", "dispatching-parallel-agents", "background-delegation"],
-    "swarm-orchestrator": ["dispatching-parallel-agents", "parallel-exploration", "background-delegation", "executing-plans"],
-    "hive-builder": ["parallel-exploration", "dispatching-parallel-agents", "background-delegation"],
+    "architect-planner": ["brainstorming", "writing-plans", "parallel-exploration", "dispatching-parallel-agents"],
+    "swarm-orchestrator": ["dispatching-parallel-agents", "parallel-exploration", "executing-plans"],
+    "hive-builder": ["parallel-exploration", "dispatching-parallel-agents"],
     "scout-researcher": ["cymbal"],
     "forager-worker": ["verification"],
     "forager-investigator": ["verification", "cymbal"],
@@ -3105,8 +3123,9 @@ for name, phrases in {
     "forager-backup": ("Last-resort technical failover only", "model-availability failure", "Sol-backed foragers", "Terra model is still available", "cannot recover from a Terra or account-wide outage", "Never use for task difficulty"),
     "forager-investigator": ("standalone diagnosis", "verify-only", "stays with its implementation owner"),
     "documentation-reviewer": ("treat the docs as a contract",),
-    "complexity-reviewer": ("only when the operator explicitly requests a bounded complexity review", "alongside simplicity-reviewer, not as its replacement", "never as a routine or automatic extra review pass"),
+    "complexity-reviewer": ("when the operator explicitly requests a bounded complexity review", "seat of the minimal-change council", "alongside simplicity-reviewer, not as its replacement", "Never use it as a routine or automatic extra review pass"),
     "forager-browser": ("browser operation", "not whole-desktop control"),
+    "forager-qa": ("known, focused check on a settled candidate", "without changing the candidate", "open-ended diagnosis to forager-investigator"),
     "scout-researcher": ("Search agent", "decomposed and fanned out", "parallel dispatches"),
 }.items():
     if any(phrase not in (seats.get(name) or {}).get("description", "") for phrase in phrases):
@@ -3117,6 +3136,8 @@ if "forager-smart" in (seats.get("forager-investigator") or {}).get("description
 for path, value in walk(hive):
     if value == "verification-before-completion":
         errors.append(f"deprecated verification-before-completion at {path}")
+    if value == "background-delegation":
+        errors.append(f"background-delegation was removed in oc-arkive 6.0.0 but is still listed at {path}")
     if value in {"ivan-writing", "impeccable"}:
         errors.append(f"shared Agent Hive config contains personal-only skill {value} at {path}")
 
@@ -3139,7 +3160,7 @@ for name in ("forager-ui", "ui-reviewer", "ui-design-advisor"):
     missing_ui = [skill for skill in ("modern-web-guidance", "stop-design-slop") if skill not in skills]
     if missing_ui:
         errors.append(f"{name} configured inherited skills missing UI guidance {missing_ui}")
-    # oc-arkive@5.3.0 bundles modern-web-guidance, so the web-design-guidelines fallback is retired.
+    # oc-arkive bundles modern-web-guidance, so the web-design-guidelines fallback is retired.
     if "web-design-guidelines" in skills:
         errors.append(f"{name} must not auto-load the retired web-design-guidelines fallback")
 for name in list(agents) + list(custom):
@@ -5281,7 +5302,7 @@ if cursor_bundled != {'humanizer', 'modern-web-guidance', 'stop-design-slop', 's
     errors.append(f'Cursor Hive-bundled skills drifted: {sorted(cursor_bundled)}')
 expected_opencode = set(sys.argv[2].split())
 if opencode_bundled != expected_opencode:
-    errors.append(f'OpenCode Hive-bundled skills must match all 31 current names: {sorted(opencode_bundled)}')
+    errors.append(f'OpenCode Hive-bundled skills must match all 32 current names: {sorted(opencode_bundled)}')
 if 'writing-policy' not in array('scripts/install-profile.sh', 'OPENCODE_RETIRED_SKILLS'):
     errors.append('OpenCode must report retired writing-policy')
 if 'writing-policy' in cursor_bundled:
@@ -5360,9 +5381,9 @@ for name, heading in (
         errors.append(f'{name}: base prerequisites must scope the source-tag check')
 for name in ('README.md', 'FOR-LLM-AGENTS.md', 'profiles/agents/README.md', 'profiles/optional/README.md'):
     text = (root / name).read_text(encoding='utf-8')
-    if 'Ownership and skill inventory were checked against the Agent Hive `v5.3.0` source tag' not in text:
+    if 'Ownership and skill inventory were checked against the Agent Hive `v6.0.0` source tag' not in text:
         errors.append(f'{name}: missing scoped ownership/inventory baseline')
-    if 'checked against `oc-arkive` 5.3.0' in text:
+    if 'checked against `oc-arkive` 6.0.0' in text:
         errors.append(f'{name}: presents a source check as a package check')
 # Effective Hive auto-load is prompt guidance resolved per name, not preloaded skill bodies.
 # README carries the per-role reference; FOR-LLM points to it.
@@ -5527,7 +5548,7 @@ if 'Apply an approved move only after the base install and every bundle you enab
 # JSONC decisions and move the Context7 key before the installer writes; reapply bundles,
 # apply approved moves, update Cursor and VS Code, restart, check the loaded plugin; only
 # then run pre-5.2 guarded recovery on the new host.
-upgrade_link = 'https://github.com/imarshallwidjaja/agent-hive/blob/v5.3.0/docs/releases/v5.3.0.md#install-and-upgrade'
+upgrade_link = 'https://github.com/imarshallwidjaja/agent-hive/blob/v6.0.0/docs/OPERATOR-GUIDE.md#upgrade'
 ordered = {
     'README.md': (readme_update, './scripts/install-profile.sh --apply', (
         'finish or abandon live Hive workers on every host that uses this config, whichever `oc-arkive` release it runs',
@@ -5565,7 +5586,7 @@ ordered = {
         'Apply the `opencode.jsonc` moves the operator approved',
         'Only then remove the moved key from `opencode.jsonc`',
         './scripts/cursor-assets.sh install',
-        'install the `v5.3.0` `.vsix`',
+        'install the `v6.0.0` `.vsix`',
         'Restart every Opencode process',
         'Do not run `opencode debug config` for this check',
         'it does not qualify the host',
@@ -5611,7 +5632,7 @@ legacy_writer_gate = (
     'every VS Code instance that can write those projects or that shared file, whatever companion release it runs',
     'whatever config directory each host uses',
     'stopped through the whole update',
-    'restart only hosts that now run 5.3.0 or another release with native locking (5.2.0 or later); newly targeted work needs 5.3.0',
+    'restart only hosts that now run 6.0.0 or another release with native locking (5.2.0 or later); newly targeted work needs 5.3.0 or later',
     'Every other pre-5.2.0 host stays stopped until it is upgraded to such a release or isolated from the shared projects and Hive config',
     'Outside the pre-5.2 condition, skip this',
 )
@@ -5671,7 +5692,7 @@ for marker in (
 # Final verification accepts approved plugin additions beside the three pins.
 for phrase in (
     'it is exactly the complete replacement list they approved',
-    'If the operator approved neither additional packages nor options for a pinned package, and chose no alternate version, it is exactly `["oc-arkive@5.3.0", "oc-multi-imagegen@1.0.0", "arkive-compact@1.3.0"]`',
+    'If the operator approved neither additional packages nor options for a pinned package, and chose no alternate version, it is exactly `["oc-arkive@6.0.0", "oc-multi-imagegen@1.0.0", "arkive-compact@1.3.0"]`',
 ):
     if phrase not in forllm_setup:
         errors.append(f'FOR-LLM-AGENTS.md: final plugin check is missing: {phrase}')

@@ -10,7 +10,7 @@ Each bundle is a partial `opencode.json` fragment. Optional bundles leave `agent
 
 The AGENTS profiles' UI and motion guidance requires `impeccable` and `animate` for matching work. These are separate skill dependencies; the MCP bundles do not install them. Report missing capabilities and obtain authorization before installing tools or skills, including MarkItDown conversion dependencies.
 
-The accompanying profile targets OpenCode v1 >= 1.18.30 only and pins `oc-arkive@5.3.0`. Ownership and skill inventory were checked against the Agent Hive `v5.3.0` source tag; the root [Requirements](../../README.md#requirements) say what that check covers. Before updating the plugin or profile and restarting its host process, check that `opencode --version` reports a 1.x version at 1.18.30 or later.
+The accompanying profile targets OpenCode v1 >= 1.18.30 and pins `oc-arkive@6.0.0`. These bundles are V1 `opencode.json` snippets: the manual OpenCode V2 setup in [docs/migrate-opencode-v2.md](../../docs/migrate-opencode-v2.md) does not include them, and `scripts/enable-optional.sh` must not be run against a V2 config. Ownership and skill inventory were checked against the Agent Hive `v6.0.0` source tag; the root [Requirements](../../README.md#requirements) say what that check covers. Before updating the plugin or profile and restarting its host process, check that `opencode --version` reports a 1.x version at 1.18.30 or later.
 
 Purpose:
 
