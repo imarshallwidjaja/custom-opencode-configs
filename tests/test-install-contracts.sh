@@ -29,7 +29,7 @@ mkdir -p "${XDG_CONFIG_HOME}" "${XDG_CACHE_HOME}" "${XDG_DATA_HOME}" "${XDG_STAT
 # CURSOR_CONFIG_DIR, would send fixture installs into a live target, so each
 # test sets the ones it needs explicitly. AGENTS_SKILLS_DIR is rebound below.
 unset CURSOR_CONFIG_DIRS CURSOR_CONFIG_DIR CURSOR_INSTALL_IVAN_WRITING \
-  OPENCODE_CONFIG_DIR OPENCODE_AGENTS_PROFILE OPENCODE_AGENTS_MODE OPENCODE_OPTIONAL_SKIP_BACKUP DCG_BIN
+  OPENCODE_CONFIG_DIR OPENCODE_AGENTS_PROFILE OPENCODE_AGENTS_MODE OPENCODE_OPTIONAL_SKIP_BACKUP
 sandbox_agents_skills() {
   AGENTS_SKILLS_DIR="$(mktemp -d "${TMPDIR}/agents-skills.XXXXXX")"
   export AGENTS_SKILLS_DIR
@@ -256,7 +256,6 @@ SKILL
   echo '{"source":"profiles/base/agent_hive.json"}' > "${REPO_FIXTURE}/profiles/base/agent_hive.json"
   cp "${BASELINE_PWD}/profiles/base/tui.json" "${REPO_FIXTURE}/profiles/base/tui.json"
   mkdir -p "${REPO_FIXTURE}/profiles/base/plugins"
-  printf '%s\n' '// fixture dcg-guard' > "${REPO_FIXTURE}/profiles/base/plugins/dcg-guard.js"
   printf '%s\n' '// fixture shell-agents' > "${REPO_FIXTURE}/profiles/base/plugins/shell-agents.js"
   cp -a "${BASELINE_PWD}/profiles/base/snippet" "${REPO_FIXTURE}/profiles/base/snippet"
   echo '{"source":"obsolete-root/opencode.json"}' > "${REPO_FIXTURE}/opencode.json"
@@ -1054,44 +1053,6 @@ if PATH="${optional_bin}:/usr/bin:/bin" OPENCODE_CONFIG_DIR="${td_skip_backup}" 
   pass "0g: OPENCODE_OPTIONAL_SKIP_BACKUP=1 writes no backup"
 else
   fail "0g: OPENCODE_OPTIONAL_SKIP_BACKUP=1 still wrote a backup"
-fi
-
-# The install warning follows the binary dcg-guard runs: DCG_BIN when set, else dcg on PATH.
-td_dcg="${TMPDIR}/test-dcg-warning"; dcg_tools="${td_dcg}/tools"; dcg_on_path="${td_dcg}/path-dcg"
-mkdir -p "${dcg_tools}" "${dcg_on_path}"
-ln -s "$(command -v jq)" "${dcg_tools}/jq"
-printf '#!/bin/sh\n' > "${td_dcg}/dcg-executable"; chmod 755 "${td_dcg}/dcg-executable"
-printf '#!/bin/sh\n' > "${td_dcg}/dcg-not-executable"; chmod 644 "${td_dcg}/dcg-not-executable"
-cp "${td_dcg}/dcg-executable" "${dcg_on_path}/dcg"
-sandbox_agents_skills
-dcg_install() {
-  local name="$1" path_prefix="$2"
-  shift 2
-  env -u DCG_BIN "$@" PATH="${path_prefix}${dcg_tools}:/usr/bin:/bin" OPENCODE_CONFIG_DIR="${td_dcg}/${name}" OPENCODE_AGENTS_PROFILE=shared \
-    bash "${INSTALL_HELPER}" --apply >/dev/null 2>"${td_dcg}/${name}.err"
-}
-if dcg_install dcg-bin "" DCG_BIN="${td_dcg}/dcg-executable" && ! grep -q 'dcg-guard plugin' "${td_dcg}/dcg-bin.err" \
-  && dcg_install path-dcg "${dcg_on_path}:" && ! grep -q 'dcg-guard plugin' "${td_dcg}/path-dcg.err"; then
-  pass "0h: an executable dcg from DCG_BIN or PATH gets no install warning"
-else
-  fail "0h: install warned although DCG_BIN or PATH provides an executable dcg: $(cat "${td_dcg}/dcg-bin.err" "${td_dcg}/path-dcg.err" 2>/dev/null)"
-fi
-if dcg_install dcg-bin-broken "${dcg_on_path}:" DCG_BIN="${td_dcg}/dcg-not-executable" \
-  && grep -qF "Warning: DCG_BIN=${td_dcg}/dcg-not-executable is not an executable file." "${td_dcg}/dcg-bin-broken.err" \
-  && grep -qF 'A nonempty DCG_BIN takes precedence over PATH, even when invalid; there is no PATH fallback.' "${td_dcg}/dcg-bin-broken.err" \
-  && grep -qF 'Unset DCG_BIN to use dcg on PATH, or point it to an executable.' "${td_dcg}/dcg-bin-broken.err" \
-  && grep -q 'lets bash commands run unchecked' "${td_dcg}/dcg-bin-broken.err"; then
-  pass "0h: a non-executable DCG_BIN warns by name even when PATH has dcg"
-else
-  fail "0h: a non-executable DCG_BIN must warn by name: $(cat "${td_dcg}/dcg-bin-broken.err" 2>/dev/null)"
-fi
-if [[ -n "$(PATH=/usr/bin:/bin type -P dcg)" ]]; then
-  printf '  NOTE: 0h: no-dcg warning case not run because /usr/bin or /bin provides dcg\n'
-elif dcg_install no-dcg "" && grep -qF 'Warning: dcg is not on PATH and DCG_BIN is unset in this shell.' "${td_dcg}/no-dcg.err" \
-  && grep -q 'lets bash commands run unchecked' "${td_dcg}/no-dcg.err"; then
-  pass "0h: no dcg from DCG_BIN or PATH warns that commands run unchecked"
-else
-  fail "0h: install without dcg must warn that commands run unchecked: $(cat "${td_dcg}/no-dcg.err" 2>/dev/null)"
 fi
 
 td_write_secret="${TMPDIR}/test-write-secret"
@@ -2516,19 +2477,65 @@ td62="${TMPDIR}/test62"; mkdir -p "${td62}/plugins"
 printf '%s\n' '// keep me' > "${td62}/plugins/unrelated.js"
 printf '%s\n' '// previous shell-agents' > "${td62}/plugins/shell-agents.js"
 OPENCODE_CONFIG_DIR="${td62}" OPENCODE_AGENTS_PROFILE=shared bash "${INSTALL_HELPER}" --apply 2>"${td62}/err" && pass "62a: shared install succeeded" || fail "62b: shared install failed: $(cat "${td62}/err")"
-for plugin_name in dcg-guard.js shell-agents.js; do
-  cmp -s "${REPO_FIXTURE}/profiles/base/plugins/${plugin_name}" "${td62}/plugins/${plugin_name}" && pass "62c: ${plugin_name} installed" || fail "62d: ${plugin_name} not copied from profiles/base/plugins"
-done
+cmp -s "${REPO_FIXTURE}/profiles/base/plugins/shell-agents.js" "${td62}/plugins/shell-agents.js" && pass "62c: shell-agents.js installed" || fail "62d: shell-agents.js not copied from profiles/base/plugins"
 backup62="$(find "${td62}/.backup" -name shell-agents.js -type f 2>/dev/null | head -n 1)"
 [[ -n "${backup62}" && "$(cat "${backup62}")" == "// previous shell-agents" ]] && pass "62g: replaced shell-agents plugin backed up" || fail "62h: replaced shell-agents plugin not backed up"
 [[ -f "${td62}/plugins/unrelated.js" ]] && pass "62e: existing unrelated plugin preserved" || fail "62f: existing plugins directory was wiped"
 build_fixture
 
 # ---------------------------------------------------------------------------
+# 62dcg. Destructive Command Guard owns plugins/dcg-guard.js through
+# `dcg install --opencode`; the profile installer neither runs dcg nor writes
+# that file, and leaves an existing copy byte-for-byte as it found it.
+# ---------------------------------------------------------------------------
+printf '\n=== 62dcg. Installer leaves dcg-guard.js to DCG ===\n'
+td62dcg="${TMPDIR}/test62dcg"; dcg_stub_dir="${td62dcg}/bin"; dcg_calls="${td62dcg}/dcg-calls"
+mkdir -p "${dcg_stub_dir}"
+printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s"\n' "${dcg_calls}" > "${dcg_stub_dir}/dcg"
+chmod 755 "${dcg_stub_dir}/dcg"
+# A source copy beside shell-agents.js catches an installer that copies every file in profiles/base/plugins.
+printf '%s\n' '// stray dcg-guard source' > "${REPO_FIXTURE}/profiles/base/plugins/dcg-guard.js"
+sandbox_agents_skills
+dcg62_install() {
+  local target="$1" log="$2"
+  shift 2
+  PATH="${dcg_stub_dir}:${PATH}" DCG_BIN="${dcg_stub_dir}/dcg" OPENCODE_CONFIG_DIR="${target}" OPENCODE_AGENTS_PROFILE=shared \
+    bash "${INSTALL_HELPER}" "$@" >"${log}" 2>&1
+}
+if dcg62_install "${td62dcg}/fresh" "${td62dcg}/fresh-preview.log" && [[ ! -e "${td62dcg}/fresh/plugins" ]] \
+  && dcg62_install "${td62dcg}/fresh" "${td62dcg}/fresh-apply.log" --apply \
+  && [[ -f "${td62dcg}/fresh/plugins/shell-agents.js" && ! -e "${td62dcg}/fresh/plugins/dcg-guard.js" && ! -L "${td62dcg}/fresh/plugins/dcg-guard.js" ]]; then
+  pass "62dcg-a: fresh preview and apply install shell-agents.js without dcg-guard.js"
+else
+  fail "62dcg-a: fresh install wrote dcg-guard.js or skipped shell-agents.js: $(cat "${td62dcg}/fresh-preview.log" "${td62dcg}/fresh-apply.log" 2>/dev/null)"
+fi
+for existing_case in upstream local; do
+  case_dir="${td62dcg}/${existing_case}"; mkdir -p "${case_dir}/plugins"
+  if [[ "${existing_case}" == upstream ]]; then
+    printf '%s\n' '// dcg-opencode-plugin: generated by `dcg install --opencode` - do not edit.' 'export const DcgGuard = async () => ({});' > "${case_dir}/plugins/dcg-guard.js"
+  else
+    printf '%s\n' '// local guard the operator wrote' 'export default {};' > "${case_dir}/plugins/dcg-guard.js"
+  fi
+  chmod 600 "${case_dir}/plugins/dcg-guard.js"
+  guard_before="$(snapshot_tree "${case_dir}/plugins/dcg-guard.js")"
+  if dcg62_install "${case_dir}" "${case_dir}.preview.log" \
+    && dcg62_install "${case_dir}" "${case_dir}.apply.log" --apply \
+    && dcg62_install "${case_dir}" "${case_dir}.reinstall.log" --apply \
+    && [[ "${guard_before}" == "$(snapshot_tree "${case_dir}/plugins/dcg-guard.js")" ]] \
+    && cmp -s "${REPO_FIXTURE}/profiles/base/plugins/shell-agents.js" "${case_dir}/plugins/shell-agents.js"; then
+    pass "62dcg-b: preview, apply, and reinstall keep an existing ${existing_case} dcg-guard.js byte-for-byte with its mode"
+  else
+    fail "62dcg-b: install changed or removed an existing ${existing_case} dcg-guard.js: $(cat "${case_dir}.apply.log" "${case_dir}.reinstall.log" 2>/dev/null)"
+  fi
+done
+[[ ! -e "${dcg_calls}" ]] && pass "62dcg-c: no install run invoked dcg from DCG_BIN or PATH" || fail "62dcg-c: install invoked dcg: $(cat "${dcg_calls}")"
+build_fixture
+
+# ---------------------------------------------------------------------------
 # 63. Missing base plugin source fails before mutation
 # ---------------------------------------------------------------------------
 printf '\n=== 63. Missing base plugin source fails before mutation ===\n'
-for plugin_name in dcg-guard.js shell-agents.js; do
+for plugin_name in shell-agents.js; do
   td63="${TMPDIR}/test63-${plugin_name}"; mkdir -p "${td63}"
   printf '{"existing":"opencode"}\n' > "${td63}/opencode.json"
   printf '{"existing":"agent_hive"}\n' > "${td63}/agent_hive.json"
@@ -2849,7 +2856,6 @@ from pathlib import Path
 root = Path(sys.argv[1])
 hive_path = root / "profiles/base/agent_hive.json"
 open_path = root / "profiles/base/opencode.json"
-plugin_path = root / "profiles/base/plugins/dcg-guard.js"
 errors = []
 
 def walk(value, path="$"):
@@ -3251,12 +3257,6 @@ if "preserve requested neutral, team, or third-party authorship" not in cursor_r
 if "PR and review drafts require explicit operator selection of personal voice under `pr-writing`." not in cursor_rules:
     errors.append("default-agent.md must require explicit personal-voice selection for PR and review drafts")
 
-if not plugin_path.is_file():
-    errors.append("profiles/base/plugins/dcg-guard.js missing")
-# tests/dcg-guard.test.js owns the adapter's behavior, including binary lookup.
-dcg_tests = root / "tests/dcg-guard.test.js"
-if not dcg_tests.is_file() or 'from "../profiles/base/plugins/dcg-guard.js"' not in dcg_tests.read_text(encoding="utf-8"):
-    errors.append("tests/dcg-guard.test.js must exercise profiles/base/plugins/dcg-guard.js")
 shell_agents = root / "profiles/base/plugins/shell-agents.js"
 if not shell_agents.is_file():
     errors.append("profiles/base/plugins/shell-agents.js missing")
