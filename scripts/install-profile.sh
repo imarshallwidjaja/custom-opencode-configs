@@ -113,15 +113,26 @@ BASE_PLUGINS=(
 # snippet directory, including snippet/config.jsonc, are left alone.
 SNIPPET_SOURCE_DIR="${BASE_PAYLOAD_DIR}/snippet"
 BASE_SNIPPETS=(
+  advisor-design.md
+  audit-fit.md
   autonomous.md
   braver.md
+  cleanup-git.md
   deepen.md
+  design-lenses.md
+  eli5.md
+  handoff.md
   higher-abstraction.md
   merge-to-main.md
+  milestone-reviews.md
   new-checkout.md
+  parallel.md
+  propose-first.md
+  rca.md
+  recover.md
+  review-loop.md
   root-target.md
   state-machine.md
-  sync-only.md
   teach-me.md
   test-scope.md
   untangle.md

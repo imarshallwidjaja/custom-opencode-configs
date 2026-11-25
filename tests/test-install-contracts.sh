@@ -2559,7 +2559,9 @@ done
 # 63s. Snippets: managed files are upserted; other snippet files are kept
 # ---------------------------------------------------------------------------
 printf '\n=== 63s. Snippet install contracts ===\n'
-SNIPPET_NAMES="autonomous.md braver.md deepen.md higher-abstraction.md merge-to-main.md new-checkout.md root-target.md state-machine.md sync-only.md teach-me.md test-scope.md untangle.md"
+SNIPPET_NAMES="advisor-design.md audit-fit.md autonomous.md braver.md cleanup-git.md deepen.md design-lenses.md eli5.md handoff.md higher-abstraction.md merge-to-main.md milestone-reviews.md new-checkout.md parallel.md propose-first.md rca.md recover.md review-loop.md root-target.md state-machine.md teach-me.md test-scope.md untangle.md"
+read -r -a SNIPPET_NAME_LIST <<< "${SNIPPET_NAMES}"
+SNIPPET_COUNT="${#SNIPPET_NAME_LIST[@]}"
 [[ "$(cd "${BASELINE_PWD}/profiles/base/snippet" && ls -A | sort | tr '\n' ' ')" == "${SNIPPET_NAMES} " ]] \
   && pass "63s-set: packaged snippet set is exactly the managed list" || fail "63s-set: packaged snippet set differs from the managed list"
 td63s="${TMPDIR}/test63s"; mkdir -p "${td63s}/snippet"
@@ -2590,7 +2592,7 @@ OPENCODE_CONFIG_DIR="${td63s}" bash "${INSTALL_HELPER}" --apply >"${td63s}-reins
   && [[ "${snapshot63s}" == "$(snapshot_tree "${td63s}/snippet")" ]] \
   && pass "63s-e: reinstall leaves the snippet directory unchanged" || fail "63s-e: reinstall changed the snippet directory: $(cat "${td63s}-reinstall.out")"
 OPENCODE_CONFIG_DIR="${TMPDIR}/test63s-preview" bash "${INSTALL_HELPER}" >"${TMPDIR}/test63s-preview.out" 2>&1 \
-  && grep -Fq "Would install 12 snippets into ${TMPDIR}/test63s-preview/snippet" "${TMPDIR}/test63s-preview.out" \
+  && grep -Fq "Would install ${SNIPPET_COUNT} snippets into ${TMPDIR}/test63s-preview/snippet" "${TMPDIR}/test63s-preview.out" \
   && [[ ! -e "${TMPDIR}/test63s-preview" ]] \
   && pass "63s-f: preview reports the snippet install without creating the target" || fail "63s-f: preview misreported or wrote: $(cat "${TMPDIR}/test63s-preview.out")"
 
@@ -2757,7 +2759,7 @@ else
       else
         fail "63s-sticky-${sticky_name} (simulated EUID): preview=${preview_status} apply=${apply_status} or a write happened: $(cat "${case_dir}.apply")"
       fi
-    elif [[ "${preview_status}" -eq 0 ]] && grep -Fq "Would install 12 snippets into ${case_dir}/snippet" "${case_dir}.preview"; then
+    elif [[ "${preview_status}" -eq 0 ]] && grep -Fq "Would install ${SNIPPET_COUNT} snippets into ${case_dir}/snippet" "${case_dir}.preview"; then
       pass "63s-sticky-${sticky_name} (simulated EUID): preview accepts the target"
     else
       fail "63s-sticky-${sticky_name} (simulated EUID): preview=${preview_status} refused an allowed target: $(cat "${case_dir}.preview")"
