@@ -304,9 +304,12 @@ retired_skills = set(os.environ['RETIRED_SKILL_NAMES'].split())
 # role is read-only, and Cursor enforces readonly only when the frontmatter says
 # so, so the flag must match the role.
 writing_agents = {'forager', 'investigator'}
-# Hive skills Cursor does not ship because they drive Hive tools or state.
+# Hive skills Cursor does not ship: most drive Hive tools or state, and
+# black-box-testing was never adapted for Cursor. Hive's sharpening skill is
+# not listed because the plain word "sharpening" appears in imported text.
 undelivered_hive_skills = {
     'background-delegation',
+    'black-box-testing',
     'context-engineering',
     'dispatching-parallel-agents',
     'executing-plans',

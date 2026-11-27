@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/imarshallwidjaja/agent-hive/v6.0.0/packages/opencode-hive/schema/agent_hive.schema.json",
+  "$schema": "https://raw.githubusercontent.com/imarshallwidjaja/agent-hive/v7.0.0/packages/opencode-hive/schema/agent_hive.schema.json",
   "enableToolsFor": [],
   "disableSkills": [],
   "agentMode": "dedicated",

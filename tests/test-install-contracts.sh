@@ -40,7 +40,7 @@ REPO_FIXTURE="${TMPDIR}/reporoot"
 # Cursor skills that Hive also bundles, and the name the Cursor bundle retired.
 HIVE_BUNDLED_NAMES="humanizer modern-web-guidance stop-design-slop stop-slop unslop writing-for-agents writing-for-humans"
 HIVE_RETIRED_NAME=writing-policy
-OPENCODE_HIVE_BUNDLED_NAMES="adversarial-review agents-md-mastery brainstorming code-design-principles complexity-audit complexity-review context-engineering council dispatching-parallel-agents executing-plans grilling hive-config how humanizer modern-web-guidance orchestrating-ad-hoc-work parallel-exploration pr-writing project-verification security-audit starting-ad-hoc-implementation stop-design-slop stop-slop systematic-debugging test-driven-development test-quality unslop verification why writing-for-agents writing-for-humans writing-plans"
+OPENCODE_HIVE_BUNDLED_NAMES="adversarial-review agents-md-mastery black-box-testing brainstorming code-design-principles complexity-audit complexity-review context-engineering council dispatching-parallel-agents executing-plans grilling hive-config how humanizer modern-web-guidance orchestrating-ad-hoc-work parallel-exploration pr-writing project-verification security-audit sharpening starting-ad-hoc-implementation stop-design-slop stop-slop systematic-debugging test-driven-development test-quality unslop verification why writing-for-agents writing-for-humans writing-plans"
 OPENCODE_RETIRED_NAMES="writing-policy code-reviewer docker-mastery verification-before-completion verification-reviewer ast-grep using-git-worktrees finishing-a-development-branch consolidate-test-suites root-cause-finder context-mode background-delegation"
 OPENCODE_SHADOW_NAMES="${OPENCODE_HIVE_BUNDLED_NAMES} ${OPENCODE_RETIRED_NAMES}"
 
@@ -1578,14 +1578,14 @@ printf '{\n  "theme": "keep",\n  "plugin": ["%s", "oc-go-multi-auth@0.1.3"]\n}\n
 cp "${td12t}/legacy/tui.json" "${TMPDIR}/test12t-legacy.before"
 before12t="$(snapshot_tree "${td12t}/legacy")"
 OPENCODE_CONFIG_DIR="${td12t}/legacy" bash "${INSTALL_HELPER}" >"${TMPDIR}/test12t-preview.out" 2>&1 \
-  && grep -Fq "Would update ${td12t}/legacy/tui.json replacing '${tui_legacy}' with arkive-compact@1.3.0" "${TMPDIR}/test12t-preview.out" \
+  && grep -Fq "Would update ${td12t}/legacy/tui.json replacing '${tui_legacy}' with arkive-compact@1.3.1" "${TMPDIR}/test12t-preview.out" \
   && [[ "${before12t}" == "$(snapshot_tree "${td12t}/legacy")" ]] \
   && pass "12t-a: preview reports the legacy replacement without writing" || fail "12t-a: preview changed the target or misreported: $(cat "${TMPDIR}/test12t-preview.out")"
 OPENCODE_CONFIG_DIR="${td12t}/legacy" bash "${INSTALL_HELPER}" --apply >"${TMPDIR}/test12t-apply.out" 2>&1 || fail "12t-b0: apply failed: $(cat "${TMPDIR}/test12t-apply.out")"
 python3 - "${td12t}/legacy/tui.json" <<'PY' && pass "12t-b: legacy entry replaced in place; other plugins and keys kept" || fail "12t-b: merged tui.json is wrong"
 import json, sys
 data = json.load(open(sys.argv[1]))
-assert data == {"theme": "keep", "plugin": ["arkive-compact@1.3.0", "oc-go-multi-auth@0.1.3"]}, data
+assert data == {"theme": "keep", "plugin": ["arkive-compact@1.3.1", "oc-go-multi-auth@0.1.3"]}, data
 PY
 cmp -s "${TMPDIR}/test12t-legacy.before" "$(ls -d "${td12t}"/legacy/.backup/*/tui.json | head -n 1)" \
   && pass "12t-c: original tui.json backed up before the merge" || fail "12t-c: tui.json backup missing or changed"
@@ -1612,7 +1612,7 @@ OPENCODE_CONFIG_DIR="${td12t}/tuple" bash "${INSTALL_HELPER}" --apply >/dev/null
 python3 - "${td12t}/tuple/tui.json" <<'PY' && pass "12t-g: old pin replaced with options kept, duplicate dropped, unknown path and keys kept, mode kept" || fail "12t-g: tuple merge is wrong"
 import json, os, stat, sys
 data = json.load(open(sys.argv[1]))
-assert data == {"plugin": [["arkive-compact@1.3.0", {"opt": True}], "/somewhere/else/tui.ts"], "keybinds": {"leader": "ctrl+x"}}, data
+assert data == {"plugin": [["arkive-compact@1.3.1", {"opt": True}], "/somewhere/else/tui.ts"], "keybinds": {"leader": "ctrl+x"}}, data
 assert stat.S_IMODE(os.stat(sys.argv[1]).st_mode) == 0o600
 PY
 
@@ -1623,7 +1623,7 @@ OPENCODE_CONFIG_DIR="${td12t}/numeric-options" bash "${INSTALL_HELPER}" --apply 
 python3 - "${td12t}/numeric-options/tui.json" <<'PY' && pass "12t-g2: numeric-equivalent nested options merged; first options retained" || fail "12t-g2: numeric-equivalent options merge is wrong"
 import json, sys
 data = json.load(open(sys.argv[1]))
-assert data == {"plugin": [["arkive-compact@1.3.0", {"count": 1.0, "nested": [{"zero": 0, "enabled": True}], "empty": {}}]]}, data
+assert data == {"plugin": [["arkive-compact@1.3.1", {"count": 1.0, "nested": [{"zero": 0, "enabled": True}], "empty": {}}]]}, data
 options = data["plugin"][0][1]
 assert type(options["count"]) is float
 assert type(options["nested"][0]["zero"]) is int
@@ -1656,7 +1656,7 @@ python3 - "${td12t}/local-forms/tui.json" <<'PY' && pass "12t-h: relative and Wi
 import json, sys
 data = json.load(open(sys.argv[1]))
 assert data == {"plugin": [
-    "arkive-compact@1.3.0",
+    "arkive-compact@1.3.1",
     "./my-plugins/tui.ts",
     "./not-magic-compact/packages/opencode-plugin/src/tui.ts",
     "D:\\tools\\other\\tui.ts",
@@ -1681,11 +1681,11 @@ def effective(data):
     outer = {key: value for key, value in data.items() if key != "tui"}
     return {**data["tui"], **outer}
 only = json.load(open(sys.argv[1]))
-assert only == {"tui": {"plugin": ["oc-go-multi-auth@0.1.3", "arkive-compact@1.3.0"], "theme": "nested"}, "keybinds": {"leader": "ctrl+x"}}, only
-assert effective(only)["plugin"] == ["oc-go-multi-auth@0.1.3", "arkive-compact@1.3.0"]
+assert only == {"tui": {"plugin": ["oc-go-multi-auth@0.1.3", "arkive-compact@1.3.1"], "theme": "nested"}, "keybinds": {"leader": "ctrl+x"}}, only
+assert effective(only)["plugin"] == ["oc-go-multi-auth@0.1.3", "arkive-compact@1.3.1"]
 shadowed = json.load(open(sys.argv[2]))
-assert shadowed == {"plugin": ["arkive-compact@1.3.0"], "tui": {"plugin": ["hidden-plugin@1.0.0"], "theme": "nested"}}, shadowed
-assert effective(shadowed)["plugin"] == ["arkive-compact@1.3.0"]
+assert shadowed == {"plugin": ["arkive-compact@1.3.1"], "tui": {"plugin": ["hidden-plugin@1.0.0"], "theme": "nested"}}, shadowed
+assert effective(shadowed)["plugin"] == ["arkive-compact@1.3.1"]
 PY
 
 # Two installs in the same second get separate backup directories, so the
@@ -1770,8 +1770,8 @@ for source_case in range dist-tag empty-version bare-name nonfinite symlink; do
     dist-tag) printf '{"plugin": ["arkive-compact@next"]}\n' > "${tui_source}" ;;
     empty-version) printf '{"plugin": ["arkive-compact@"]}\n' > "${tui_source}" ;;
     bare-name) printf '{"plugin": ["arkive-compact"]}\n' > "${tui_source}" ;;
-    nonfinite) printf '{"plugin": ["arkive-compact@1.3.0"], "ratio": NaN}\n' > "${tui_source}" ;;
-    symlink) printf '{"plugin": ["arkive-compact@1.3.0"]}\n' > "${tui_source}.real"; ln -s tui.json.real "${tui_source}" ;;
+    nonfinite) printf '{"plugin": ["arkive-compact@1.3.1"], "ratio": NaN}\n' > "${tui_source}" ;;
+    symlink) printf '{"plugin": ["arkive-compact@1.3.1"]}\n' > "${tui_source}.real"; ln -s tui.json.real "${tui_source}" ;;
   esac
   case_dir="${td12t}/source-${source_case}"
   mkdir -p "${case_dir}"
@@ -2904,11 +2904,11 @@ for source_name, payload in ((hive_path.name, hive), (open_path.name, opencode))
                 errors.append(f"{source_name} {path}={value} is not a native effort for {model}")
 
 plugin = opencode.get("plugin") or []
-if plugin != ["oc-arkive@6.0.0", "oc-multi-imagegen@1.0.0", "arkive-compact@1.3.0"]:
-    errors.append(f"opencode.json plugin must pin exactly oc-arkive@6.0.0, oc-multi-imagegen@1.0.0, arkive-compact@1.3.0: {plugin!r}")
+if plugin != ["oc-arkive@7.0.0", "oc-multi-imagegen@2.0.0", "arkive-compact@1.3.1"]:
+    errors.append(f"opencode.json plugin must pin exactly oc-arkive@7.0.0, oc-multi-imagegen@2.0.0, arkive-compact@1.3.1: {plugin!r}")
 tui = json.loads((root / "profiles/base/tui.json").read_text(encoding="utf-8"))
-if tui != {"$schema": "https://opencode.ai/tui.json", "plugin": ["arkive-compact@1.3.0"]}:
-    errors.append(f"profiles/base/tui.json must hold only the schema and the arkive-compact@1.3.0 pin: {tui!r}")
+if tui != {"$schema": "https://opencode.ai/tui.json", "plugin": ["arkive-compact@1.3.1"]}:
+    errors.append(f"profiles/base/tui.json must hold only the schema and the arkive-compact@1.3.1 pin: {tui!r}")
 # The V2 template carries only the Hive plugin entry, which the operator points at the absolute
 # dist directory of a dedicated npm install, and the helper depth Architect delegation needs.
 v2_template = json.loads((root / "profiles/opencode-v2/opencode.json").read_text(encoding="utf-8"))
@@ -2918,8 +2918,8 @@ if v2_template != {
     "experimental": {"subagent_depth": 2},
 }:
     errors.append(f"profiles/opencode-v2/opencode.json must hold only the oc-arkive dist placeholder and subagent depth 2: {v2_template!r}")
-if hive.get("$schema") != "https://raw.githubusercontent.com/imarshallwidjaja/agent-hive/v6.0.0/packages/opencode-hive/schema/agent_hive.schema.json":
-    errors.append(f"agent_hive.json $schema must be the v6.0.0 tagged schema: {hive.get('$schema')!r}")
+if hive.get("$schema") != "https://raw.githubusercontent.com/imarshallwidjaja/agent-hive/v7.0.0/packages/opencode-hive/schema/agent_hive.schema.json":
+    errors.append(f"agent_hive.json $schema must be the v7.0.0 tagged schema: {hive.get('$schema')!r}")
 if opencode.get("snapshot") is not False or opencode.get("autoupdate") is not False:
     errors.append("opencode.json must set snapshot and autoupdate to false")
 if opencode.get("compaction") != {"auto": False, "prune": False}:
@@ -2986,12 +2986,12 @@ if "code-reviewer-documentation" in docs_members:
     errors.append("council.groups.documents still references code-reviewer-documentation")
 
 groups = ((hive.get("council") or {}).get("groups") or {})
-# oc-arkive 6.0.0 ignores council caps and exclusions and its schema marks them deprecated.
+# oc-arkive 6.0.0 and later ignore council caps and exclusions and its schema marks them deprecated.
 council = hive.get("council") or {}
 deprecated_council = [key for key in ("maxMembers", "excludedAgents") if key in council]
 deprecated_council += [f"groups.{name}.maxMembers" for name, group in groups.items() if "maxMembers" in group]
 if deprecated_council:
-    errors.append(f"council must not set settings oc-arkive 6.0.0 ignores: {deprecated_council}")
+    errors.append(f"council must not set settings oc-arkive 7.0.0 ignores: {deprecated_council}")
 for group_name in ("design", "ui"):
     members = (groups.get(group_name) or {}).get("members") or []
     if "ui-reviewer" not in members:
@@ -3064,7 +3064,7 @@ complexity_groups = sorted(name for name, group in groups.items() if "complexity
 if complexity_groups != ["minimal-change"]:
     errors.append(f"complexity-reviewer must sit only on the minimal-change council: {complexity_groups!r}")
 
-# Council resolution, mirroring oc-arkive 6.0.0: a seat is usable only when it is a registered role
+# Council resolution, mirroring oc-arkive 7.0.0 (unchanged from 6.0.0): a seat is usable only when it is a registered role
 # derived from one of the six council base roles, and every usable seat a group lists runs. Every
 # configured member must resolve, so no group silently loses a seat.
 read_only_bases = {"scout-researcher", "plan-reviewer", "code-reviewer", "simplicity-reviewer", "approach-advisor", "vulnerability-reviewer"}
@@ -3886,7 +3886,7 @@ for relative in docs:
     text = (root / relative).read_text(encoding='utf-8')
     lowered = text.casefold()
     required = (
-        ('6f2546d47b1698a8a2be84beca81d413a7476929', 'Engineering Judgment provenance pin'),
+        ('c132afa648c92f821fd7ab51f28cc0f4b92e0ee2', 'Engineering Judgment provenance pin'),
         ('opencode receives engineering judgment from the installed plugin', 'OpenCode delivery'),
         ('cursor cannot load the plugin prompt directly', 'Cursor plugin limitation'),
         ('each installed agent file carries', 'agent composition'),
@@ -3903,8 +3903,8 @@ for relative in docs:
 vendor = root / 'vendor/oc-arkive/engineering-judgment/engineering-judgment.md'
 provenance = json.loads((vendor.parent / 'provenance.json').read_text(encoding='utf-8'))
 expected_release = {
-    'commit': '6f2546d47b1698a8a2be84beca81d413a7476929',
-    'packageVersion': '6.0.0',
+    'commit': 'c132afa648c92f821fd7ab51f28cc0f4b92e0ee2',
+    'packageVersion': '7.0.0',
 }
 for field, expected in expected_release.items():
     if provenance.get(field) != expected:
@@ -4033,7 +4033,7 @@ provenance = json.loads(provenance_path.read_text(encoding='utf-8'))
 errors = []
 if provenance.get('schemaVersion') != 2:
     errors.append('provenance schemaVersion must be 2')
-if provenance.get('commit') != '6f2546d47b1698a8a2be84beca81d413a7476929' or provenance.get('packageVersion') != '6.0.0':
+if provenance.get('commit') != 'c132afa648c92f821fd7ab51f28cc0f4b92e0ee2' or provenance.get('packageVersion') != '7.0.0':
     errors.append(f'unexpected Hive skill pin: {provenance.get("commit")!r} {provenance.get("packageVersion")!r}')
 engineering = json.loads((root / 'vendor/oc-arkive/engineering-judgment/provenance.json').read_text(encoding='utf-8'))
 if engineering.get('commit') != provenance.get('commit') or engineering.get('packageVersion') != provenance.get('packageVersion'):
@@ -5386,7 +5386,7 @@ if cursor_bundled != {'humanizer', 'modern-web-guidance', 'stop-design-slop', 's
     errors.append(f'Cursor Hive-bundled skills drifted: {sorted(cursor_bundled)}')
 expected_opencode = set(sys.argv[2].split())
 if opencode_bundled != expected_opencode:
-    errors.append(f'OpenCode Hive-bundled skills must match all 32 current names: {sorted(opencode_bundled)}')
+    errors.append(f'OpenCode Hive-bundled skills must match all 34 current names: {sorted(opencode_bundled)}')
 if 'writing-policy' not in array('scripts/install-profile.sh', 'OPENCODE_RETIRED_SKILLS'):
     errors.append('OpenCode must report retired writing-policy')
 if 'writing-policy' in cursor_bundled:
@@ -5465,9 +5465,9 @@ for name, heading in (
         errors.append(f'{name}: base prerequisites must scope the source-tag check')
 for name in ('README.md', 'FOR-LLM-AGENTS.md', 'profiles/agents/README.md', 'profiles/optional/README.md'):
     text = (root / name).read_text(encoding='utf-8')
-    if 'Ownership and skill inventory were checked against the Agent Hive `v6.0.0` source tag' not in text:
+    if 'Ownership and skill inventory were checked against the Agent Hive `v7.0.0` source tag' not in text:
         errors.append(f'{name}: missing scoped ownership/inventory baseline')
-    if 'checked against `oc-arkive` 6.0.0' in text:
+    if 'checked against `oc-arkive` 7.0.0' in text:
         errors.append(f'{name}: presents a source check as a package check')
 # Effective Hive auto-load is prompt guidance resolved per name, not preloaded skill bodies.
 # README carries the per-role reference; FOR-LLM points to it.
@@ -5632,7 +5632,7 @@ if 'Apply an approved move only after the base install and every bundle you enab
 # JSONC decisions and move the Context7 key before the installer writes; reapply bundles,
 # apply approved moves, update Cursor and VS Code, restart, check the loaded plugin; only
 # then run pre-5.2 guarded recovery on the new host.
-upgrade_link = 'https://github.com/imarshallwidjaja/agent-hive/blob/v6.0.0/docs/OPERATOR-GUIDE.md#upgrade'
+upgrade_link = 'https://github.com/imarshallwidjaja/agent-hive/blob/v7.0.0/docs/OPERATOR-GUIDE.md#upgrade'
 ordered = {
     'README.md': (readme_update, './scripts/install-profile.sh --apply', (
         'finish or abandon live Hive workers on every host that uses this config, whichever `oc-arkive` release it runs',
@@ -5670,7 +5670,7 @@ ordered = {
         'Apply the `opencode.jsonc` moves the operator approved',
         'Only then remove the moved key from `opencode.jsonc`',
         './scripts/cursor-assets.sh install',
-        'install the `v6.0.0` `.vsix`',
+        'install the `v7.0.0` `.vsix`',
         'Restart every Opencode process',
         'Do not run `opencode debug config` for this check',
         'it does not qualify the host',
@@ -5716,7 +5716,7 @@ legacy_writer_gate = (
     'every VS Code instance that can write those projects or that shared file, whatever companion release it runs',
     'whatever config directory each host uses',
     'stopped through the whole update',
-    'restart only hosts that now run 6.0.0 or another release with native locking (5.2.0 or later); newly targeted work needs 5.3.0 or later',
+    'restart only hosts that now run 7.0.0 or another release with native locking (5.2.0 or later); newly targeted work needs 5.3.0 or later',
     'Every other pre-5.2.0 host stays stopped until it is upgraded to such a release or isolated from the shared projects and Hive config',
     'Outside the pre-5.2 condition, skip this',
 )
@@ -5776,7 +5776,7 @@ for marker in (
 # Final verification accepts approved plugin additions beside the three pins.
 for phrase in (
     'it is exactly the complete replacement list they approved',
-    'If the operator approved neither additional packages nor options for a pinned package, and chose no alternate version, it is exactly `["oc-arkive@6.0.0", "oc-multi-imagegen@1.0.0", "arkive-compact@1.3.0"]`',
+    'If the operator approved neither additional packages nor options for a pinned package, and chose no alternate version, it is exactly `["oc-arkive@7.0.0", "oc-multi-imagegen@2.0.0", "arkive-compact@1.3.1"]`',
 ):
     if phrase not in forllm_setup:
         errors.append(f'FOR-LLM-AGENTS.md: final plugin check is missing: {phrase}')

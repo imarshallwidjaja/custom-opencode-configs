@@ -68,6 +68,7 @@ SHARED_SKILLS=(
 HIVE_BUNDLED_SKILLS=(
   adversarial-review
   agents-md-mastery
+  black-box-testing
   brainstorming
   code-design-principles
   complexity-audit
@@ -86,6 +87,7 @@ HIVE_BUNDLED_SKILLS=(
   pr-writing
   project-verification
   security-audit
+  sharpening
   starting-ad-hoc-implementation
   stop-design-slop
   stop-slop

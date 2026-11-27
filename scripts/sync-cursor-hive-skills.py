@@ -239,6 +239,23 @@ CURSOR_REWRITES = {
             "These additions do not replace the candidate-evidence and recovery contracts of the calling role.",
         ),
     ),
+    'test-quality': (
+        (
+            'SKILL.md',
+            'follow it for test placement and the expected-file record. `black-box-testing` owns migration to and audit of that contract, including retiring a lower-level test in favor of an interface case, which the same-layer fold rule here does not cover.',
+            'follow it for test placement and the expected-file record. Migrating to or auditing that contract, including retiring a lower-level test in favor of an interface case, needs an explicit request and follows the local contract; the same-layer fold rule here does not cover it.',
+        ),
+        (
+            'references/prune.md',
+            'it belongs to a black-box migration under `black-box-testing`.',
+            "it belongs to an explicitly requested black-box migration under the repository's contract.",
+        ),
+        (
+            'references/suite-audit.md',
+            'judge test placement and the expected-file record by it; `black-box-testing` owns the audit of that contract.',
+            'judge test placement and the expected-file record by it.',
+        ),
+    ),
     'unslop': (
         (
             'SKILL.md',
