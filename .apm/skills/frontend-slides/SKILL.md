@@ -132,6 +132,8 @@ python3 <skill-root>/scripts/build-standalone.py <deck.html> [-o output.html]
 
 Inlines local `src` attributes and CSS `url()` references in `<style>` blocks and `style` attributes, preserving resource fragments. It does not process `srcset`, JavaScript-loaded assets, other asset attributes such as SVG `href`, or linked stylesheets other than Google Fonts. Keep deck CSS and JS inline; review unsupported and remote references before treating the result as offline-ready. It inlines Google Fonts when they are reachable; a warning means the output retains the original network font dependency. `--skip-fonts` preserves that dependency intentionally. Use it when the deck ships as a single file: email or chat attachment, offline viewing with available fonts, or handoff without an `assets/` folder.
 
+Before delivering an editable standalone file, test it as the recipient will receive it. Put only the packaged HTML in an empty directory and open it offline. Edit recognizable visible text with the deck's inline editor, then save through the deck's recipient-facing save action. Reopen the downloaded HTML, still isolated and offline, with empty browser storage so localStorage cannot supply the edit, and confirm the edit survived. If the deck itself offers its reader an attachment, use that attachment from the reopened copy.
+
 `<skill-root>` is the directory that contains this `SKILL.md`.
 
 ## Common mistakes
