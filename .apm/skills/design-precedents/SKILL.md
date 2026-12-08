@@ -29,11 +29,11 @@ Retrieve a small set of candidates, about four to eight, that answer the questio
 
 ### 3. Inspect before claiming
 
-Look at each image when the environment permits: download it for inspection (see Rights and access) and open it with an image-reading tool, screenshot it in a browser, or use an image the operator supplies. Label each candidate with what you saw: **cover**, **interior pages**, **full object**, or **metadata only**. Claims stay within what you saw. A metadata-only item gets its title, tags, caption, or record stated, and no claim about composition, type, or colour.
+Look at each image when the environment permits: download it for inspection (see Rights and access) and open it with an image-reading tool, screenshot it in a browser, or use an image the operator supplies. Label each candidate with what you saw: **cover**, **exterior spread**, **interior pages**, **full object**, or **metadata only**. For a folded leaflet or programme, the label names the side you saw: the outside panels are an exterior spread, and the inside panels are interior pages. Claims stay within what you saw. A metadata-only item gets its title, tags, caption, or record stated, and no claim about composition, type, or colour.
 
 ### 4. Grill the fit
 
-Present two to four inspected precedents, each with its source link, its inspection label, and an Observed line: the formal observation that could transfer, such as "times set flush left in one column of tabular figures". You may list metadata-only items separately as leads, each with its link, its record, and `Observed: none`, and with no claim about composition, type, or colour. When you could inspect nothing, say so and ask whether the operator will supply or open images or wants to continue with metadata only.
+Present two to four inspected precedents, each with its source link, its inspection label, and an Observed line: the formal observation that could transfer, such as "times set flush left in one column of tabular figures". A precedent is an item you saw, labelled cover, exterior spread, interior pages, or full object; it goes in the brief's Precedents section. You may list metadata-only items separately as leads, each with its link, its record, and `Observed: none`, and with no claim about composition, type, or colour; they go only in the brief's Metadata-only leads section. When you could inspect nothing, say so and ask whether the operator will supply or open images or wants to continue with metadata only.
 
 Ask exactly one question at a time about fit or reason, for example "Which of these handles the schedule density the way you want, and why?" Use the question tool when it is exposed. Let each answer steer the next retrieval: narrow toward what the operator valued, and drop what they rejected.
 
@@ -54,9 +54,12 @@ Direction: <the chosen direction as a governing idea, for example "schedule as a
 - <what the operator said they value or reject, quoted>
 
 ## Precedents
-- <title>, <maker>, <date>. <URL>. Rights: <CC0 | public domain | operator-supplied | link only>. Inspected: <cover | interior pages | full object | metadata only>.
-  Observed: <the formal observation that supports transfer; "none" for metadata only>
+- <title>, <maker>, <date>. <URL>. Rights: <CC0 | public domain | operator-supplied | link only>. Inspected: <cover | exterior spread | interior pages | full object>.
+  Observed: <the formal observation that supports transfer>
   Agent selection note: <why you offered it>
+
+## Metadata-only leads (optional)
+- <title>, <maker and date if known>. <URL>. Lead because: <why it may be worth inspecting>. Observed: none.
 
 ## Transfer rules
 1. <a design decision, for example "Set times in one column of tabular figures, flush left">
@@ -82,14 +85,14 @@ This section is the one rights rule; [references/sources.md](references/sources.
 - **Embed or reproduce** only items whose own record states CC0 or public domain (class `CC0` or `public domain`), and files the operator supplied for this use (`operator-supplied`).
 - **Link only** for everything else, including research references, unknown rights, and items whose CC0 or public-domain status is not verified on the item record. Link only governs every deliverable and downstream use: thumbnails, decks, boards, comps, and image-generation input.
 - A citation is not permission to reproduce.
-- **Inspection copies.** Downloading an image makes a temporary copy. Download only where the access rules below and the source's terms permit retrieval. Where the terms prohibit downloading, inspect in a browser view or from images the operator supplies, or keep the item metadata only. Save an inspection copy only to a scratch directory outside the repository, never commit or embed it, and delete it when the brief settles unless review needs it kept.
+- **Inspection copies.** Downloading an image makes a temporary copy. Download only where the access rules below and the source's terms permit retrieval. For each source listed in [references/sources.md](references/sources.md), its Inspection line is the authority on whether an inspection download is permitted. When that line names no download route, or the source is not listed, do not download: inspect in a browser view or from images the operator supplies, or keep the item metadata only. Save an inspection copy only to a scratch directory outside the repository, never commit or embed it, and delete it when the brief settles unless review needs it kept.
 
 Access:
 
-- Identify truthfully with the runtime's own agent string. Never invent or rotate a User-Agent to get past a rule.
+- Each client identifies truthfully as itself. A runtime fetch or browser tool sends its own agent string, and the helper snippets in [references/helpers.md](references/helpers.md) send their `UA` constant. Never change any of these strings to imitate a browser, to rotate identities, or to avoid a rule that names a client.
 - A robots.txt rule that names your client or runtime or a broad agent category, a bot wall or challenge page, or a 403 is a refusal. Respect it: report the gap, then continue with other sources or with items the operator opens or supplies. Anti-bot or stealth tooling is not a route.
 - "The operator opens" means by hand, in their own browser. A browser the agent drives, including browse tooling attached to the operator's Chrome, is automated access.
-- A rule that names only bulk training crawlers, such as ClaudeBot or CCBot, does not by itself settle a single on-request lookup. Anthropic separates its ClaudeBot crawler from Claude-User access that a user asks for ([support.claude.com article 8896518](https://support.claude.com/en/articles/8896518)). Record such a case with the retrieval results and state it to the operator in the first grill round; sources.md marks the known cases.
+- A rule that names only bulk training crawlers, such as ClaudeBot or CCBot, does not by itself settle a single on-request lookup. Anthropic separates its ClaudeBot crawler from Claude-User access that a user asks for ([support.claude.com article 8896518](https://support.claude.com/en/articles/8896518)). Record such a case with the retrieval results. State it to the operator when you first present candidates from that source, in whichever round that happens, and before relying on any of them. sources.md marks the known cases.
 - When access to a record or to its separate image host stays ambiguous, download no image from it. Treat the item as metadata only and continue.
 
 ## Fixation limits

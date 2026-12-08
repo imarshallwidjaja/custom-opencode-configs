@@ -2,13 +2,13 @@
 
 Checked 2026-12-09. Each snippet uses only the Python standard library and prints one candidate per line, ready to paste into the shortlist. They query published endpoints; they do not crawl, download in bulk, or bypass access controls. Run them with `python3 -I`. The access and rights rules in [SKILL.md](../SKILL.md#rights-and-access) apply to every snippet; check the source entry in [sources.md](sources.md) before running one.
 
-Each snippet sets `UA` to a descriptive, non-browser client name. When your runtime has its own agent string, use that instead. Do not add a contact URL or address, and do not imitate a browser. Python's default `Python-urllib` User-Agent is refused by some Cloudflare-fronted hosts with a 1010 error and 403, so keep the explicit `UA`.
+Each snippet identifies as itself through its `UA` constant, a descriptive, non-browser client name; your runtime's own fetch and browser tools keep their own agent strings (see Access in [SKILL.md](../SKILL.md#rights-and-access)). Do not change `UA` to imitate a browser or to avoid a rule that names a client, and do not add a contact URL or address. Do not remove it either: Python's default `Python-urllib` User-Agent is refused by some Cloudflare-fronted hosts with a 1010 error and 403.
 
 The rights column uses the classes from SKILL.md: `CC0` or `public domain` only when the item record says so, and `link only` for everything else, including a false or blank flag.
 
 ## Gurafiku tag query (Tumblr v1 API)
 
-Prints post URL, caption, tags, rights class, and the first 1280 px image URL for one tag. Tags are listed in [sources.md](sources.md#gurafiku), along with the access case to state before you use them.
+Prints post URL, caption, tags, rights class, and the largest listed variant URL for one tag. That URL fills the API's `max-width="1280"` slot but can name a smaller file, such as `_640`; check the downloaded file's real dimensions. Tags are listed in [sources.md](sources.md#gurafiku), along with the access case and when to state it to the operator.
 
 ```python
 import html, re, sys, urllib.parse, urllib.request
