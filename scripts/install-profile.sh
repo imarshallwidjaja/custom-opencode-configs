@@ -53,6 +53,7 @@ SHARED_SKILLS=(
   connecting-atlassian-tools
   cymbal
   decomposing-work
+  design-precedents
   drawio-skill
   frontend-slides
   hard-cut

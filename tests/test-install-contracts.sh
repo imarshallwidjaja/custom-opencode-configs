@@ -102,6 +102,7 @@ SKILL
   stub_canonical_skill_tree resume-tailoring
   stub_canonical_skill_tree aero-design
   stub_canonical_skill_tree decomposing-work
+  stub_canonical_skill_tree design-precedents
   stub_canonical_skill_tree running-agile-delivery
   stub_canonical_skill_tree ui-mockups
   stub_canonical_skill_tree writing-work-items
@@ -1257,7 +1258,7 @@ rm -rf "${AGENTS_SKILLS_DIR:?}/${HIVE_RETIRED_NAME}"
 [[ -f "${AGENTS_SKILLS_DIR}/drawio-skill/SKILL.md" ]] && pass "3s: drawio-skill installed" || fail "3t: drawio-skill canonical skill not installed"
 [[ -f "${AGENTS_SKILLS_DIR}/drawio-skill/scripts/run" && -x "${AGENTS_SKILLS_DIR}/drawio-skill/scripts/run" ]] && pass "3u: drawio-skill executable scripts/run launcher" || fail "3v: drawio-skill launcher not copied as an executable"
 [[ -f "${AGENTS_SKILLS_DIR}/drawio-skill/data/shape-index.json.gz" ]] && pass "3w: drawio-skill gzip index" || fail "3x: drawio-skill gzip index not copied"
-diff -r "${REPO_FIXTURE}/.apm/skills/ui-mockups" "${AGENTS_SKILLS_DIR}/ui-mockups" >/dev/null && [[ -f "${AGENTS_SKILLS_DIR}/ui-mockups/references/storyboards.md" && -f "${AGENTS_SKILLS_DIR}/ui-mockups/scripts/compose_storyboard.py" && ! -e "${td3}/skills/ui-mockups" ]] && pass "3ar: ui-mockups complete tree installed once into agents dir, not Cursor skills" || fail "3as: ui-mockups tree incomplete or misplaced by Cursor install"
+diff -r "${REPO_FIXTURE}/.apm/skills/ui-mockups" "${AGENTS_SKILLS_DIR}/ui-mockups" >/dev/null && diff -r "${REPO_FIXTURE}/.apm/skills/design-precedents" "${AGENTS_SKILLS_DIR}/design-precedents" >/dev/null && [[ -f "${AGENTS_SKILLS_DIR}/ui-mockups/references/storyboards.md" && -f "${AGENTS_SKILLS_DIR}/ui-mockups/scripts/compose_storyboard.py" && -f "${AGENTS_SKILLS_DIR}/design-precedents/references/sources.md" && -f "${AGENTS_SKILLS_DIR}/design-precedents/references/helpers.md" && ! -e "${td3}/skills/ui-mockups" && ! -e "${td3}/skills/design-precedents" ]] && pass "3ar: ui-mockups and design-precedents complete trees installed once into agents dir, not Cursor skills" || fail "3as: ui-mockups or design-precedents tree incomplete or misplaced by Cursor install"
 diff -r "${REPO_FIXTURE}/.apm/cursor/skills/stop-design-slop" "${td3}/skills/stop-design-slop" >/dev/null && [[ -f "${td3}/skills/stop-design-slop/references/review-rubric.md" && -f "${td3}/skills/stop-design-slop/scripts/contrast_check.py" && -f "${td3}/skills/stop-design-slop/assets/salience-hierarchy.svg" && -f "${td3}/skills/stop-design-slop/examples/README.md" ]] && pass "3y: stop-design-slop complete tree installed into Cursor skills" || fail "3z: stop-design-slop Cursor copy incomplete"
 [[ -f "${AGENTS_SKILLS_DIR}/ivan-writing/.cursor-managed" ]] && pass "3m: marker inside ivan-writing" || fail "3n: marker not inside ivan-writing"
 [[ -f "${td3}/skills/agents-md-mastery/SKILL.md" ]] && pass "3ak: Cursor-specific skill still in Cursor skills" || fail "3al: Cursor-specific skill missing from Cursor skills"
@@ -1478,7 +1479,7 @@ cmp -s "${REPO_FIXTURE}/profiles/base/agent_hive.json" "${td12}/agent_hive.json"
 [[ -f "${AGENTS_SKILLS_DIR}/frontend-slides/SKILL.md" ]] && pass "12g: shared frontend-slides installed" || fail "12h: shared frontend-slides missing"
 [[ ! -e "${td12}/skills/frontend-slides" ]] && pass "12g2: frontend-slides absent from OpenCode skills" || fail "12h2: frontend-slides leaked into OpenCode skills"
 [[ -f "${AGENTS_SKILLS_DIR}/drawio-skill/SKILL.md" ]] && pass "12i: shared drawio-skill installed" || fail "12j: shared drawio-skill missing"
-diff -r "${REPO_FIXTURE}/.apm/skills/ui-mockups" "${AGENTS_SKILLS_DIR}/ui-mockups" >/dev/null && [[ ! -e "${td12}/skills/ui-mockups" ]] && pass "12i2: shared ui-mockups tree installed once into agents dir, not OpenCode skills" || fail "12j2: ui-mockups tree incomplete or misplaced by OpenCode install"
+diff -r "${REPO_FIXTURE}/.apm/skills/ui-mockups" "${AGENTS_SKILLS_DIR}/ui-mockups" >/dev/null && diff -r "${REPO_FIXTURE}/.apm/skills/design-precedents" "${AGENTS_SKILLS_DIR}/design-precedents" >/dev/null && [[ ! -e "${td12}/skills/ui-mockups" && ! -e "${td12}/skills/design-precedents" ]] && pass "12i2: shared ui-mockups and design-precedents trees installed once into agents dir, not OpenCode skills" || fail "12j2: ui-mockups or design-precedents tree incomplete or misplaced by OpenCode install"
 for hive_bundled in ${OPENCODE_HIVE_BUNDLED_NAMES}; do
   [[ ! -e "${AGENTS_SKILLS_DIR}/${hive_bundled}" && ! -e "${td12}/skills/${hive_bundled}" ]] && pass "12m0: ${hive_bundled} not created by OpenCode install" || fail "12n0: ${hive_bundled} was created by OpenCode install"
 done
