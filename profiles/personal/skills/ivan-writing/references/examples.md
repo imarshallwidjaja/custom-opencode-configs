@@ -12,6 +12,16 @@ These examples are constructed, not corpus samples, except the spoken example, w
 
 **Preserved:** Webhook receipt, order-schema validation, storage of valid events, HTTP 400 for invalid payloads, and operations-team ownership.
 
+## Write simply
+
+**Before:**
+> "The service leverages a robust retry mechanism in order to facilitate resilience. With respect to failed deliveries, up to three retries are performed with exponential backoff, provided the downstream endpoint returns HTTP 503."
+
+**After:**
+> "When the downstream endpoint returns HTTP 503, the service retries a failed delivery up to three times with exponential backoff."
+
+**Preserved:** The HTTP 503 condition, the limit of three retries, and exponential backoff. The first sentence said nothing once restated in plain words, so it is cut. "Exponential backoff" and "HTTP 503" are terms the reader needs and stay. The sentence stays long because the condition belongs to the claim.
+
 ## Professional / Role Application
 
 **Before:**

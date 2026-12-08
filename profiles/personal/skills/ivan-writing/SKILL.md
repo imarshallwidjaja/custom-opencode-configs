@@ -15,6 +15,20 @@ Use the technical/product register for technical or product prose authored as Iv
 
 Before drafting from source material, distinguish concrete facts from inference and gaps, and attach claims to evidence. Keep ordinary short answers proportionate.
 
+## Write simply
+
+Default for every register, below facts and the task's format. Source: Paul Graham, "Write Simply" (https://paulgraham.com/simply.html).
+
+- **Ordinary words.** Use the word you would say to a colleague: use, not leverage; about, not with respect to. A domain term or identifier is not a fancy word; keep it and simplify the words around it. A difficult topic does not license difficult words: some readers know the subject better than they know English.
+- **Simple sentences.** One main claim per sentence, with its condition or reason attached. Simple is not short: join two claims when the relationship between them is the point.
+- **Words go unnoticed.** The reader's effort should go to the idea. If a phrase draws attention to itself, replace it with a plainer one.
+- **Say-nothing test.** Restate each sentence in plain words. If nothing is left, it had no claim: find the claim or cut the sentence.
+- **Nothing complicated by accident.** A long sentence or unusual word needs a reason you can name: precision, a required term, deliberate emphasis.
+- **Write to last.** Leave out slang, idiom, and references that a reader in another country, or in five years, would miss.
+- **Edit by cutting.** Draft, then cut the words that carry no claim. Never cut a condition, qualifier, actor, or number that a claim depends on.
+
+Take the principles, not Graham's cadence: no aphoristic paragraphs or closing one-liners.
+
 ## Registers
 
 Read `references/registers.md` when choosing a register or adapting it to the audience.
@@ -42,7 +56,7 @@ Apply `writing-for-humans` to select relevant claims, uncertainty, and boundarie
 
 ## Anti-Patterns
 
-Avoid AI-default and consultant language. The items below are operational, not vibes.
+Avoid AI-default and consultant language. The items below are operational, not vibes. Most of them fail the say-nothing test: restated in plain words, the sentence has no claim.
 
 **Reader-management.** Telling the reader how to feel or that the text is already clear. Cut "as you'll see", "it's important to understand", "don't worry", "simply put", "to be clear for the reader".
 
