@@ -963,8 +963,7 @@ source_manifests = (
         (
             'SKILL.md',
             'references',
-            'references/helpers.md',
-            'references/sources.md',
+            'references/topic-retrieval.md',
         ),
         WRITING_ALLOWED_KEYS,
         True,
