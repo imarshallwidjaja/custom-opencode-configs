@@ -38,7 +38,7 @@ Use this when:
 
 ### `personal-default.md`
 
-Purpose: The shared profile plus Ivan's writing skill for prose authored, published, submitted, or sent as Ivan, Ivan's personal or job-application material, and an explicitly selected Ivan register or voice. Addressing Ivan alone does not select it. Register does not imply personal voice; internal worker reports stay neutral unless requested. PR and review drafts require explicit operator selection of personal voice under `pr-writing`.
+Purpose: The shared profile plus Ivan's writing skill for prose authored, published, submitted, or sent as Ivan, Ivan's personal or job-application material, and an explicitly selected Ivan register or voice. The shared rule to explain findings and options before asking the operator to choose technical options moves into `explain-for-ivan`, so this profile omits that line. Addressing Ivan alone does not select it. Register does not imply personal voice; internal worker reports stay neutral unless requested. PR and review drafts require explicit operator selection of personal voice under `pr-writing`.
 
 Use this when:
 

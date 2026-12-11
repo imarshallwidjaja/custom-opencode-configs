@@ -117,6 +117,12 @@ HIVE_BUNDLED_SKILLS=(
   writing-for-agents
   writing-for-humans
 )
+# Personal skills copied into the shared agents directory only when
+# CURSOR_INSTALL_PERSONAL_SKILLS=1. Sources live in profiles/personal/skills/.
+PERSONAL_SKILLS=(
+  explain-for-ivan
+  ivan-writing
+)
 # Delivered prompts must be usable without Agent Hive. These patterns reject
 # Hive and OpenCode runtime syntax in Rules, agents, commands, and skills, and
 # private data anywhere. Attribution files (UPSTREAM.md, LICENSE*) keep their
@@ -145,7 +151,7 @@ PY
 export FORBIDDEN_PATTERN_SOURCE
 
 DECISION_COUNT=0
-AGENTS_IVAN_OPT_OUT_NOTED=0
+AGENTS_PERSONAL_OPT_OUT_NOTED=""
 AGENTS_HIVE_BUNDLED_NOTED=""
 
 note_conflict() {
@@ -166,7 +172,7 @@ exit_if_skill_decisions() {
 
 report_cursor_skill_decisions() {
   local target_dir="$1"
-  local name path agents_ivan
+  local name path agents_personal
 
   for name in "${RETIRED_SKILLS[@]}"; do
     path="${target_dir}/skills/${name}"
@@ -204,36 +210,38 @@ report_cursor_skill_decisions() {
         ;;
     esac
   done
-  path="${target_dir}/skills/ivan-writing"
-  case "${CURSOR_INSTALL_IVAN_WRITING:-}" in
-    1)
-      if [[ -e "${path}" || -L "${path}" ]]; then
-        note_conflict "${path}" "${AGENTS_SKILLS_DIR}/ivan-writing"
-      fi
-      ;;
-    '')
-      if ivan_marker_unobservable "${path}"; then
-        note_unversioned "${path}"
-      elif [[ -f "${path}/.cursor-managed" ]]; then
-        note_unversioned "${path}"
-      fi
-      agents_ivan="${AGENTS_SKILLS_DIR}/ivan-writing"
-      if [[ "${AGENTS_IVAN_OPT_OUT_NOTED}" -eq 0 ]]; then
-        if ivan_marker_unobservable "${agents_ivan}"; then
-          AGENTS_IVAN_OPT_OUT_NOTED=1
-          note_unversioned "${agents_ivan}"
-        elif [[ -f "${agents_ivan}/.cursor-managed" ]]; then
-          AGENTS_IVAN_OPT_OUT_NOTED=1
-          note_unversioned "${agents_ivan}"
+  for name in "${PERSONAL_SKILLS[@]}"; do
+    path="${target_dir}/skills/${name}"
+    case "${CURSOR_INSTALL_PERSONAL_SKILLS:-}" in
+      1)
+        if [[ -e "${path}" || -L "${path}" ]]; then
+          note_conflict "${path}" "${AGENTS_SKILLS_DIR}/${name}"
         fi
-      fi
-      ;;
-  esac
+        ;;
+      '')
+        if personal_marker_unobservable "${path}"; then
+          note_unversioned "${path}"
+        elif [[ -f "${path}/.cursor-managed" ]]; then
+          note_unversioned "${path}"
+        fi
+        agents_personal="${AGENTS_SKILLS_DIR}/${name}"
+        case " ${AGENTS_PERSONAL_OPT_OUT_NOTED} " in
+          *" ${name} "*) ;;
+          *)
+            if personal_marker_unobservable "${agents_personal}" || [[ -f "${agents_personal}/.cursor-managed" ]]; then
+              AGENTS_PERSONAL_OPT_OUT_NOTED="${AGENTS_PERSONAL_OPT_OUT_NOTED} ${name}"
+              note_unversioned "${agents_personal}"
+            fi
+            ;;
+        esac
+        ;;
+    esac
+  done
 }
 
-# Opt-out ivan-writing: a directory that is not both readable and traversable
+# Opt-out personal skill: a directory that is not both readable and traversable
 # hides whether .cursor-managed exists. Stat the directory only; do not read it.
-ivan_marker_unobservable() {
+personal_marker_unobservable() {
   local path="$1"
   [[ -d "${path}" && ( ! -r "${path}" || ! -x "${path}" ) ]]
 }
@@ -249,15 +257,20 @@ usage() {
   printf '  CURSOR_CONFIG_DIRS=/path/one;/path/two installs into multiple targets.\n' >&2
 }
 
-# Parse CURSOR_INSTALL_IVAN_WRITING at command boundary.
+# Parse CURSOR_INSTALL_PERSONAL_SKILLS at command boundary.
 # Only unset/empty or exact "1" are accepted. All other values fail.
+# The retired CURSOR_INSTALL_IVAN_WRITING fails when set to any non-empty value.
 preflight_env() {
-  case "${CURSOR_INSTALL_IVAN_WRITING:-}" in
+  if [[ -n "${CURSOR_INSTALL_IVAN_WRITING:-}" ]]; then
+    printf 'ERROR: CURSOR_INSTALL_IVAN_WRITING is no longer supported. Unset it and set CURSOR_INSTALL_PERSONAL_SKILLS=1 to install the personal skills (%s).\n' "${PERSONAL_SKILLS[*]}" >&2
+    exit 1
+  fi
+  case "${CURSOR_INSTALL_PERSONAL_SKILLS:-}" in
     ''|1)
       return 0
       ;;
     *)
-      printf 'ERROR: CURSOR_INSTALL_IVAN_WRITING=%s is not supported. Set to 1 to install, or unset/empty to skip.\n' "${CURSOR_INSTALL_IVAN_WRITING}" >&2
+      printf 'ERROR: CURSOR_INSTALL_PERSONAL_SKILLS=%s is not supported. Set to 1 to install, or unset/empty to skip.\n' "${CURSOR_INSTALL_PERSONAL_SKILLS}" >&2
       exit 1
       ;;
   esac
@@ -284,7 +297,7 @@ check_python() {
 validate_assets() {
   local root="$1"
   check_python
-  AGENT_NAMES="${AGENTS[*]}" COMMAND_NAMES="${COMMANDS[*]}" SHARED_COMMAND_NAMES="${SHARED_COMMANDS[*]}" SKILL_NAMES="${SKILLS[*]}" RETIRED_SKILL_NAMES="${RETIRED_SKILLS[*]}" python3 - "$root" "${REPO_ROOT}" "${CURSOR_INSTALL_IVAN_WRITING:-}" <<'PY'
+  AGENT_NAMES="${AGENTS[*]}" COMMAND_NAMES="${COMMANDS[*]}" SHARED_COMMAND_NAMES="${SHARED_COMMANDS[*]}" SKILL_NAMES="${SKILLS[*]}" RETIRED_SKILL_NAMES="${RETIRED_SKILLS[*]}" PERSONAL_SKILL_NAMES="${PERSONAL_SKILLS[*]}" python3 - "$root" "${REPO_ROOT}" "${CURSOR_INSTALL_PERSONAL_SKILLS:-}" <<'PY'
 import json
 import os
 import re
@@ -1040,12 +1053,16 @@ for source_item in source_manifests:
     )
 
 if install_personal:
-    validate_source_manifest(
-        repo_root / 'profiles' / 'personal' / 'skills' / 'ivan-writing',
-        'ivan-writing',
-        ('SKILL.md', 'references', 'references/registers.md', 'references/examples.md'),
-        allowed_keys=WRITING_ALLOWED_KEYS,
-    )
+    personal_extra_manifest = {
+        'ivan-writing': ('references', 'references/registers.md', 'references/examples.md'),
+    }
+    for personal_name in os.environ['PERSONAL_SKILL_NAMES'].split():
+        validate_source_manifest(
+            repo_root / 'profiles' / 'personal' / 'skills' / personal_name,
+            personal_name,
+            ('SKILL.md',) + personal_extra_manifest.get(personal_name, ()),
+            allowed_keys=WRITING_ALLOWED_KEYS,
+        )
 
 if errors:
     for error in errors:
@@ -1427,21 +1444,23 @@ print_copy_plan() {
   for name in "${CANONICAL_SKILLS[@]}"; do
     printf 'Would copy canonical .apm/skills/%s -> %s/%s\n' "${name}" "${AGENTS_SKILLS_DIR}" "${name}"
   done
-  case "${CURSOR_INSTALL_IVAN_WRITING:-}" in
-    1)
-      printf 'Would copy personal profiles/personal/skills/ivan-writing -> %s/ivan-writing (CURSOR_INSTALL_IVAN_WRITING=1)\n' "${AGENTS_SKILLS_DIR}"
-      ;;
-    '')
-      if [[ -d "${AGENTS_SKILLS_DIR}/ivan-writing" && -r "${AGENTS_SKILLS_DIR}/ivan-writing" && -x "${AGENTS_SKILLS_DIR}/ivan-writing" && ! -f "${AGENTS_SKILLS_DIR}/ivan-writing/.cursor-managed" ]]; then
-        printf 'Would preserve existing %s/ivan-writing (not managed by this helper)\n' "${AGENTS_SKILLS_DIR}"
-      fi
-      if [[ -e "${target_dir}/skills/ivan-writing" || -L "${target_dir}/skills/ivan-writing" ]]; then
-        if ! ivan_marker_unobservable "${target_dir}/skills/ivan-writing" && [[ ! -f "${target_dir}/skills/ivan-writing/.cursor-managed" ]]; then
-          printf 'Would preserve existing %s/skills/ivan-writing (not managed by this helper)\n' "${target_dir}"
+  for name in "${PERSONAL_SKILLS[@]}"; do
+    case "${CURSOR_INSTALL_PERSONAL_SKILLS:-}" in
+      1)
+        printf 'Would copy personal profiles/personal/skills/%s -> %s/%s (CURSOR_INSTALL_PERSONAL_SKILLS=1)\n' "${name}" "${AGENTS_SKILLS_DIR}" "${name}"
+        ;;
+      '')
+        if [[ -d "${AGENTS_SKILLS_DIR}/${name}" && -r "${AGENTS_SKILLS_DIR}/${name}" && -x "${AGENTS_SKILLS_DIR}/${name}" && ! -f "${AGENTS_SKILLS_DIR}/${name}/.cursor-managed" ]]; then
+          printf 'Would preserve existing %s/%s (not managed by this helper)\n' "${AGENTS_SKILLS_DIR}" "${name}"
         fi
-      fi
-      ;;
-  esac
+        if [[ -e "${target_dir}/skills/${name}" || -L "${target_dir}/skills/${name}" ]]; then
+          if ! personal_marker_unobservable "${target_dir}/skills/${name}" && [[ ! -f "${target_dir}/skills/${name}/.cursor-managed" ]]; then
+            printf 'Would preserve existing %s/skills/%s (not managed by this helper)\n' "${target_dir}" "${name}"
+          fi
+        fi
+        ;;
+    esac
+  done
   report_cursor_skill_decisions "${target_dir}"
 }
 
@@ -1547,22 +1566,25 @@ install_assets_into() {
     install_canonical_skill "${name}" "${target_dir}"
   done
 
-  local cursor_ivan="${target_dir}/skills/ivan-writing"
-  case "${CURSOR_INSTALL_IVAN_WRITING:-}" in
-    1)
-      install_personal_skill "ivan-writing" "${target_dir}"
-      ;;
-    '')
-      if [[ -d "${AGENTS_SKILLS_DIR}/ivan-writing" && -r "${AGENTS_SKILLS_DIR}/ivan-writing" && -x "${AGENTS_SKILLS_DIR}/ivan-writing" && ! -f "${AGENTS_SKILLS_DIR}/ivan-writing/.cursor-managed" ]]; then
-        printf 'Preserved existing agents-dir ivan-writing (not managed by this helper)\n'
-      fi
-      if [[ -e "${cursor_ivan}" || -L "${cursor_ivan}" ]]; then
-        if ! ivan_marker_unobservable "${cursor_ivan}" && [[ ! -f "${cursor_ivan}/.cursor-managed" ]]; then
-          printf 'Preserved existing skills/ivan-writing (not managed by this helper)\n'
+  local cursor_personal
+  for name in "${PERSONAL_SKILLS[@]}"; do
+    cursor_personal="${target_dir}/skills/${name}"
+    case "${CURSOR_INSTALL_PERSONAL_SKILLS:-}" in
+      1)
+        install_personal_skill "${name}" "${target_dir}"
+        ;;
+      '')
+        if [[ -d "${AGENTS_SKILLS_DIR}/${name}" && -r "${AGENTS_SKILLS_DIR}/${name}" && -x "${AGENTS_SKILLS_DIR}/${name}" && ! -f "${AGENTS_SKILLS_DIR}/${name}/.cursor-managed" ]]; then
+          printf 'Preserved existing agents-dir %s (not managed by this helper)\n' "${name}"
         fi
-      fi
-      ;;
-  esac
+        if [[ -e "${cursor_personal}" || -L "${cursor_personal}" ]]; then
+          if ! personal_marker_unobservable "${cursor_personal}" && [[ ! -f "${cursor_personal}/.cursor-managed" ]]; then
+            printf 'Preserved existing skills/%s (not managed by this helper)\n' "${name}"
+          fi
+        fi
+        ;;
+    esac
+  done
   report_cursor_skill_decisions "${target_dir}"
 
   printf 'Cursor markdown assets installed into %s\n' "${target_dir}"
@@ -1646,11 +1668,13 @@ check_target_readability() {
         check_recursive_readable "${AGENTS_SKILLS_DIR}/${name}" "agents-skills/${name}" || return 1
       fi
     done
-    case "${CURSOR_INSTALL_IVAN_WRITING:-}" in
+    case "${CURSOR_INSTALL_PERSONAL_SKILLS:-}" in
       1)
-        if [[ -e "${AGENTS_SKILLS_DIR}/ivan-writing" || -L "${AGENTS_SKILLS_DIR}/ivan-writing" ]]; then
-          check_recursive_readable "${AGENTS_SKILLS_DIR}/ivan-writing" "agents-skills/ivan-writing" || return 1
-        fi
+        for name in "${PERSONAL_SKILLS[@]}"; do
+          if [[ -e "${AGENTS_SKILLS_DIR}/${name}" || -L "${AGENTS_SKILLS_DIR}/${name}" ]]; then
+            check_recursive_readable "${AGENTS_SKILLS_DIR}/${name}" "agents-skills/${name}" || return 1
+          fi
+        done
         ;;
     esac
   fi
@@ -1813,7 +1837,7 @@ install_assets() {
   preflight_targets "${TARGETS[@]}" || exit 1
 
   DECISION_COUNT=0
-  AGENTS_IVAN_OPT_OUT_NOTED=0
+  AGENTS_PERSONAL_OPT_OUT_NOTED=""
   AGENTS_HIVE_BUNDLED_NOTED=""
   for target_dir in "${TARGETS[@]}"; do
     install_assets_into "${root}" "${target_dir}"
@@ -1833,7 +1857,7 @@ print_all_copy_plans() {
   preflight_targets "${TARGETS[@]}" || exit 1
 
   DECISION_COUNT=0
-  AGENTS_IVAN_OPT_OUT_NOTED=0
+  AGENTS_PERSONAL_OPT_OUT_NOTED=""
   AGENTS_HIVE_BUNDLED_NOTED=""
   for target_dir in "${TARGETS[@]}"; do
     print_copy_plan "${root}" "${target_dir}"

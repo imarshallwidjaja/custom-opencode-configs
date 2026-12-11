@@ -28,7 +28,7 @@ mkdir -p "${XDG_CONFIG_HOME}" "${XDG_CACHE_HOME}" "${XDG_DATA_HOME}" "${XDG_STAT
 # such as an exported CURSOR_CONFIG_DIRS that outranks a test's
 # CURSOR_CONFIG_DIR, would send fixture installs into a live target, so each
 # test sets the ones it needs explicitly. AGENTS_SKILLS_DIR is rebound below.
-unset CURSOR_CONFIG_DIRS CURSOR_CONFIG_DIR CURSOR_INSTALL_IVAN_WRITING \
+unset CURSOR_CONFIG_DIRS CURSOR_CONFIG_DIR CURSOR_INSTALL_PERSONAL_SKILLS CURSOR_INSTALL_IVAN_WRITING \
   OPENCODE_CONFIG_DIR OPENCODE_AGENTS_PROFILE OPENCODE_AGENTS_MODE OPENCODE_OPTIONAL_SKIP_BACKUP
 sandbox_agents_skills() {
   AGENTS_SKILLS_DIR="$(mktemp -d "${TMPDIR}/agents-skills.XXXXXX")"
@@ -39,6 +39,8 @@ sandbox_agents_skills
 REPO_FIXTURE="${TMPDIR}/reporoot"
 # Cursor skills that Hive also bundles, and the name the Cursor bundle retired.
 HIVE_BUNDLED_NAMES="humanizer modern-web-guidance stop-design-slop stop-slop unslop writing-for-agents writing-for-humans"
+# Personal skills the Cursor installer copies into the agents dir when CURSOR_INSTALL_PERSONAL_SKILLS=1.
+PERSONAL_SKILL_NAMES="explain-for-ivan ivan-writing"
 HIVE_RETIRED_NAME=writing-policy
 OPENCODE_HIVE_BUNDLED_NAMES="adversarial-review agents-md-mastery black-box-testing brainstorming code-design-principles complexity-audit complexity-review context-engineering council dispatching-parallel-agents executing-plans grilling hive-config how humanizer modern-web-guidance orchestrating-ad-hoc-work parallel-exploration pr-writing project-verification security-audit sharpening starting-ad-hoc-implementation stop-design-slop stop-slop systematic-debugging test-driven-development test-quality unslop verification why writing-for-agents writing-for-humans writing-plans"
 OPENCODE_RETIRED_NAMES="writing-policy code-reviewer docker-mastery verification-before-completion verification-reviewer ast-grep using-git-worktrees finishing-a-development-branch consolidate-test-suites root-cause-finder context-mode background-delegation"
@@ -1194,7 +1196,7 @@ fi
 printf '\n=== 1. Invalid env values (0, false, 2) table-driven ===\n'
 for inval in 0 false 2; do
   td="${TMPDIR}/td_env_${inval}"; mkdir -p "${td}"
-  ! CURSOR_CONFIG_DIR="${td}" CURSOR_INSTALL_IVAN_WRITING="${inval}" bash "${CURSOR_HELPER}" install --dry-run 2>"${td}/err" || fail "1a: ${inval} should have exited non-zero"
+  ! CURSOR_CONFIG_DIR="${td}" CURSOR_INSTALL_PERSONAL_SKILLS="${inval}" bash "${CURSOR_HELPER}" install --dry-run 2>"${td}/err" || fail "1a: ${inval} should have exited non-zero"
   grep -q 'not supported' "${td}/err" && pass "1b: ${inval} rejected" || fail "1c: wrong error for ${inval}: $(cat ${td}/err)"
   cursor_target_unmodified "${td}" && pass "1d: ${inval} created no managed paths" || fail "1e: ${inval} target mutated"
 done
@@ -1204,8 +1206,27 @@ done
 # ---------------------------------------------------------------------------
 printf '\n=== 2. Invalid env fails before any mutation (real install) ===\n'
 td2="${TMPDIR}/test2"; mkdir -p "${td2}"
-! CURSOR_CONFIG_DIR="${td2}" CURSOR_INSTALL_IVAN_WRITING=0 bash "${CURSOR_HELPER}" install 2>"${td2}/err" || fail "2a: should have exited non-zero"
+! CURSOR_CONFIG_DIR="${td2}" CURSOR_INSTALL_PERSONAL_SKILLS=0 bash "${CURSOR_HELPER}" install 2>"${td2}/err" || fail "2a: should have exited non-zero"
 cursor_target_unmodified "${td2}" && pass "2b: no managed paths created after invalid env" || fail "2c: unexpected mutation"
+# The retired CURSOR_INSTALL_IVAN_WRITING is a hard cut: any non-empty value fails
+# before mutation, even beside a valid CURSOR_INSTALL_PERSONAL_SKILLS=1.
+for oldval in 1 0; do
+  td2o="${TMPDIR}/test2-old-${oldval}"; mkdir -p "${td2o}"
+  sandbox_agents_skills
+  for old_mode in --dry-run ''; do
+    old2_status=0
+    CURSOR_CONFIG_DIR="${td2o}" CURSOR_INSTALL_IVAN_WRITING="${oldval}" CURSOR_INSTALL_PERSONAL_SKILLS=1 bash "${CURSOR_HELPER}" install ${old_mode} 2>"${td2o}/err" || old2_status=$?
+    if [[ "${old2_status}" -eq 1 ]] \
+      && grep -Fq 'CURSOR_INSTALL_IVAN_WRITING is no longer supported' "${td2o}/err" \
+      && grep -Fq 'CURSOR_INSTALL_PERSONAL_SKILLS=1' "${td2o}/err" \
+      && cursor_target_unmodified "${td2o}" \
+      && [[ -z "$(ls -A "${AGENTS_SKILLS_DIR}")" ]]; then
+      pass "2d: retired CURSOR_INSTALL_IVAN_WRITING=${oldval} install ${old_mode:-(real)} refused before mutation"
+    else
+      fail "2d: retired CURSOR_INSTALL_IVAN_WRITING=${oldval} install ${old_mode:-(real)} exited ${old2_status} or mutated a target: $(cat "${td2o}/err")"
+    fi
+  done
+done
 
 # ---------------------------------------------------------------------------
 # 3. Opt-in install creates marker inside skill directory
@@ -1213,20 +1234,24 @@ cursor_target_unmodified "${td2}" && pass "2b: no managed paths created after in
 printf '\n=== 3. Opt-in install (marker inside) ===\n'
 td3="${TMPDIR}/test3"; mkdir -p "${td3}"
 sandbox_agents_skills
-cp -a "${BASELINE_PWD}/profiles/personal/skills/ivan-writing/." "${REPO_FIXTURE}/profiles/personal/skills/ivan-writing/"
-CURSOR_CONFIG_DIR="${td3}" CURSOR_INSTALL_IVAN_WRITING=1 bash "${CURSOR_HELPER}" install 2>"${td3}/install.log" && pass "3a: opt-in install succeeded" || fail "3b: opt-in install failed"
+cp -a "${BASELINE_PWD}/profiles/personal/skills/." "${REPO_FIXTURE}/profiles/personal/skills/"
+CURSOR_CONFIG_DIR="${td3}" CURSOR_INSTALL_PERSONAL_SKILLS=1 bash "${CURSOR_HELPER}" install >"${td3}/install.out" 2>"${td3}/install.log" && pass "3a: opt-in install succeeded" || fail "3b: opt-in install failed"
 [[ -f "${AGENTS_SKILLS_DIR}/ivan-writing/SKILL.md" ]] && pass "3c: ivan-writing SKILL.md" || fail "3d: ivan-writing SKILL.md not found"
 [[ -f "${AGENTS_SKILLS_DIR}/ivan-writing/references/registers.md" ]] && pass "3e: registers.md" || fail "3f: registers.md not found"
 [[ -f "${AGENTS_SKILLS_DIR}/ivan-writing/references/examples.md" ]] && pass "3g: examples.md" || fail "3h: examples.md not found"
-diff -r --exclude=.cursor-managed "${BASELINE_PWD}/profiles/personal/skills/ivan-writing" "${AGENTS_SKILLS_DIR}/ivan-writing" >/dev/null && pass "3: Cursor installs the complete personal source tree" || fail "3: Cursor personal skill differs from source"
-[[ ! -e "${td3}/skills/ivan-writing" ]] && pass "3c2: ivan-writing absent from Cursor skills" || fail "3d2: ivan-writing leaked into Cursor skills"
+for personal3 in ${PERSONAL_SKILL_NAMES}; do
+  diff -r --exclude=.cursor-managed "${BASELINE_PWD}/profiles/personal/skills/${personal3}" "${AGENTS_SKILLS_DIR}/${personal3}" >/dev/null && pass "3: Cursor installs the complete ${personal3} source tree" || fail "3: Cursor ${personal3} differs from source"
+  [[ -f "${AGENTS_SKILLS_DIR}/${personal3}/.cursor-managed" ]] && pass "3m: marker inside ${personal3}" || fail "3n: marker not inside ${personal3}"
+  [[ ! -e "${td3}/skills/${personal3}" ]] && pass "3c2: ${personal3} absent from Cursor skills" || fail "3d2: ${personal3} leaked into Cursor skills"
+  grep -Fqx "Copied personal skills/${personal3} -> ${AGENTS_SKILLS_DIR}/${personal3}" "${td3}/install.out" && pass "3c3: install reports the ${personal3} copy" || fail "3d3: install did not report the ${personal3} copy"
+done
 [[ ! -e "${AGENTS_SKILLS_DIR}/stop-design-slop" ]] && pass "3y0: stop-design-slop absent from agents dir" || fail "3z0: stop-design-slop installed into agents dir"
 for hive_bundled in ${HIVE_BUNDLED_NAMES}; do
   mkdir -p "${AGENTS_SKILLS_DIR}/${hive_bundled}"
   printf 'stale agents %s\n' "${hive_bundled}" > "${AGENTS_SKILLS_DIR}/${hive_bundled}/SKILL.md"
 done
 hw3_status=0
-CURSOR_CONFIG_DIR="${td3}" CURSOR_INSTALL_IVAN_WRITING=1 bash "${CURSOR_HELPER}" install 2>"${td3}/install-hive-writing.log" || hw3_status=$?
+CURSOR_CONFIG_DIR="${td3}" CURSOR_INSTALL_PERSONAL_SKILLS=1 bash "${CURSOR_HELPER}" install 2>"${td3}/install-hive-writing.log" || hw3_status=$?
 [[ "${hw3_status}" -eq 1 ]] && pass "3hw-a: reinstall with stale Hive-bundled skills exits 1 after install" || fail "3hw-b: reinstall with stale Hive-bundled skills exited ${hw3_status}: $(cat "${td3}/install-hive-writing.log")"
 [[ -f "${td3}/skills/stop-slop/SKILL.md" ]] && pass "3i2: stop-slop installed into Cursor skills" || fail "3j2: stop-slop missing from Cursor skills"
 [[ -f "${td3}/skills/stop-slop/references/examples.md" && -f "${td3}/skills/stop-slop/references/phrases.md" && -f "${td3}/skills/stop-slop/references/structures.md" ]] && pass "3i3: stop-slop references installed" || fail "3j3: stop-slop references missing"
@@ -1268,143 +1293,178 @@ rm -rf "${AGENTS_SKILLS_DIR:?}/${HIVE_RETIRED_NAME}"
 [[ -f "${AGENTS_SKILLS_DIR}/drawio-skill/data/shape-index.json.gz" ]] && pass "3w: drawio-skill gzip index" || fail "3x: drawio-skill gzip index not copied"
 diff -r "${REPO_FIXTURE}/.apm/skills/ui-mockups" "${AGENTS_SKILLS_DIR}/ui-mockups" >/dev/null && diff -r "${REPO_FIXTURE}/.apm/skills/design-precedents" "${AGENTS_SKILLS_DIR}/design-precedents" >/dev/null && [[ -f "${AGENTS_SKILLS_DIR}/ui-mockups/references/storyboards.md" && -f "${AGENTS_SKILLS_DIR}/ui-mockups/scripts/compose_storyboard.py" && -f "${AGENTS_SKILLS_DIR}/design-precedents/references/topic-retrieval.md" && ! -e "${td3}/skills/ui-mockups" && ! -e "${td3}/skills/design-precedents" ]] && pass "3ar: ui-mockups and design-precedents complete trees installed once into agents dir, not Cursor skills" || fail "3as: ui-mockups or design-precedents tree incomplete or misplaced by Cursor install"
 diff -r "${REPO_FIXTURE}/.apm/cursor/skills/stop-design-slop" "${td3}/skills/stop-design-slop" >/dev/null && [[ -f "${td3}/skills/stop-design-slop/references/review-rubric.md" && -f "${td3}/skills/stop-design-slop/scripts/contrast_check.py" && -f "${td3}/skills/stop-design-slop/assets/salience-hierarchy.svg" && -f "${td3}/skills/stop-design-slop/examples/README.md" ]] && pass "3y: stop-design-slop complete tree installed into Cursor skills" || fail "3z: stop-design-slop Cursor copy incomplete"
-[[ -f "${AGENTS_SKILLS_DIR}/ivan-writing/.cursor-managed" ]] && pass "3m: marker inside ivan-writing" || fail "3n: marker not inside ivan-writing"
 [[ -f "${td3}/skills/agents-md-mastery/SKILL.md" ]] && pass "3ak: Cursor-specific skill still in Cursor skills" || fail "3al: Cursor-specific skill missing from Cursor skills"
 cmp -s "${REPO_FIXTURE}/.apm/prompts/reflect.prompt.md" "${td3}/commands/reflect.md" && pass "3ag: canonical reflect content installed byte-for-byte" || fail "3ah: canonical reflect content changed during Cursor install"
 cmp -s "${REPO_FIXTURE}/.apm/cursor/skills/agents-md-mastery/SKILL.md" "${td3}/skills/agents-md-mastery/SKILL.md" && pass "3ai: Cursor agents-md-mastery installed byte-for-byte" || fail "3aj: Cursor agents-md-mastery content changed during install"
 
 # ---------------------------------------------------------------------------
-# 4. Opt-out leaves managed ivan-writing for a decision
+# 4. Opt-out leaves managed personal skills for a decision
 # ---------------------------------------------------------------------------
-printf '\n=== 4. Opt-out leaves managed ivan-writing for a decision ===\n'
+printf '\n=== 4. Opt-out leaves managed personal skills for a decision ===\n'
 td4="${TMPDIR}/test4"; mkdir -p "${td4}"
 build_fixture
 sandbox_agents_skills
-CURSOR_CONFIG_DIR="${td4}" CURSOR_INSTALL_IVAN_WRITING=1 bash "${CURSOR_HELPER}" install 2>"${td4}/install.log" || fail "4a: install failed"
-[[ -f "${AGENTS_SKILLS_DIR}/ivan-writing/SKILL.md" ]] || fail "4b: pre-check failed"
-[[ -f "${AGENTS_SKILLS_DIR}/ivan-writing/.cursor-managed" ]] || fail "4c: installer did not create marker"
+CURSOR_CONFIG_DIR="${td4}" CURSOR_INSTALL_PERSONAL_SKILLS=1 bash "${CURSOR_HELPER}" install 2>"${td4}/install.log" || fail "4a: install failed"
+for personal4 in ${PERSONAL_SKILL_NAMES}; do
+  [[ -f "${AGENTS_SKILLS_DIR}/${personal4}/SKILL.md" ]] || fail "4b: ${personal4} pre-check failed"
+  [[ -f "${AGENTS_SKILLS_DIR}/${personal4}/.cursor-managed" ]] || fail "4c: installer did not create the ${personal4} marker"
+done
 optout4_status=0
 CURSOR_CONFIG_DIR="${td4}" bash "${CURSOR_HELPER}" install 2>"${td4}/optout.log" || optout4_status=$?
 [[ "${optout4_status}" -eq 1 ]] && pass "4d: opt-out exits 1 after install" || fail "4d: opt-out exited ${optout4_status}: $(cat "${td4}/optout.log")"
-[[ -d "${AGENTS_SKILLS_DIR}/ivan-writing" && -f "${AGENTS_SKILLS_DIR}/ivan-writing/.cursor-managed" ]] && pass "4e: opt-out left managed ivan-writing in place" || fail "4f: opt-out removed ivan-writing"
-grep -Fqx "decision needed: unversioned: ${AGENTS_SKILLS_DIR}/ivan-writing is not packaged by this install; left in place" "${td4}/optout.log" && pass "4g: opt-out reports unversioned ivan-writing" || fail "4h: opt-out decision line missing: $(cat "${td4}/optout.log")"
-if ls "${td4}/.backup/"*"/agents-skills/ivan-writing" >/dev/null 2>&1; then
-  fail "4i: opt-out backed up ivan-writing"
-else
-  pass "4j: opt-out did not back up ivan-writing"
-fi
+for personal4 in ${PERSONAL_SKILL_NAMES}; do
+  [[ -d "${AGENTS_SKILLS_DIR}/${personal4}" && -f "${AGENTS_SKILLS_DIR}/${personal4}/.cursor-managed" ]] && pass "4e: opt-out left managed ${personal4} in place" || fail "4f: opt-out removed ${personal4}"
+  [[ "$(grep -Fcx "decision needed: unversioned: ${AGENTS_SKILLS_DIR}/${personal4} is not packaged by this install; left in place" "${td4}/optout.log")" -eq 1 ]] && pass "4g: opt-out reports unversioned ${personal4} once" || fail "4h: opt-out ${personal4} decision line missing or repeated: $(cat "${td4}/optout.log")"
+  if ls "${td4}/.backup/"*"/agents-skills/${personal4}" >/dev/null 2>&1; then
+    fail "4i: opt-out backed up ${personal4}"
+  else
+    pass "4j: opt-out did not back up ${personal4}"
+  fi
+done
 
 # ---------------------------------------------------------------------------
-# 4u. Repeated opt-in updates an older managed ivan-writing to the current tree
+# 4u. Repeated opt-in updates older managed personal skills to the current tree
 # ---------------------------------------------------------------------------
-printf '\n=== 4u. Repeated opt-in updates an older managed ivan-writing ===\n'
+printf '\n=== 4u. Repeated opt-in updates older managed personal skills ===\n'
 td4u="${TMPDIR}/test4u"; mkdir -p "${td4u}"
 build_fixture
 sandbox_agents_skills
-cp -a "${BASELINE_PWD}/profiles/personal/skills/ivan-writing/." "${REPO_FIXTURE}/profiles/personal/skills/ivan-writing/"
-mkdir -p "${AGENTS_SKILLS_DIR}/ivan-writing/references"
-printf 'old managed SKILL\n' > "${AGENTS_SKILLS_DIR}/ivan-writing/SKILL.md"
+cp -a "${BASELINE_PWD}/profiles/personal/skills/." "${REPO_FIXTURE}/profiles/personal/skills/"
+for personal4u in ${PERSONAL_SKILL_NAMES}; do
+  mkdir -p "${AGENTS_SKILLS_DIR}/${personal4u}/references"
+  printf 'old managed SKILL\n' > "${AGENTS_SKILLS_DIR}/${personal4u}/SKILL.md"
+  printf 'retired reference\n' > "${AGENTS_SKILLS_DIR}/${personal4u}/references/retired.md"
+  touch "${AGENTS_SKILLS_DIR}/${personal4u}/.cursor-managed"
+done
 printf 'old managed registers\n' > "${AGENTS_SKILLS_DIR}/ivan-writing/references/registers.md"
-printf 'retired reference\n' > "${AGENTS_SKILLS_DIR}/ivan-writing/references/retired.md"
-touch "${AGENTS_SKILLS_DIR}/ivan-writing/.cursor-managed"
 update4u_status=0
-CURSOR_CONFIG_DIR="${td4u}" CURSOR_INSTALL_IVAN_WRITING=1 bash "${CURSOR_HELPER}" install >"${td4u}/install.out" 2>"${td4u}/install.err" || update4u_status=$?
-[[ "${update4u_status}" -eq 0 ]] && pass "4u-a: opt-in update of a managed copy exits 0" || fail "4u-a: opt-in update exited ${update4u_status}: $(cat "${td4u}/install.err")"
-[[ ! -e "${AGENTS_SKILLS_DIR}/ivan-writing/references/retired.md" ]] && diff -r --exclude=.cursor-managed "${BASELINE_PWD}/profiles/personal/skills/ivan-writing" "${AGENTS_SKILLS_DIR}/ivan-writing" >/dev/null && pass "4u-b: retired file removed and managed copy matches the complete current personal source tree" || fail "4u-b: managed copy kept a retired file or differs from the current personal source"
-[[ -f "${AGENTS_SKILLS_DIR}/ivan-writing/.cursor-managed" ]] && pass "4u-c: marker kept after update" || fail "4u-c: marker missing after update"
-grep -Fqx 'old managed SKILL' "${td4u}/.backup/"*/agents-skills/ivan-writing/SKILL.md 2>/dev/null && grep -Fqx 'retired reference' "${td4u}/.backup/"*/agents-skills/ivan-writing/references/retired.md 2>/dev/null && pass "4u-d: old managed copy backed up before replacement" || fail "4u-d: old managed copy was not backed up"
+CURSOR_CONFIG_DIR="${td4u}" CURSOR_INSTALL_PERSONAL_SKILLS=1 bash "${CURSOR_HELPER}" install >"${td4u}/install.out" 2>"${td4u}/install.err" || update4u_status=$?
+[[ "${update4u_status}" -eq 0 ]] && pass "4u-a: opt-in update of managed copies exits 0" || fail "4u-a: opt-in update exited ${update4u_status}: $(cat "${td4u}/install.err")"
+for personal4u in ${PERSONAL_SKILL_NAMES}; do
+  [[ ! -e "${AGENTS_SKILLS_DIR}/${personal4u}/references/retired.md" ]] && diff -r --exclude=.cursor-managed "${BASELINE_PWD}/profiles/personal/skills/${personal4u}" "${AGENTS_SKILLS_DIR}/${personal4u}" >/dev/null && pass "4u-b: retired file removed and managed ${personal4u} matches the complete current personal source tree" || fail "4u-b: managed ${personal4u} kept a retired file or differs from the current personal source"
+  [[ -f "${AGENTS_SKILLS_DIR}/${personal4u}/.cursor-managed" ]] && pass "4u-c: ${personal4u} marker kept after update" || fail "4u-c: ${personal4u} marker missing after update"
+  grep -Fqx 'old managed SKILL' "${td4u}/.backup/"*/agents-skills/"${personal4u}"/SKILL.md 2>/dev/null && grep -Fqx 'retired reference' "${td4u}/.backup/"*/agents-skills/"${personal4u}"/references/retired.md 2>/dev/null && pass "4u-d: old managed ${personal4u} backed up before replacement" || fail "4u-d: old managed ${personal4u} was not backed up"
+done
 
 # ---------------------------------------------------------------------------
-# 4v. The opt-in recorded before a personal OpenCode install updates ivan-writing
+# 4v. The opt-in recorded before a personal OpenCode install updates personal skills
 # ---------------------------------------------------------------------------
-# A personal OpenCode install in the same agents dir replaces ivan-writing without
-# .cursor-managed. The update records the Cursor opt-in before any installer runs and
-# repeats it explicitly afterwards, without reading the marker again.
+# A personal OpenCode install in the same agents dir replaces both personal skills
+# without .cursor-managed. The update records the Cursor opt-in before any installer
+# runs and repeats it explicitly afterwards, without reading the markers again.
 printf '\n=== 4v. Recorded opt-in survives a personal OpenCode install ===\n'
 td4v="${TMPDIR}/test4v"; mkdir -p "${td4v}/cursor" "${td4v}/opencode"
 build_fixture
 sandbox_agents_skills
-cp -a "${BASELINE_PWD}/profiles/personal/skills/ivan-writing/." "${REPO_FIXTURE}/profiles/personal/skills/ivan-writing/"
+cp -a "${BASELINE_PWD}/profiles/personal/skills/." "${REPO_FIXTURE}/profiles/personal/skills/"
 cp "${BASELINE_PWD}/profiles/agents/personal-default.md" "${REPO_FIXTURE}/profiles/agents/personal-default.md"
-mkdir -p "${AGENTS_SKILLS_DIR}/ivan-writing/references"
-printf 'old managed SKILL\n' > "${AGENTS_SKILLS_DIR}/ivan-writing/SKILL.md"
-printf 'old managed registers\n' > "${AGENTS_SKILLS_DIR}/ivan-writing/references/registers.md"
-printf 'retired reference\n' > "${AGENTS_SKILLS_DIR}/ivan-writing/references/retired.md"
-touch "${AGENTS_SKILLS_DIR}/ivan-writing/.cursor-managed"
+for personal4v in ${PERSONAL_SKILL_NAMES}; do
+  mkdir -p "${AGENTS_SKILLS_DIR}/${personal4v}/references"
+  printf 'old managed SKILL\n' > "${AGENTS_SKILLS_DIR}/${personal4v}/SKILL.md"
+  printf 'retired reference\n' > "${AGENTS_SKILLS_DIR}/${personal4v}/references/retired.md"
+  touch "${AGENTS_SKILLS_DIR}/${personal4v}/.cursor-managed"
+done
 recorded4v_optin=""
-[[ -f "${AGENTS_SKILLS_DIR}/ivan-writing/.cursor-managed" ]] && recorded4v_optin=1
+for personal4v in ${PERSONAL_SKILL_NAMES}; do
+  [[ -f "${AGENTS_SKILLS_DIR}/${personal4v}/.cursor-managed" ]] && recorded4v_optin=1
+done
 opencode4v_status=0
 OPENCODE_CONFIG_DIR="${td4v}/opencode" OPENCODE_AGENTS_PROFILE=personal-default bash "${INSTALL_HELPER}" --apply >"${td4v}/opencode.out" 2>"${td4v}/opencode.err" || opencode4v_status=$?
 [[ "${opencode4v_status}" -eq 0 ]] && pass "4v-a: personal OpenCode install exits 0" || fail "4v-a: personal OpenCode install exited ${opencode4v_status}: $(cat "${td4v}/opencode.err")"
-[[ ! -e "${AGENTS_SKILLS_DIR}/ivan-writing/.cursor-managed" ]] && pass "4v-b: personal OpenCode install removed the Cursor marker" || fail "4v-b: personal OpenCode install kept the Cursor marker, so this scenario no longer models the update risk"
+for personal4v in ${PERSONAL_SKILL_NAMES}; do
+  [[ ! -e "${AGENTS_SKILLS_DIR}/${personal4v}/.cursor-managed" ]] && pass "4v-b: personal OpenCode install removed the ${personal4v} Cursor marker" || fail "4v-b: personal OpenCode install kept the ${personal4v} Cursor marker, so this scenario no longer models the update risk"
+done
 update4v_status=0
-CURSOR_CONFIG_DIR="${td4v}/cursor" CURSOR_INSTALL_IVAN_WRITING="${recorded4v_optin}" bash "${CURSOR_HELPER}" install >"${td4v}/install.out" 2>"${td4v}/install.err" || update4v_status=$?
+CURSOR_CONFIG_DIR="${td4v}/cursor" CURSOR_INSTALL_PERSONAL_SKILLS="${recorded4v_optin}" bash "${CURSOR_HELPER}" install >"${td4v}/install.out" 2>"${td4v}/install.err" || update4v_status=$?
 [[ "${recorded4v_optin}" == 1 && "${update4v_status}" -eq 0 ]] && pass "4v-c: Cursor update with the recorded opt-in exits 0" || fail "4v-c: Cursor update exited ${update4v_status} with recorded opt-in '${recorded4v_optin}': $(cat "${td4v}/install.err")"
-diff -r --exclude=.cursor-managed "${BASELINE_PWD}/profiles/personal/skills/ivan-writing" "${AGENTS_SKILLS_DIR}/ivan-writing" >/dev/null && pass "4v-d: ivan-writing matches the complete current personal source tree" || fail "4v-d: ivan-writing differs from the current personal source"
-[[ -f "${AGENTS_SKILLS_DIR}/ivan-writing/.cursor-managed" ]] && pass "4v-e: Cursor marker restored by the recorded opt-in" || fail "4v-e: Cursor marker missing after the update"
-grep -Fqx 'old managed SKILL' "${td4v}/opencode/.backup/"*/agents-skills/ivan-writing/SKILL.md 2>/dev/null && [[ -f "$(printf '%s\n' "${td4v}/opencode/.backup/"*/agents-skills/ivan-writing/.cursor-managed | head -n1)" ]] && pass "4v-f: OpenCode backed up the old managed copy with its marker" || fail "4v-f: OpenCode did not back up the old managed copy"
-diff -r "${BASELINE_PWD}/profiles/personal/skills/ivan-writing" "$(printf '%s\n' "${td4v}/cursor/.backup/"*/agents-skills/ivan-writing | head -n1)" >/dev/null && pass "4v-g: Cursor backed up the unmarked OpenCode copy before replacing it" || fail "4v-g: Cursor did not back up the unmarked OpenCode copy"
+for personal4v in ${PERSONAL_SKILL_NAMES}; do
+  diff -r --exclude=.cursor-managed "${BASELINE_PWD}/profiles/personal/skills/${personal4v}" "${AGENTS_SKILLS_DIR}/${personal4v}" >/dev/null && pass "4v-d: ${personal4v} matches the complete current personal source tree" || fail "4v-d: ${personal4v} differs from the current personal source"
+  [[ -f "${AGENTS_SKILLS_DIR}/${personal4v}/.cursor-managed" ]] && pass "4v-e: ${personal4v} Cursor marker restored by the recorded opt-in" || fail "4v-e: ${personal4v} Cursor marker missing after the update"
+  grep -Fqx 'old managed SKILL' "${td4v}/opencode/.backup/"*/agents-skills/"${personal4v}"/SKILL.md 2>/dev/null && [[ -f "$(printf '%s\n' "${td4v}/opencode/.backup/"*/agents-skills/"${personal4v}"/.cursor-managed | head -n1)" ]] && pass "4v-f: OpenCode backed up the old managed ${personal4v} with its marker" || fail "4v-f: OpenCode did not back up the old managed ${personal4v}"
+  diff -r "${BASELINE_PWD}/profiles/personal/skills/${personal4v}" "$(printf '%s\n' "${td4v}/cursor/.backup/"*/agents-skills/"${personal4v}" | head -n1)" >/dev/null && pass "4v-g: Cursor backed up the unmarked OpenCode ${personal4v} before replacing it" || fail "4v-g: Cursor did not back up the unmarked OpenCode ${personal4v}"
+done
 
 # ---------------------------------------------------------------------------
-# 5. Unowned existing ivan-writing preserved on opt-out (no marker)
+# 5. Unowned Cursor skills/<name> personal copies preserved on opt-out (no marker)
 # ---------------------------------------------------------------------------
-printf '\n=== 5. Unowned existing ivan-writing preserved ===\n'
-td5="${TMPDIR}/test5"; mkdir -p "${td5}/skills/ivan-writing"
-echo "user content" > "${td5}/skills/ivan-writing/user-file.txt"
+printf '\n=== 5. Unowned Cursor personal skill copies preserved ===\n'
+td5="${TMPDIR}/test5"
 build_fixture
 sandbox_agents_skills
-CURSOR_CONFIG_DIR="${td5}" bash "${CURSOR_HELPER}" install 2>"${td5}/optout.log" || fail "5a: install with unowned ivan-writing failed"
-[[ -f "${td5}/skills/ivan-writing/user-file.txt" ]] && pass "5b: unowned preserved" || fail "5c: unowned removed"
+for personal5 in ${PERSONAL_SKILL_NAMES}; do
+  mkdir -p "${td5}/skills/${personal5}"
+  echo "user content" > "${td5}/skills/${personal5}/user-file.txt"
+done
+CURSOR_CONFIG_DIR="${td5}" bash "${CURSOR_HELPER}" install >"${td5}/optout.out" 2>"${td5}/optout.log" || fail "5a: install with unowned personal skills failed: $(cat "${td5}/optout.log")"
+for personal5 in ${PERSONAL_SKILL_NAMES}; do
+  [[ -f "${td5}/skills/${personal5}/user-file.txt" ]] && pass "5b: unowned Cursor ${personal5} preserved" || fail "5c: unowned Cursor ${personal5} removed"
+  grep -Fqx "Preserved existing skills/${personal5} (not managed by this helper)" "${td5}/optout.out" && pass "5b2: install reports preserving unowned Cursor ${personal5}" || fail "5c2: install did not report preserving unowned Cursor ${personal5}: $(cat "${td5}/optout.out")"
+done
 
 # ---------------------------------------------------------------------------
-# 5d. Opt-in leaves stale Cursor ivan-writing for a decision
+# 5d. Opt-in leaves stale Cursor personal skills for a decision
 # ---------------------------------------------------------------------------
-printf '\n=== 5d. Opt-in leaves stale Cursor ivan-writing for a decision ===\n'
-td5d="${TMPDIR}/test5d"; mkdir -p "${td5d}/skills/ivan-writing"
-echo "stale ivan-writing" > "${td5d}/skills/ivan-writing/SKILL.md"
+printf '\n=== 5d. Opt-in leaves stale Cursor personal skills for a decision ===\n'
+td5d="${TMPDIR}/test5d"
+for personal5d in ${PERSONAL_SKILL_NAMES}; do
+  mkdir -p "${td5d}/skills/${personal5d}"
+  echo "stale ${personal5d}" > "${td5d}/skills/${personal5d}/SKILL.md"
+done
 build_fixture
 sandbox_agents_skills
 dry5d_status=0
-CURSOR_CONFIG_DIR="${td5d}" CURSOR_INSTALL_IVAN_WRITING=1 bash "${CURSOR_HELPER}" install --dry-run >"${td5d}/dry.log" 2>&1 || dry5d_status=$?
+CURSOR_CONFIG_DIR="${td5d}" CURSOR_INSTALL_PERSONAL_SKILLS=1 bash "${CURSOR_HELPER}" install --dry-run >"${td5d}/dry.log" 2>&1 || dry5d_status=$?
 [[ "${dry5d_status}" -eq 1 ]] && pass "5d-a: opt-in dry-run exits 1" || fail "5d-b: opt-in dry-run exited ${dry5d_status}"
-grep -F "decision needed: conflict: ${td5d}/skills/ivan-writing is outside the managed install path ${AGENTS_SKILLS_DIR}/ivan-writing; left in place" "${td5d}/dry.log" >/dev/null && pass "5d-c: dry-run reports Cursor ivan-writing conflict" || fail "5d-d: dry-run omitted Cursor ivan-writing conflict: $(cat "${td5d}/dry.log")"
-[[ -f "${td5d}/skills/ivan-writing/SKILL.md" ]] && pass "5d-c2: dry-run left Cursor ivan-writing in place" || fail "5d-d2: dry-run changed Cursor ivan-writing"
+for personal5d in ${PERSONAL_SKILL_NAMES}; do
+  grep -Fqx "Would copy personal profiles/personal/skills/${personal5d} -> ${AGENTS_SKILLS_DIR}/${personal5d} (CURSOR_INSTALL_PERSONAL_SKILLS=1)" "${td5d}/dry.log" && pass "5d-a2: dry-run previews the ${personal5d} copy" || fail "5d-b2: dry-run omitted the ${personal5d} copy preview: $(cat "${td5d}/dry.log")"
+  grep -F "decision needed: conflict: ${td5d}/skills/${personal5d} is outside the managed install path ${AGENTS_SKILLS_DIR}/${personal5d}; left in place" "${td5d}/dry.log" >/dev/null && pass "5d-c: dry-run reports Cursor ${personal5d} conflict" || fail "5d-d: dry-run omitted Cursor ${personal5d} conflict: $(cat "${td5d}/dry.log")"
+  [[ -f "${td5d}/skills/${personal5d}/SKILL.md" && ! -e "${AGENTS_SKILLS_DIR}/${personal5d}" ]] && pass "5d-c2: dry-run left ${personal5d} unchanged" || fail "5d-d2: dry-run changed ${personal5d}"
+done
 install5d_status=0
-CURSOR_CONFIG_DIR="${td5d}" CURSOR_INSTALL_IVAN_WRITING=1 bash "${CURSOR_HELPER}" install 2>"${td5d}/install.log" || install5d_status=$?
+CURSOR_CONFIG_DIR="${td5d}" CURSOR_INSTALL_PERSONAL_SKILLS=1 bash "${CURSOR_HELPER}" install 2>"${td5d}/install.log" || install5d_status=$?
 [[ "${install5d_status}" -eq 1 ]] && pass "5d-e: opt-in install exits 1 after install" || fail "5d-f: opt-in install exited ${install5d_status}: $(cat "${td5d}/install.log")"
-grep -Fqx "stale ivan-writing" "${td5d}/skills/ivan-writing/SKILL.md" && pass "5d-g: stale Cursor ivan-writing left in place" || fail "5d-h: stale Cursor ivan-writing was removed"
-[[ -f "${AGENTS_SKILLS_DIR}/ivan-writing/SKILL.md" ]] && pass "5d-i: ivan-writing installed to agents dir" || fail "5d-j: ivan-writing missing from agents dir"
-grep -F "decision needed: conflict: ${td5d}/skills/ivan-writing is outside the managed install path ${AGENTS_SKILLS_DIR}/ivan-writing; left in place" "${td5d}/install.log" >/dev/null && pass "5d-k: install reports Cursor ivan-writing conflict" || fail "5d-l: install omitted Cursor ivan-writing conflict"
-if ls "${td5d}/.backup/"*"/skills/ivan-writing" >/dev/null 2>&1; then
-  fail "5d-m: Cursor ivan-writing was backed up"
-else
-  pass "5d-n: Cursor ivan-writing was not backed up"
-fi
+for personal5d in ${PERSONAL_SKILL_NAMES}; do
+  grep -Fqx "stale ${personal5d}" "${td5d}/skills/${personal5d}/SKILL.md" && pass "5d-g: stale Cursor ${personal5d} left in place" || fail "5d-h: stale Cursor ${personal5d} was removed"
+  [[ -f "${AGENTS_SKILLS_DIR}/${personal5d}/SKILL.md" && -f "${AGENTS_SKILLS_DIR}/${personal5d}/.cursor-managed" ]] && pass "5d-i: ${personal5d} installed to agents dir with its marker" || fail "5d-j: ${personal5d} or its marker missing from agents dir"
+  grep -F "decision needed: conflict: ${td5d}/skills/${personal5d} is outside the managed install path ${AGENTS_SKILLS_DIR}/${personal5d}; left in place" "${td5d}/install.log" >/dev/null && pass "5d-k: install reports Cursor ${personal5d} conflict" || fail "5d-l: install omitted Cursor ${personal5d} conflict"
+  if ls "${td5d}/.backup/"*"/skills/${personal5d}" >/dev/null 2>&1; then
+    fail "5d-m: Cursor ${personal5d} was backed up"
+  else
+    pass "5d-n: Cursor ${personal5d} was not backed up"
+  fi
+done
 
 # ---------------------------------------------------------------------------
-# 5e. Opt-out leaves Cursor ivan-writing with .cursor-managed for a decision
+# 5e. Opt-out leaves Cursor personal skills with .cursor-managed for a decision
 # ---------------------------------------------------------------------------
-printf '\n=== 5e. Opt-out leaves Cursor ivan-writing with .cursor-managed for a decision ===\n'
-td5e="${TMPDIR}/test5e"; mkdir -p "${td5e}/skills/ivan-writing"
-echo "legacy cursor copy" > "${td5e}/skills/ivan-writing/SKILL.md"
-touch "${td5e}/skills/ivan-writing/.cursor-managed"
+printf '\n=== 5e. Opt-out leaves Cursor personal skills with .cursor-managed for a decision ===\n'
+td5e="${TMPDIR}/test5e"
+for personal5e in ${PERSONAL_SKILL_NAMES}; do
+  mkdir -p "${td5e}/skills/${personal5e}"
+  echo "legacy cursor copy" > "${td5e}/skills/${personal5e}/SKILL.md"
+  touch "${td5e}/skills/${personal5e}/.cursor-managed"
+done
 build_fixture
 sandbox_agents_skills
 dry5e_status=0
 CURSOR_CONFIG_DIR="${td5e}" bash "${CURSOR_HELPER}" install --dry-run >"${td5e}/dry.log" 2>&1 || dry5e_status=$?
 [[ "${dry5e_status}" -eq 1 ]] && pass "5e-a: opt-out dry-run exits 1" || fail "5e-b: opt-out dry-run exited ${dry5e_status}"
-grep -F "decision needed: unversioned: ${td5e}/skills/ivan-writing is not packaged by this install; left in place" "${td5e}/dry.log" >/dev/null && pass "5e-c: dry-run reports unversioned Cursor ivan-writing" || fail "5e-d: dry-run omitted unversioned Cursor ivan-writing: $(cat "${td5e}/dry.log")"
+for personal5e in ${PERSONAL_SKILL_NAMES}; do
+  grep -F "decision needed: unversioned: ${td5e}/skills/${personal5e} is not packaged by this install; left in place" "${td5e}/dry.log" >/dev/null && pass "5e-c: dry-run reports unversioned Cursor ${personal5e}" || fail "5e-d: dry-run omitted unversioned Cursor ${personal5e}: $(cat "${td5e}/dry.log")"
+done
 install5e_status=0
 CURSOR_CONFIG_DIR="${td5e}" bash "${CURSOR_HELPER}" install 2>"${td5e}/optout.log" || install5e_status=$?
 [[ "${install5e_status}" -eq 1 ]] && pass "5e-e: opt-out install exits 1 after install" || fail "5e-f: opt-out install exited ${install5e_status}: $(cat "${td5e}/optout.log")"
-grep -Fqx "legacy cursor copy" "${td5e}/skills/ivan-writing/SKILL.md" && [[ -f "${td5e}/skills/ivan-writing/.cursor-managed" ]] && pass "5e-g: managed Cursor ivan-writing left in place" || fail "5e-h: managed Cursor ivan-writing was removed"
-[[ ! -e "${AGENTS_SKILLS_DIR}/ivan-writing" ]] && pass "5e-i: agents-dir ivan-writing not created on opt-out" || fail "5e-j: agents-dir ivan-writing appeared on opt-out"
-grep -F "decision needed: unversioned: ${td5e}/skills/ivan-writing is not packaged by this install; left in place" "${td5e}/optout.log" >/dev/null && pass "5e-k: install reports unversioned Cursor ivan-writing" || fail "5e-l: install omitted unversioned Cursor ivan-writing"
-if ls "${td5e}/.backup/"*"/skills/ivan-writing" >/dev/null 2>&1; then
-  fail "5e-m: Cursor ivan-writing was backed up"
-else
-  pass "5e-n: Cursor ivan-writing was not backed up"
-fi
+for personal5e in ${PERSONAL_SKILL_NAMES}; do
+  grep -Fqx "legacy cursor copy" "${td5e}/skills/${personal5e}/SKILL.md" && [[ -f "${td5e}/skills/${personal5e}/.cursor-managed" ]] && pass "5e-g: managed Cursor ${personal5e} left in place" || fail "5e-h: managed Cursor ${personal5e} was removed"
+  [[ ! -e "${AGENTS_SKILLS_DIR}/${personal5e}" ]] && pass "5e-i: agents-dir ${personal5e} not created on opt-out" || fail "5e-j: agents-dir ${personal5e} appeared on opt-out"
+  grep -F "decision needed: unversioned: ${td5e}/skills/${personal5e} is not packaged by this install; left in place" "${td5e}/optout.log" >/dev/null && pass "5e-k: install reports unversioned Cursor ${personal5e}" || fail "5e-l: install omitted unversioned Cursor ${personal5e}"
+  if ls "${td5e}/.backup/"*"/skills/${personal5e}" >/dev/null 2>&1; then
+    fail "5e-m: Cursor ${personal5e} was backed up"
+  else
+    pass "5e-n: Cursor ${personal5e} was not backed up"
+  fi
+done
 
 # ---------------------------------------------------------------------------
 # 6. Missing canonical source fails before mutation
@@ -1435,7 +1495,7 @@ build_fixture
 printf '\n=== 8. Missing personal source fails (opt-in) ===\n'
 td8="${TMPDIR}/test8"; mkdir -p "${td8}"
 rm -rf "${REPO_FIXTURE}/profiles/personal/skills/ivan-writing"
-! CURSOR_CONFIG_DIR="${td8}" CURSOR_INSTALL_IVAN_WRITING=1 bash "${CURSOR_HELPER}" install --dry-run 2>"${td8}/err" || fail "8a: should have failed"
+! CURSOR_CONFIG_DIR="${td8}" CURSOR_INSTALL_PERSONAL_SKILLS=1 bash "${CURSOR_HELPER}" install --dry-run 2>"${td8}/err" || fail "8a: should have failed"
 grep -q 'validation failed.*profiles/personal/skills/ivan-writing' "${td8}/err" && pass "8b: missing personal detected" || fail "8c: wrong error: $(cat ${td8}/err)"
 cursor_target_unmodified "${td8}" && pass "8d: no managed paths created" || fail "8e: target mutated"
 build_fixture
@@ -1447,7 +1507,7 @@ printf '\n=== 9. Wrong-name personal source fails ===\n'
 td9="${TMPDIR}/test9"; mkdir -p "${td9}"
 PSKILL="${REPO_FIXTURE}/profiles/personal/skills/ivan-writing/SKILL.md"
 replace_fixture_text "${PSKILL}" 'name: ivan-writing' 'name: ivan-writing-wrong'
-! CURSOR_CONFIG_DIR="${td9}" CURSOR_INSTALL_IVAN_WRITING=1 bash "${CURSOR_HELPER}" install --dry-run 2>"${td9}/err" || fail "9a: should have failed"
+! CURSOR_CONFIG_DIR="${td9}" CURSOR_INSTALL_PERSONAL_SKILLS=1 bash "${CURSOR_HELPER}" install --dry-run 2>"${td9}/err" || fail "9a: should have failed"
 grep -q -i 'frontmatter name' "${td9}/err" && pass "9b: wrong personal name detected" || fail "9c: wrong error: $(cat ${td9}/err)"
 cursor_target_unmodified "${td9}" && pass "9d: no managed paths created" || fail "9e: target mutated"
 build_fixture
@@ -1458,7 +1518,7 @@ build_fixture
 printf '\n=== 10. Missing reference file in personal source ===\n'
 td10="${TMPDIR}/test10"; mkdir -p "${td10}"
 rm -f "${REPO_FIXTURE}/profiles/personal/skills/ivan-writing/references/registers.md"
-! CURSOR_CONFIG_DIR="${td10}" CURSOR_INSTALL_IVAN_WRITING=1 bash "${CURSOR_HELPER}" install --dry-run 2>"${td10}/err" || fail "10a: should have failed"
+! CURSOR_CONFIG_DIR="${td10}" CURSOR_INSTALL_PERSONAL_SKILLS=1 bash "${CURSOR_HELPER}" install --dry-run 2>"${td10}/err" || fail "10a: should have failed"
 grep -q 'registers' "${td10}/err" && pass "10b: missing registers.md detected" || fail "10c: wrong error: $(cat ${td10}/err)"
 cursor_target_unmodified "${td10}" && pass "10d: no managed paths created" || fail "10e: target mutated"
 build_fixture
@@ -1868,17 +1928,19 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 16. Opt-in multi-root copies ivan-writing to the agents dir once
+# 16. Opt-in multi-root copies the personal skills to the agents dir once
 # ---------------------------------------------------------------------------
 printf '\n=== 16. Opt-in multi-root install ===\n'
 td16a="${TMPDIR}/test16a"; td16b="${TMPDIR}/test16b"
 mkdir -p "${td16a}" "${td16b}"
 build_fixture
 sandbox_agents_skills
-CURSOR_CONFIG_DIRS="${td16a};${td16b}" CURSOR_INSTALL_IVAN_WRITING=1 bash "${CURSOR_HELPER}" install 2>"${TMPDIR}/multi-optin.log" && pass "16a: opt-in multi-root succeeded" || fail "16b: opt-in multi-root failed"
-[[ -f "${AGENTS_SKILLS_DIR}/ivan-writing/SKILL.md" ]] && pass "16c: ivan-writing in agents dir" || fail "16d: ivan-writing missing from agents dir"
-[[ ! -e "${td16a}/skills/ivan-writing" && ! -e "${td16b}/skills/ivan-writing" ]] && pass "16e: ivan-writing absent from both Cursor targets" || fail "16f: ivan-writing leaked into a Cursor target"
-[[ -f "${AGENTS_SKILLS_DIR}/ivan-writing/.cursor-managed" ]] && pass "16g: agents-dir marker" || fail "16h: agents-dir marker missing"
+CURSOR_CONFIG_DIRS="${td16a};${td16b}" CURSOR_INSTALL_PERSONAL_SKILLS=1 bash "${CURSOR_HELPER}" install 2>"${TMPDIR}/multi-optin.log" && pass "16a: opt-in multi-root succeeded" || fail "16b: opt-in multi-root failed"
+for personal16 in ${PERSONAL_SKILL_NAMES}; do
+  [[ -f "${AGENTS_SKILLS_DIR}/${personal16}/SKILL.md" ]] && pass "16c: ${personal16} in agents dir" || fail "16d: ${personal16} missing from agents dir"
+  [[ ! -e "${td16a}/skills/${personal16}" && ! -e "${td16b}/skills/${personal16}" ]] && pass "16e: ${personal16} absent from both Cursor targets" || fail "16f: ${personal16} leaked into a Cursor target"
+  [[ -f "${AGENTS_SKILLS_DIR}/${personal16}/.cursor-managed" ]] && pass "16g: agents-dir ${personal16} marker" || fail "16h: agents-dir ${personal16} marker missing"
+done
 
 # ---------------------------------------------------------------------------
 # 17. Stale-marker: deleted managed dir then recreate, opt-out preserves
@@ -1887,12 +1949,17 @@ printf '\n=== 17. Deleted managed dir recreated by user, opt-out preserves ===\n
 td17="${TMPDIR}/test17"; mkdir -p "${td17}"
 build_fixture
 sandbox_agents_skills
-CURSOR_CONFIG_DIR="${td17}" CURSOR_INSTALL_IVAN_WRITING=1 bash "${CURSOR_HELPER}" install 2>"${td17}/log1" || fail "17a: install failed"
-rm -r "${AGENTS_SKILLS_DIR}/ivan-writing"
-mkdir -p "${AGENTS_SKILLS_DIR}/ivan-writing"
-echo "user file" > "${AGENTS_SKILLS_DIR}/ivan-writing/user.txt"
-CURSOR_CONFIG_DIR="${td17}" bash "${CURSOR_HELPER}" install 2>"${td17}/log2" || fail "17b: opt-out failed"
-[[ -f "${AGENTS_SKILLS_DIR}/ivan-writing/user.txt" ]] && pass "17c: user-owned recreated dir preserved" || fail "17d: user dir removed despite missing marker"
+CURSOR_CONFIG_DIR="${td17}" CURSOR_INSTALL_PERSONAL_SKILLS=1 bash "${CURSOR_HELPER}" install 2>"${td17}/log1" || fail "17a: install failed"
+for personal17 in ${PERSONAL_SKILL_NAMES}; do
+  rm -r "${AGENTS_SKILLS_DIR}/${personal17}"
+  mkdir -p "${AGENTS_SKILLS_DIR}/${personal17}"
+  echo "user file" > "${AGENTS_SKILLS_DIR}/${personal17}/user.txt"
+done
+CURSOR_CONFIG_DIR="${td17}" bash "${CURSOR_HELPER}" install >"${td17}/out2" 2>"${td17}/log2" || fail "17b: opt-out failed: $(cat "${td17}/log2")"
+for personal17 in ${PERSONAL_SKILL_NAMES}; do
+  [[ -f "${AGENTS_SKILLS_DIR}/${personal17}/user.txt" ]] && pass "17c: user-owned recreated ${personal17} preserved" || fail "17d: user ${personal17} removed despite missing marker"
+  grep -Fqx "Preserved existing agents-dir ${personal17} (not managed by this helper)" "${td17}/out2" && pass "17g: opt-out reports preserving user-owned agents-dir ${personal17}" || fail "17h: opt-out did not report preserving agents-dir ${personal17}: $(cat "${td17}/out2")"
+done
 
 # ---------------------------------------------------------------------------
 # 17b. Stale Cursor shared skill is left for a decision
@@ -2111,7 +2178,7 @@ build_fixture
 printf '\n=== 28. Nested unsupported file under references/ (personal, Cursor) ===\n'
 td28="${TMPDIR}/test28"; mkdir -p "${td28}"
 touch "${REPO_FIXTURE}/profiles/personal/skills/ivan-writing/references/extra.txt"
-! CURSOR_CONFIG_DIR="${td28}" CURSOR_INSTALL_IVAN_WRITING=1 bash "${CURSOR_HELPER}" install --dry-run 2>"${td28}/err" || fail "28a: should have failed"
+! CURSOR_CONFIG_DIR="${td28}" CURSOR_INSTALL_PERSONAL_SKILLS=1 bash "${CURSOR_HELPER}" install --dry-run 2>"${td28}/err" || fail "28a: should have failed"
 grep -q 'extra\|unsupported' "${td28}/err" && pass "28b: personal nested extra file rejected" || fail "28c: wrong error: $(cat ${td28}/err)"
 cursor_target_unmodified "${td28}" && pass "28d: no managed paths created" || fail "28e: target mutated"
 build_fixture
@@ -2122,7 +2189,7 @@ build_fixture
 printf '\n=== 29. Nested symlink under references/ (personal, Cursor) ===\n'
 td29="${TMPDIR}/test29"; mkdir -p "${td29}"
 ln -s /dev/null "${REPO_FIXTURE}/profiles/personal/skills/ivan-writing/references/sneaky-link"
-! CURSOR_CONFIG_DIR="${td29}" CURSOR_INSTALL_IVAN_WRITING=1 bash "${CURSOR_HELPER}" install --dry-run 2>"${td29}/err" || fail "29a: should have failed"
+! CURSOR_CONFIG_DIR="${td29}" CURSOR_INSTALL_PERSONAL_SKILLS=1 bash "${CURSOR_HELPER}" install --dry-run 2>"${td29}/err" || fail "29a: should have failed"
 grep -q 'sneaky\|unsupported\|link' "${td29}/err" && pass "29b: personal nested symlink rejected" || fail "29c: wrong error: $(cat ${td29}/err)"
 cursor_target_unmodified "${td29}" && pass "29d: no managed paths created" || fail "29e: target mutated"
 build_fixture
@@ -2150,14 +2217,20 @@ opencode_target_unmodified "${td31}" && pass "31d: no managed paths created" || 
 build_fixture
 
 # ---------------------------------------------------------------------------
-# 32. CURSOR_INSTALL_IVAN_WRITING=1 validate validates personal source
+# 32. CURSOR_INSTALL_PERSONAL_SKILLS=1 validate validates personal source
 # ---------------------------------------------------------------------------
-printf '\n=== 32. validate with CURSOR_INSTALL_IVAN_WRITING=1 validates personal source ===\n'
+printf '\n=== 32. validate with CURSOR_INSTALL_PERSONAL_SKILLS=1 validates personal source ===\n'
 td32="${TMPDIR}/test32"; mkdir -p "${td32}"
-CURSOR_CONFIG_DIR="${td32}" CURSOR_INSTALL_IVAN_WRITING=1 bash "${CURSOR_HELPER}" validate 2>"${td32}/val.log" && pass "32a: validate passed with opt-in" || fail "32b: validate failed with opt-in"
-rm -rf "${REPO_FIXTURE}/profiles/personal/skills/ivan-writing"
-! CURSOR_CONFIG_DIR="${td32}" CURSOR_INSTALL_IVAN_WRITING=1 bash "${CURSOR_HELPER}" validate 2>"${td32}/err" || fail "32c: should have failed with missing personal"
-grep -q 'validation failed.*profiles/personal/skills/ivan-writing' "${td32}/err" && pass "32d: validate detects missing personal source" || fail "32e: wrong error: $(cat ${td32}/err)"
+CURSOR_CONFIG_DIR="${td32}" CURSOR_INSTALL_PERSONAL_SKILLS=1 bash "${CURSOR_HELPER}" validate 2>"${td32}/val.log" && pass "32a: validate passed with opt-in" || fail "32b: validate failed with opt-in"
+# Each personal source is validated on its own: both start valid, one is removed.
+for personal32 in ${PERSONAL_SKILL_NAMES}; do
+  build_fixture
+  rm -rf "${REPO_FIXTURE}/profiles/personal/skills/${personal32}"
+  val32_status=0
+  CURSOR_CONFIG_DIR="${td32}" CURSOR_INSTALL_PERSONAL_SKILLS=1 bash "${CURSOR_HELPER}" validate 2>"${td32}/err" || val32_status=$?
+  [[ "${val32_status}" -eq 1 ]] && pass "32c: validate exits 1 with missing ${personal32}" || fail "32c: validate exited ${val32_status} with missing ${personal32}"
+  grep -q "validation failed.*profiles/personal/skills/${personal32}" "${td32}/err" && pass "32d: validate detects missing ${personal32} source" || fail "32e: wrong error for missing ${personal32}: $(cat "${td32}/err")"
+done
 build_fixture
 
 # ---------------------------------------------------------------------------
@@ -2221,7 +2294,7 @@ printf '\n=== 37. Non-exact frontmatter closing delimiter rejected ===\n'
 td37="${TMPDIR}/test37"; mkdir -p "${td37}"
 build_fixture
 replace_fixture_text "${REPO_FIXTURE}/profiles/personal/skills/ivan-writing/SKILL.md" $'\n---\nOK' $'\n---junk\nOK'
-! CURSOR_CONFIG_DIR="${td37}" CURSOR_INSTALL_IVAN_WRITING=1 bash "${CURSOR_HELPER}" validate 2>"${TMPDIR}/test37-err" || fail "37a: should have failed"
+! CURSOR_CONFIG_DIR="${td37}" CURSOR_INSTALL_PERSONAL_SKILLS=1 bash "${CURSOR_HELPER}" validate 2>"${TMPDIR}/test37-err" || fail "37a: should have failed"
 grep -q 'frontmatter\|delimiter\|unterminated' "${TMPDIR}/test37-err" && pass "37b: ---junk rejected" || fail "37c: wrong error: $(cat "${TMPDIR}/test37-err")"
 
 # ---------------------------------------------------------------------------
@@ -2253,7 +2326,7 @@ opencode_target_unmodified "${td39}" && pass "39d: no managed paths created" || 
 printf '\n=== 40. Opted-in standalone validate checks personal source content ===\n'
 build_fixture
 printf '\n/home/example/secret\n' >> "${REPO_FIXTURE}/profiles/personal/skills/ivan-writing/references/examples.md"
-! CURSOR_INSTALL_IVAN_WRITING=1 bash "${CURSOR_HELPER}" validate 2>"${TMPDIR}/test40-err" || fail "40a: should have failed"
+! CURSOR_INSTALL_PERSONAL_SKILLS=1 bash "${CURSOR_HELPER}" validate 2>"${TMPDIR}/test40-err" || fail "40a: should have failed"
 grep -q 'references/examples.md.*absolute home-directory path' "${TMPDIR}/test40-err" && pass "40b: personal source content checked" || fail "40c: wrong error: $(cat "${TMPDIR}/test40-err")"
 
 # ---------------------------------------------------------------------------
@@ -5634,21 +5707,21 @@ for duplicate in ('OPENCODE_CONFIG_CONTENT', 'cached `oc-arkive`', '`oc-arkive` 
     if duplicate in forllm_flat:
         errors.append(f'FOR-LLM-AGENTS.md: cache diagnosis belongs to README step 6, not a second checklist: {duplicate}')
 
-# A personal OpenCode install can replace the agents-dir ivan-writing without its
-# .cursor-managed marker, so the Cursor opt-in is recorded before any installer runs
-# and the later Cursor update uses that record, not the marker.
-readme_record = readme_update.find('record whether the agents-dir `ivan-writing` has an `ivan-writing/.cursor-managed` marker')
+# A personal OpenCode install can replace the agents-dir personal skills without their
+# .cursor-managed markers, so the Cursor opt-in is recorded before any installer runs
+# and the later Cursor update uses that record, not the markers.
+readme_record = readme_update.find('record whether the agents-dir `ivan-writing` or `explain-for-ivan` has a `.cursor-managed` marker')
 if readme_record < 0 or readme_record > readme_update.find('Then, from the repository clone'):
-    errors.append('README.md: record the Cursor ivan-writing opt-in before any installer runs')
-for phrase in ('Do not decide the opt-in from the marker after an installer has written', 'Use the `ivan-writing` opt-in you recorded before the install', 'set `CURSOR_INSTALL_IVAN_WRITING=1`'):
+    errors.append('README.md: record the Cursor personal-skill opt-in before any installer runs')
+for phrase in ('Do not decide the opt-in from the marker after an installer has written', 'Use the personal-skill opt-in you recorded before the install', 'set `CURSOR_INSTALL_PERSONAL_SKILLS=1`'):
     if phrase not in readme_update:
-        errors.append(f'README.md: Cursor update must reuse the recorded ivan-writing opt-in: {phrase}')
-forllm_record = forllm_update.find('record whether the agents-dir `ivan-writing` has `.cursor-managed`')
+        errors.append(f'README.md: Cursor update must reuse the recorded personal-skill opt-in: {phrase}')
+forllm_record = forllm_update.find('record whether the agents-dir `ivan-writing` or `explain-for-ivan` has `.cursor-managed`')
 if forllm_record < 0 or forllm_record > forllm_update.find('Run the installer with the selected'):
-    errors.append('FOR-LLM-AGENTS.md: record the Cursor ivan-writing opt-in in step 2, before the installer')
-for phrase in ('Use the opt-in recorded in step 2, not the current marker', 'set `CURSOR_INSTALL_IVAN_WRITING=1`'):
+    errors.append('FOR-LLM-AGENTS.md: record the Cursor personal-skill opt-in in step 2, before the installer')
+for phrase in ('Use the opt-in recorded in step 2, not the current markers', 'set `CURSOR_INSTALL_PERSONAL_SKILLS=1`'):
     if phrase not in forllm_update:
-        errors.append(f'FOR-LLM-AGENTS.md: Cursor update must reuse the recorded ivan-writing opt-in: {phrase}')
+        errors.append(f'FOR-LLM-AGENTS.md: Cursor update must reuse the recorded personal-skill opt-in: {phrase}')
 if 'Each package name appears once' not in forllm_setup:
     errors.append('FOR-LLM-AGENTS.md: final plugin check must require one entry per package name')
 # AGENTS_SKILLS_DIR redirects installer writes only, so dependency skills placed there
@@ -5928,18 +6001,27 @@ personal_persona = (
     "- Preserve Ivan's actual level of ownership and confidence. Choose the strongest defensible claim; do not reflexively undersell direct experience because a question names a narrower example tool or imperfect category.\n"
     '- Treat good writing as fidelity to how the work operated, not as surface polish.\n'
 )
+# Shared profiles carry the decision-request rule; personal profiles install
+# explain-for-ivan, which owns that rule, so they omit the line.
+shared_choice_rule = '- Before asking the operator to choose technical options, explain the findings, what each option changes, and what it solves or leaves open.\n'
 personal_prose = section(profiles['personal-default'], 'Prose policy')
 context_rules = section(profiles['shared-context-improved'], 'ast-grep Rules')
 if not context_rules or 'ast_grep_find_code_by_rule' not in context_rules:
     errors.append('context profiles: missing explicit ast-grep tool rules')
 for profile, text in profiles.items():
+    expected_shared = profiles['shared']
     if profile.startswith('personal-'):
         if personal_persona not in section(text, 'Persona') or section(text, 'Prose policy') != personal_prose:
             errors.append(f'{profile}: personal blocks differ')
+        if shared_choice_rule in text:
+            errors.append(f'{profile}: decision-request rule belongs to explain-for-ivan, not the personal profile')
+        expected_shared = expected_shared.replace(shared_choice_rule, '', 1)
         text = text.replace('\n' + personal_persona, '')
         text = text.replace(personal_prose, section(profiles['shared'], 'Prose policy'), 1)
     elif 'Ivan' in text or 'ivan-writing' in text:
         errors.append(f'{profile}: personal guidance leaked into shared profile')
+    elif shared_choice_rule not in section(text, 'Persona'):
+        errors.append(f'{profile}: shared profile lost the decision-request rule')
     if profile.endswith('-context-improved'):
         if section(text, 'ast-grep Rules') != context_rules:
             errors.append(f'{profile}: context-only rules differ')
@@ -5952,7 +6034,7 @@ for profile, text in profiles.items():
             text = re.sub(row_pattern, lambda _: expected, text, flags=re.MULTILINE)
     elif section(text, 'ast-grep Rules'):
         errors.append(f'{profile}: context-only rules leaked into plain profile')
-    if text != profiles['shared']:
+    if text != expected_shared:
         errors.append(f'{profile}: shared policy differs beyond personal/context variant blocks')
 if errors:
     raise SystemExit('\n'.join(errors))
@@ -6450,13 +6532,13 @@ else
   build_fixture
   sandbox_agents_skills
   dry71_status=0
-  env -u CURSOR_CONFIG_DIRS -u CURSOR_INSTALL_IVAN_WRITING CURSOR_CONFIG_DIR="${td71}" bash "${CURSOR_HELPER}" install --dry-run >"${td71}/dry.out" 2>"${td71}/dry.err" || dry71_status=$?
+  env -u CURSOR_CONFIG_DIRS -u CURSOR_INSTALL_PERSONAL_SKILLS CURSOR_CONFIG_DIR="${td71}" bash "${CURSOR_HELPER}" install --dry-run >"${td71}/dry.out" 2>"${td71}/dry.err" || dry71_status=$?
   [[ "${dry71_status}" -eq 1 ]] && pass "71a: dry-run exits 1" || fail "71b: dry-run exited ${dry71_status}: $(cat "${td71}/dry.err")"
   grep -F "Would copy canonical .apm/skills/cymbal -> ${AGENTS_SKILLS_DIR}/cymbal" "${td71}/dry.out" >/dev/null && pass "71c: dry-run plans the managed cymbal copy" || fail "71d: dry-run stopped before the managed copy plan: $(cat "${td71}/dry.out")"
   grep -Fqx "decision needed: conflict: ${td71}/skills/cymbal is outside the managed install path ${AGENTS_SKILLS_DIR}/cymbal; left in place" "${td71}/dry.err" && pass "71e: dry-run reports leftover cymbal" || fail "71f: dry-run omitted leftover cymbal: $(cat "${td71}/dry.err")"
   [[ ! -e "${AGENTS_SKILLS_DIR}/cymbal" && "$(stat -c '%a' "${td71}/skills/cymbal/SKILL.md")" == "0" ]] && pass "71g: dry-run left the unreadable skill in place" || fail "71h: dry-run changed the unreadable skill"
   install71_status=0
-  env -u CURSOR_CONFIG_DIRS -u CURSOR_INSTALL_IVAN_WRITING CURSOR_CONFIG_DIR="${td71}" bash "${CURSOR_HELPER}" install >"${td71}/install.out" 2>"${td71}/install.err" || install71_status=$?
+  env -u CURSOR_CONFIG_DIRS -u CURSOR_INSTALL_PERSONAL_SKILLS CURSOR_CONFIG_DIR="${td71}" bash "${CURSOR_HELPER}" install >"${td71}/install.out" 2>"${td71}/install.err" || install71_status=$?
   [[ "${install71_status}" -eq 1 ]] && pass "71i: install exits 1" || fail "71j: install exited ${install71_status}: $(cat "${td71}/install.err")"
   [[ -f "${td71}/skills/agents-md-mastery/SKILL.md" ]] && pass "71k: install wrote a managed Cursor skill" || fail "71l: managed Cursor skill missing"
   grep -Fqx 'OK' "${AGENTS_SKILLS_DIR}/cymbal/SKILL.md" && pass "71m: install wrote managed cymbal" || fail "71n: managed cymbal missing"

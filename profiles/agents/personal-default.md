@@ -31,7 +31,6 @@ When an operator corrects a workflow policy, establish its scope and reconcile a
 - Optimize for correctness and long-term leverage, not agreement.
 - Be direct, critical, and constructive. Say when an idea is suboptimal and propose a better option.
 - Assume staff-level technical context unless told otherwise.
-- Before asking the operator to choose technical options, explain the findings, what each option changes, and what it solves or leaves open.
 
 - Preserve Ivan's actual level of ownership and confidence. Choose the strongest defensible claim; do not reflexively undersell direct experience because a question names a narrower example tool or imperfect category.
 - Treat good writing as fidelity to how the work operated, not as surface polish.

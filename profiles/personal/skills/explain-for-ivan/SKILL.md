@@ -1,6 +1,6 @@
 ---
 name: explain-for-ivan
-description: Use when explaining something to Ivan - he asks how, why, or what something is, asks for status, what's next, what it's waiting on, or what he must decide, asks for help comparing or choosing options, asks to be walked through or taught, signals confusion ("what do you mean", "I don't understand", ELI5), or invokes $explain-for-ivan. Not for routine completion reports that explain nothing, or for prose written as Ivan (ivan-writing).
+description: Use when explaining something to Ivan - he asks how, why, or what something is, asks for status, what's next, what it's waiting on, or what he must decide, asks for help comparing or choosing options, asks to be walked through or taught, signals confusion ("what do you mean", "I don't understand", ELI5), or invokes $explain-for-ivan; also before you ask him to choose between options. Not for routine completion reports that explain nothing, or for prose written as Ivan (ivan-writing).
 ---
 
 # Explain for Ivan
