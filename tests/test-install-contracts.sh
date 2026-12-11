@@ -244,6 +244,14 @@ OK
 SKILL
   echo "# Registers" > "${REPO_FIXTURE}/profiles/personal/skills/ivan-writing/references/registers.md"
   echo "# Examples" > "${REPO_FIXTURE}/profiles/personal/skills/ivan-writing/references/examples.md"
+  mkdir -p "${REPO_FIXTURE}/profiles/personal/skills/explain-for-ivan"
+  cat > "${REPO_FIXTURE}/profiles/personal/skills/explain-for-ivan/SKILL.md" <<SKILL
+---
+name: explain-for-ivan
+description: Use when testing fixture explanations for Ivan.
+---
+OK
+SKILL
 
   # Agents profiles
   mkdir -p "${REPO_FIXTURE}/profiles/agents"
@@ -1919,12 +1927,13 @@ printf '\n=== 17c. Personal OpenCode ivan-writing goes to agents dir ===\n'
 td17c="${TMPDIR}/test17c"; mkdir -p "${td17c}"
 build_fixture
 sandbox_agents_skills
-cp -a "${BASELINE_PWD}/profiles/personal/skills/ivan-writing/." "${REPO_FIXTURE}/profiles/personal/skills/ivan-writing/"
+cp -a "${BASELINE_PWD}/profiles/personal/skills/." "${REPO_FIXTURE}/profiles/personal/skills/"
 cp "${BASELINE_PWD}/profiles/agents/personal-default.md" "${REPO_FIXTURE}/profiles/agents/personal-default.md"
 OPENCODE_CONFIG_DIR="${td17c}" OPENCODE_AGENTS_PROFILE=personal-default bash "${INSTALL_HELPER}" --apply 2>"${td17c}/err" && pass "17c-a: personal install succeeded" || fail "17c-b: personal install failed: $(cat "${td17c}/err")"
-[[ -f "${AGENTS_SKILLS_DIR}/ivan-writing/SKILL.md" ]] && pass "17c-c: ivan-writing in agents dir" || fail "17c-d: ivan-writing missing from agents dir"
-[[ ! -e "${td17c}/skills/ivan-writing" ]] && pass "17c-e: ivan-writing absent from OpenCode skills" || fail "17c-f: ivan-writing leaked into OpenCode skills"
-  diff -r "${BASELINE_PWD}/profiles/personal/skills/ivan-writing" "${AGENTS_SKILLS_DIR}/ivan-writing" >/dev/null && pass "17c: OpenCode installs the personal source tree" || fail "17c: installed personal source tree differs"
+for personal17c in ivan-writing explain-for-ivan; do
+  [[ ! -e "${td17c}/skills/${personal17c}" ]] && pass "17c-e: ${personal17c} absent from OpenCode skills" || fail "17c-f: ${personal17c} leaked into OpenCode skills"
+  diff -r "${BASELINE_PWD}/profiles/personal/skills/${personal17c}" "${AGENTS_SKILLS_DIR}/${personal17c}" >/dev/null && pass "17c: OpenCode installs the ${personal17c} source tree" || fail "17c: installed ${personal17c} source tree differs"
+done
 
 printf '\n=== 17c. OpenCode backs up dangling canonical and personal skills ===\n'
 for profile17c in shared personal-default; do
@@ -2560,7 +2569,8 @@ done
 # 63s. Snippets: managed files are upserted; other snippet files are kept
 # ---------------------------------------------------------------------------
 printf '\n=== 63s. Snippet install contracts ===\n'
-SNIPPET_NAMES="advisor-design.md audit-fit.md autonomous.md braver.md cleanup-git.md deepen.md design-lenses.md eli5.md handoff.md higher-abstraction.md merge-to-main.md milestone-reviews.md new-checkout.md parallel.md propose-first.md rca.md recover.md review-loop.md root-target.md state-machine.md teach-me.md test-scope.md untangle.md"
+SNIPPET_NAMES="advisor-design.md audit-fit.md autonomous.md braver.md cleanup-git.md deepen.md design-lenses.md handoff.md higher-abstraction.md merge-to-main.md milestone-reviews.md new-checkout.md parallel.md propose-first.md rca.md recover.md review-loop.md root-target.md state-machine.md test-scope.md untangle.md"
+RETIRED_SNIPPET_NAMES="eli5.md teach-me.md"
 read -r -a SNIPPET_NAME_LIST <<< "${SNIPPET_NAMES}"
 SNIPPET_COUNT="${#SNIPPET_NAME_LIST[@]}"
 [[ "$(cd "${BASELINE_PWD}/profiles/base/snippet" && ls -A | sort | tr '\n' ' ')" == "${SNIPPET_NAMES} " ]] \
@@ -2573,8 +2583,25 @@ chmod 600 "${td63s}/snippet/braver.md"
 printf 'read-only user snippet\n' > "${td63s}/snippet/readonly.md"
 chmod 444 "${td63s}/snippet/readonly.md"
 ln -s missing-target.md "${td63s}/snippet/dangling.md"
+for snippet_name in ${RETIRED_SNIPPET_NAMES}; do
+  printf 'stale %s\n' "${snippet_name}" > "${td63s}/snippet/${snippet_name}"
+done
 sandbox_agents_skills
+OPENCODE_CONFIG_DIR="${td63s}" bash "${INSTALL_HELPER}" >"${td63s}-plan.out" 2>&1 \
+  && grep -Fqx "Would remove retired snippet ${td63s}/snippet/eli5.md" "${td63s}-plan.out" \
+  && grep -Fqx "Would remove retired snippet ${td63s}/snippet/teach-me.md" "${td63s}-plan.out" \
+  && [[ -f "${td63s}/snippet/eli5.md" && -f "${td63s}/snippet/teach-me.md" ]] \
+  && pass "63s-retired-preview: preview reports retired snippets and keeps them" || fail "63s-retired-preview: preview misreported or removed a retired snippet: $(cat "${td63s}-plan.out")"
 OPENCODE_CONFIG_DIR="${td63s}" bash "${INSTALL_HELPER}" --apply >"${td63s}.out" 2>&1 && pass "63s-a: install with existing snippets succeeded" || fail "63s-a: install failed: $(cat "${td63s}.out")"
+backup63s="$(find "${td63s}/.backup" -path '*/snippet/braver.md' -type f 2>/dev/null | head -n 1)"
+backup63s_dir="$(dirname "${backup63s:-.}")"
+for snippet_name in ${RETIRED_SNIPPET_NAMES}; do
+  [[ ! -e "${td63s}/snippet/${snippet_name}" && ! -L "${td63s}/snippet/${snippet_name}" ]] \
+    && [[ -n "${backup63s}" && "$(cat "${backup63s_dir}/${snippet_name}" 2>/dev/null)" == "stale ${snippet_name}" ]] \
+    && grep -Fqx "Removed retired snippet ${td63s}/snippet/${snippet_name}" "${td63s}.out" \
+    && pass "63s-retired: ${snippet_name} is removed, reported, and kept in the snippet backup" \
+    || fail "63s-retired: ${snippet_name} was kept, unreported, or missing from the snippet backup: $(cat "${td63s}.out")"
+done
 snippets_ok=1
 for snippet_name in ${SNIPPET_NAMES}; do
   cmp -s "${BASELINE_PWD}/profiles/base/snippet/${snippet_name}" "${td63s}/snippet/${snippet_name}" \
@@ -2585,8 +2612,7 @@ done
   && [[ "$(cat "${td63s}/snippet/readonly.md")" == "read-only user snippet" && "$(mode_of "${td63s}/snippet/readonly.md")" == 444 ]] \
   && [[ -L "${td63s}/snippet/dangling.md" && "$(readlink "${td63s}/snippet/dangling.md")" == missing-target.md ]] \
   && pass "63s-c: user snippets, read-only and dangling-link entries, and snippet/config.jsonc are preserved" || fail "63s-c: unmanaged snippet files changed"
-backup63s="$(find "${td63s}/.backup" -path '*/snippet/braver.md' -type f 2>/dev/null | head -n 1)"
-[[ -n "${backup63s}" && "$(cat "${backup63s}")" == "previous braver" && -f "$(dirname "${backup63s}")/mine.md" ]] \
+[[ -n "${backup63s}" && "$(cat "${backup63s}")" == "previous braver" && -f "${backup63s_dir}/mine.md" ]] \
   && pass "63s-d: the snippet directory is backed up before managed files are replaced" || fail "63s-d: snippet directory backup missing or wrong"
 snapshot63s="$(snapshot_tree "${td63s}/snippet")"
 OPENCODE_CONFIG_DIR="${td63s}" bash "${INSTALL_HELPER}" --apply >"${td63s}-reinstall.out" 2>&1 \
@@ -2653,7 +2679,7 @@ OPENCODE_CONFIG_DIR="${td63s_unicode}" bash "${INSTALL_HELPER}" --apply >"${td63
 build_fixture
 
 # Unsafe target snippet paths are refused before any write.
-for target_case in dir-symlink dir-file managed-symlink managed-dir; do
+for target_case in dir-symlink dir-file managed-symlink managed-dir retired-symlink retired-dir; do
   case_dir="${TMPDIR}/test63s-target-${target_case}"
   mkdir -p "${case_dir}"
   printf '{"existing":"opencode"}\n' > "${case_dir}/opencode.json"
@@ -2662,6 +2688,9 @@ for target_case in dir-symlink dir-file managed-symlink managed-dir; do
     dir-file) printf 'not a directory\n' > "${case_dir}/snippet" ;;
     managed-symlink) mkdir -p "${case_dir}/snippet"; printf 'elsewhere\n' > "${case_dir}/elsewhere.md"; ln -s ../elsewhere.md "${case_dir}/snippet/braver.md" ;;
     managed-dir) mkdir -p "${case_dir}/snippet/braver.md" ;;
+    # A link with a retired name is neither removed nor followed.
+    retired-symlink) mkdir -p "${case_dir}/snippet"; printf 'elsewhere\n' > "${case_dir}/elsewhere.md"; ln -s ../elsewhere.md "${case_dir}/snippet/eli5.md" ;;
+    retired-dir) mkdir -p "${case_dir}/snippet/teach-me.md" ;;
   esac
   case_before="$(snapshot_tree "${case_dir}")"
   preview_status=0
@@ -2734,17 +2763,19 @@ sticky_fake_uid=$(( $(id -u) + 4242 ))
 if [[ "$(PYTHONPATH="${sticky_shim}" SNIPPET_TEST_FAKE_EUID="${sticky_fake_uid}" python3 -c 'import os; print(os.geteuid())')" != "${sticky_fake_uid}" ]]; then
   fail "63s-sticky: simulated EUID shim did not take effect; sticky ownership cases cannot run"
 else
-  # case:fake-euid:dir-mode:managed-file-present:expected (refuse or allow)
-  for sticky_case in foreign-dir-and-file:${sticky_fake_uid}:1777:yes:refuse \
-                     not-sticky-control:${sticky_fake_uid}:0777:yes:allow \
-                     no-managed-file:${sticky_fake_uid}:1777:no:allow \
-                     root:0:1777:yes:allow; do
-    IFS=: read -r sticky_name sticky_euid sticky_mode sticky_present sticky_expect <<<"${sticky_case}"
+  # case:fake-euid:dir-mode:seeded-snippet-file:expected (refuse or allow)
+  for sticky_case in foreign-dir-and-file:${sticky_fake_uid}:1777:braver.md:refuse \
+                     foreign-dir-and-retired-file:${sticky_fake_uid}:1777:eli5.md:refuse \
+                     not-sticky-control:${sticky_fake_uid}:0777:braver.md:allow \
+                     no-managed-file:${sticky_fake_uid}:1777:none:allow \
+                     root:0:1777:braver.md:allow; do
+    IFS=: read -r sticky_name sticky_euid sticky_mode sticky_file sticky_expect <<<"${sticky_case}"
     case_dir="${TMPDIR}/test63s-sticky-${sticky_name}"
     mkdir -p "${case_dir}/snippet"
     printf '{"existing":"opencode"}\n' > "${case_dir}/opencode.json"
     printf 'user snippet\n' > "${case_dir}/snippet/mine.md"
-    [[ "${sticky_present}" == yes ]] && printf 'previous braver\n' > "${case_dir}/snippet/braver.md"
+    [[ "${sticky_file}" == none ]] || printf 'previous snippet\n' > "${case_dir}/snippet/${sticky_file}"
+    if [[ "${sticky_file}" == eli5.md ]]; then sticky_error='cannot be removed'; else sticky_error='cannot be replaced'; fi
     chmod "${sticky_mode}" "${case_dir}/snippet"
     sandbox_agents_skills
     case_before="$(snapshot_tree "${case_dir}")"
@@ -2754,7 +2785,7 @@ else
       apply_status=0
       PYTHONPATH="${sticky_shim}" SNIPPET_TEST_FAKE_EUID="${sticky_euid}" OPENCODE_CONFIG_DIR="${case_dir}" bash "${INSTALL_HELPER}" --apply >"${case_dir}.apply" 2>&1 || apply_status=$?
       if [[ "${preview_status}" -eq 1 && "${apply_status}" -eq 1 ]] \
-        && grep -q '^ERROR: snippet target .*braver.md cannot be replaced: .* is sticky and owned by another user' "${case_dir}.apply" \
+        && grep -q "^ERROR: snippet target .*${sticky_file} ${sticky_error}: .* is sticky and owned by another user" "${case_dir}.apply" \
         && [[ "${case_before}" == "$(snapshot_tree "${case_dir}")" ]]; then
         pass "63s-sticky-${sticky_name} (simulated EUID): preview and apply refuse before any write"
       else

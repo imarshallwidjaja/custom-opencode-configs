@@ -123,7 +123,6 @@ BASE_SNIPPETS=(
   cleanup-git.md
   deepen.md
   design-lenses.md
-  eli5.md
   handoff.md
   higher-abstraction.md
   merge-to-main.md
@@ -136,9 +135,14 @@ BASE_SNIPPETS=(
   review-loop.md
   root-target.md
   state-machine.md
-  teach-me.md
   test-scope.md
   untangle.md
+)
+# Snippets this profile used to install. The install removes these names from
+# the target snippet directory after the whole-directory backup.
+RETIRED_SNIPPETS=(
+  eli5.md
+  teach-me.md
 )
 ENABLE_OPTIONAL_SCRIPT="${SCRIPT_DIR}/enable-optional.sh"
 LEGACY_PROMPT_COMMANDS=(
@@ -332,17 +336,20 @@ plan_tui_plugin() {
 # and every entry below it must be readable (directories also searchable); links
 # are copied, not followed. `install` replaces a managed file by unlinking it,
 # which a sticky snippet/ owned by another user permits only to the file's owner
-# or root, so that combination is refused too. An inspection error other than a
-# missing path is a refusal.
+# or root, so that combination is refused too. A RETIRED_SNIPPETS name that is
+# present must also be a regular file the install may unlink; it is removed, not
+# followed. An inspection error other than a missing path is a refusal.
 plan_snippets() {
   check_command python3
-  python3 - "${SNIPPET_SOURCE_DIR}" "${TARGET_DIR}/snippet" "${BASE_SNIPPETS[@]}" <<'PY'
+  python3 - "${SNIPPET_SOURCE_DIR}" "${TARGET_DIR}/snippet" "${BASE_SNIPPETS[@]}" --retired "${RETIRED_SNIPPETS[@]}" <<'PY'
 import os
 import re
 import stat
 import sys
 
-source, target, names = sys.argv[1], sys.argv[2], sys.argv[3:]
+source, target = sys.argv[1], sys.argv[2]
+separator = sys.argv.index("--retired")
+names, retired = sys.argv[3:separator], sys.argv[separator + 1:]
 slug = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 # Letter-led plain words that YAML 1.1 or 1.2 reads as null or boolean.
 reserved_words = {"null", "true", "false", "yes", "no", "on", "off", "y", "n"}
@@ -470,13 +477,21 @@ if target_mode is not None:
     # filesystem UID for ordinary processes.
     euid = os.geteuid()
     sticky_foreign = bool(target_mode.st_mode & stat.S_ISVTX) and euid not in (0, target_mode.st_uid)
-    for name in names:
+    # Managed names are replaced and retired names are removed; both unlink.
+    for name, is_retired in [(name, False) for name in names] + [(name, True) for name in retired]:
         path = os.path.join(target, name)
         mode = target_lstat(path)
-        if mode is not None and not stat.S_ISREG(mode.st_mode):
+        if mode is None:
+            continue
+        if not stat.S_ISREG(mode.st_mode):
+            if is_retired:
+                refuse(f"snippet target {path} has a retired snippet name and is not a regular file; move it aside and rerun")
             refuse(f"snippet target {path} exists and is not a regular file")
-        if mode is not None and sticky_foreign and mode.st_uid != euid:
-            refuse(f"snippet target {path} cannot be replaced: {target} is sticky and owned by another user, so only the file's owner or root may unlink it")
+        if sticky_foreign and mode.st_uid != euid:
+            action = "removed" if is_retired else "replaced"
+            refuse(f"snippet target {path} cannot be {action}: {target} is sticky and owned by another user, so only the file's owner or root may unlink it")
+        if is_retired:
+            print(f"Would remove retired snippet {path}")
     check_backup_readable(target)
 print(f"Would install {len(names)} snippets into {target}; other files there are kept")
 PY
@@ -784,6 +799,7 @@ validate_skill_source "${REPO_ROOT}/.apm/skills/writing-work-items" writing-work
 case "${AGENTS_PROFILE}" in
   personal-default|personal-context-improved)
     validate_skill_source "${REPO_ROOT}/profiles/personal/skills/ivan-writing" ivan-writing "profiles/personal/skills/ivan-writing" "SKILL.md" "registers.md examples.md" || exit 1
+    validate_skill_source "${REPO_ROOT}/profiles/personal/skills/explain-for-ivan" explain-for-ivan "profiles/personal/skills/explain-for-ivan" "SKILL.md" "" || exit 1
     ;;
 esac
 
@@ -894,6 +910,15 @@ done
 mkdir -p "${TARGET_DIR}/snippet"
 for snippet_name in "${BASE_SNIPPETS[@]}"; do
   install -m 0644 "${SNIPPET_SOURCE_DIR}/${snippet_name}" "${TARGET_DIR}/snippet/${snippet_name}"
+done
+# plan_snippets refused any retired name that is not a regular file, and the
+# snippet directory backup above already holds a copy of each file removed here.
+for snippet_name in "${RETIRED_SNIPPETS[@]}"; do
+  retired_snippet="${TARGET_DIR}/snippet/${snippet_name}"
+  if [[ -f "${retired_snippet}" && ! -L "${retired_snippet}" ]]; then
+    rm -f -- "${retired_snippet}"
+    printf 'Removed retired snippet %s\n' "${retired_snippet}"
+  fi
 done
 if [[ "${AGENTS_MODE}" == "install" ]]; then
   install -m 0644 "${AGENTS_SOURCE}" "${TARGET_DIR}/AGENTS.md"

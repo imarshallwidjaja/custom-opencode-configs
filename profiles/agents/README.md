@@ -46,7 +46,7 @@ Use this when:
 - you are comfortable with a more opinionated `AGENTS.md`
 - you want a ready-made profile instead of writing a personal one from scratch
 
-The `ivan-writing` skill is installed automatically by `scripts/install-profile.sh` when this profile is selected. It provides register-specific guidance (technical/product, professional/application, casual/informal) and personal voice conventions.
+The `ivan-writing` skill is installed automatically by `scripts/install-profile.sh` when this profile is selected. It provides register-specific guidance (technical/product, professional/application, casual/informal) and personal voice conventions. The installer also adds `explain-for-ivan`, which sets what an explanation, status answer, or decision request for Ivan contains and in what order. Its skill description triggers it, so the profile adds no routing line for it.
 
 ### `shared-context-improved.md`
 
