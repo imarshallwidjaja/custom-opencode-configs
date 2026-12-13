@@ -95,7 +95,6 @@ CANONICAL_SKILLS=(
   connecting-atlassian-tools
   cymbal
   decomposing-work
-  design-precedents
   drawio-skill
   frontend-slides
   hard-cut
@@ -966,17 +965,6 @@ source_manifests = (
             'SKILL.md',
             'references',
             'references/decomposition-example.md',
-        ),
-        WRITING_ALLOWED_KEYS,
-        True,
-    ),
-    (
-        repo_root / '.apm' / 'skills' / 'design-precedents',
-        'design-precedents',
-        (
-            'SKILL.md',
-            'references',
-            'references/topic-retrieval.md',
         ),
         WRITING_ALLOWED_KEYS,
         True,
