@@ -50,6 +50,7 @@ OPENCODE_RETIRED_SKILLS=(
 )
 SHARED_SKILLS=(
   aero-design
+  applied-design-theory
   connecting-atlassian-tools
   cymbal
   decomposing-work

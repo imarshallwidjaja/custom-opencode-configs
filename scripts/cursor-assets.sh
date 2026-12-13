@@ -92,6 +92,7 @@ RETIRED_AGENTS_SKILLS=(
 
 CANONICAL_SKILLS=(
   aero-design
+  applied-design-theory
   connecting-atlassian-tools
   cymbal
   decomposing-work
@@ -973,6 +974,23 @@ source_manifests = (
         repo_root / '.apm' / 'skills' / 'running-agile-delivery',
         'running-agile-delivery',
         ('SKILL.md',),
+        WRITING_ALLOWED_KEYS,
+        True,
+    ),
+    (
+        repo_root / '.apm' / 'skills' / 'applied-design-theory',
+        'applied-design-theory',
+        (
+            'SKILL.md',
+            'references',
+            'references/comprehension-and-memory.md',
+            'references/evidence-and-team-judgment.md',
+            'references/interaction-and-control.md',
+            'references/perception-and-layout.md',
+            'references/precedents.md',
+            'references/scope-and-tradeoffs.md',
+            'references/tensions.md',
+        ),
         WRITING_ALLOWED_KEYS,
         True,
     ),
