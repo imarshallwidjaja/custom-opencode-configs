@@ -576,6 +576,16 @@ The Railway CLI, with auth, installs and maintains its own `use-railway` agent s
 
 Both hosts use `unslop` as the compact prose router. `writing-for-humans` remains the depth skill for substantial docs, plans, reports, reviews, and explanations; `writing-for-agents` covers agent-consumed instructions. `stop-slop` (cadence and structure) and `humanizer` (vocabulary, register, attribution, formatting tells, chat artefacts) load only for matching rewrite problems. The Cursor copy of `stop-design-slop` ships `scripts/contrast_check.py` next to `scripts/audit_ui.py` for computed WCAG contrast ratios (`python3 scripts/contrast_check.py "#FFFFFF" "#777777"`, or `--selftest`); both need only `python3`.
 
+## Remote skills
+
+[`remote-skills/`](remote-skills/) holds skills that other services load by URL. Anyone can read the source files on GitHub; a consuming service decides who can load the skill from it. The OpenCode profile installer, the Cursor helper and a normal project APM install do not copy this folder. Each skill is `remote-skills/<name>/SKILL.md`, and it links its supporting files by relative path, such as `references/<file>.md`. A consumer may serve every file in the skill folder, so keep only the skill's own files there.
+
+A consumer that loads a branch URL picks up changes when it restarts. A URL pinned to a reviewed commit SHA keeps serving that fixed copy.
+
+Known consumers:
+
+- The `design-precedents` Arkive MCP service loads [`remote-skills/design-precedents/SKILL.md` on `main`](https://raw.githubusercontent.com/imarshallwidjaja/custom-opencode-configs/main/remote-skills/design-precedents/SKILL.md) through its `ARKIVE_SKILL_URLS` setting, together with the rest of that folder. Authenticated MCP clients read it as `skill://design-precedents/SKILL.md`.
+
 ## Assisted setup
 
 If you want another Opencode agent to perform the setup for a less technical operator, point it to `FOR-LLM-AGENTS.md` in this repository. That document covers both the Opencode profile setup and the separate Cursor prompt-level asset setup.

@@ -109,6 +109,7 @@ SKILL
   stub_canonical_skill_tree ui-mockups
   stub_canonical_skill_tree writing-work-items
   stub_canonical_skill_tree working-with-atlassian
+  stub_canonical_skill_tree design-precedents remote-skills
 
   # Cursor asset root (.apm/cursor/)
   mkdir -p "${REPO_FIXTURE}/.apm/cursor/agents" "${REPO_FIXTURE}/.apm/cursor/commands" "${REPO_FIXTURE}/.apm/cursor/skills" "${REPO_FIXTURE}/.apm/cursor/rules"
@@ -1296,6 +1297,7 @@ diff -r "${REPO_FIXTURE}/.apm/cursor/skills/stop-design-slop" "${td3}/skills/sto
 [[ -f "${td3}/skills/agents-md-mastery/SKILL.md" ]] && pass "3ak: Cursor-specific skill still in Cursor skills" || fail "3al: Cursor-specific skill missing from Cursor skills"
 cmp -s "${REPO_FIXTURE}/.apm/prompts/reflect.prompt.md" "${td3}/commands/reflect.md" && pass "3ag: canonical reflect content installed byte-for-byte" || fail "3ah: canonical reflect content changed during Cursor install"
 cmp -s "${REPO_FIXTURE}/.apm/cursor/skills/agents-md-mastery/SKILL.md" "${td3}/skills/agents-md-mastery/SKILL.md" && pass "3ai: Cursor agents-md-mastery installed byte-for-byte" || fail "3aj: Cursor agents-md-mastery content changed during install"
+[[ -f "${BASELINE_PWD}/remote-skills/design-precedents/SKILL.md" && -f "${BASELINE_PWD}/remote-skills/design-precedents/references/topic-retrieval.md" && -f "${REPO_FIXTURE}/remote-skills/design-precedents/references/topic-retrieval.md" && ! -e "${BASELINE_PWD}/.apm/skills/design-precedents" && ! -e "${BASELINE_PWD}/.apm/cursor/skills/design-precedents" && ! -e "${AGENTS_SKILLS_DIR}/design-precedents" && ! -e "${td3}/skills/design-precedents" ]] && pass "3at: URL-served design-precedents keeps SKILL.md and its reference, and stays out of the shared and Cursor installs" || fail "3au: remote-skills/design-precedents lost a published file, returned to .apm, or was installed by Cursor"
 
 # ---------------------------------------------------------------------------
 # 4. Opt-out leaves managed personal skills for a decision
@@ -1548,6 +1550,7 @@ cmp -s "${REPO_FIXTURE}/profiles/base/agent_hive.json" "${td12}/agent_hive.json"
 [[ ! -e "${td12}/skills/frontend-slides" ]] && pass "12g2: frontend-slides absent from OpenCode skills" || fail "12h2: frontend-slides leaked into OpenCode skills"
 [[ -f "${AGENTS_SKILLS_DIR}/drawio-skill/SKILL.md" ]] && pass "12i: shared drawio-skill installed" || fail "12j: shared drawio-skill missing"
 diff -r "${REPO_FIXTURE}/.apm/skills/ui-mockups" "${AGENTS_SKILLS_DIR}/ui-mockups" >/dev/null && diff -r "${REPO_FIXTURE}/.apm/skills/applied-design-theory" "${AGENTS_SKILLS_DIR}/applied-design-theory" >/dev/null && [[ -f "${AGENTS_SKILLS_DIR}/applied-design-theory/references/perception-and-layout.md" && ! -e "${td12}/skills/ui-mockups" && ! -e "${td12}/skills/applied-design-theory" ]] && pass "12i2: shared ui-mockups and applied-design-theory trees installed once into agents dir, not OpenCode skills" || fail "12j2: ui-mockups or applied-design-theory tree incomplete or misplaced by OpenCode install"
+[[ -f "${REPO_FIXTURE}/remote-skills/design-precedents/SKILL.md" && ! -e "${AGENTS_SKILLS_DIR}/design-precedents" && ! -e "${td12}/skills/design-precedents" ]] && pass "12i3: URL-served design-precedents stays out of the shared and OpenCode installs" || fail "12j3: OpenCode install copied remote-skills/design-precedents"
 for hive_bundled in ${OPENCODE_HIVE_BUNDLED_NAMES}; do
   [[ ! -e "${AGENTS_SKILLS_DIR}/${hive_bundled}" && ! -e "${td12}/skills/${hive_bundled}" ]] && pass "12m0: ${hive_bundled} not created by OpenCode install" || fail "12n0: ${hive_bundled} was created by OpenCode install"
 done
