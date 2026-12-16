@@ -21,9 +21,17 @@ CARI's "Frutiger Aero" aesthetic has no connection to the `aero-design` skill. N
 
 ## Retrieval source
 
-Retrieve from the `design-precedents` topic on an attached Arkive MCP server, usually the same server that served this skill. When several Arkive servers are attached, `list_topics` on each shows whether it serves the topic. The topic holds catalogue records (`record.md`) from several public archives and, for many of them, a captured image of the work (`item.pdf`) in the same folder. Read [references/topic-retrieval.md](references/topic-retrieval.md) before the first retrieval in a session: it covers pairing a record with its image from either side, curator notes, which fields are source metadata and which are model output, operator-supplied files and links, and worked examples.
+Retrieve from the `design-precedents` topic on one Arkive MCP server:
 
-MCP citations (`doc_id`, `section_id`, page) name documents this topic returned to you. An item that reached you any other way, as an operator's file or link or from a live site, carries no MCP citation unless you found its record in the topic.
+- **Operator's choice.** When the operator selects a server, use it. If that server or its topic is unavailable, report that and ask the operator before using any other server; do not search for or switch to another server on your own.
+- **No operator choice.** Use the server that served this skill. When that origin is unclear or that server is unavailable, call `list_topics` on each attached Arkive server and use the only one that serves the topic. When several serve it, ask the operator once which to use.
+- When you cannot ask the operator, return the question to whoever assigned the work.
+
+Run the whole retrieval on that one server. Servers can hold different snapshots of the topic, so a `doc_id`, `section_id`, or facet value from one server is never passed to another, and results from two servers are never combined.
+
+The topic holds catalogue records (`record.md`) from several public archives and, for most works, a captured image of the work (`item.pdf`) in the same folder, plus vocabulary and archival-context records that are not works. Read [references/topic-retrieval.md](references/topic-retrieval.md) before the first retrieval in a session: it covers facets, curator notes, exact path lookup, pairing a record with its image from either side, vocabulary leads, which fields are source metadata and which are model output, operator-supplied files and links, and worked examples.
+
+MCP citations (`doc_id`, `section_id`, page) name documents the selected server returned to you. An item that reached you any other way, as an operator's file or link or from a live site, carries no MCP citation unless you found its record in the topic.
 
 If the MCP server or the topic is not available, report that and ask whether the operator will supply images or links, or wants live source sites searched. Do not switch to web search, fetch, or a browser on your own.
 
@@ -35,7 +43,9 @@ Before retrieving anything, write one design question from the brief's constrain
 
 ### 2. Retrieve contrasting candidates
 
-Retrieve a small set of candidates, about four to eight, that answer the question in visibly different ways. Use `search` for the design question, and `grep` for exact names, dates, identifiers, URLs, and source terms, and as the fallback when `search` errors or returns nothing useful. Broaden by dropping filters, rewording in the source's own language, or trying another source; narrow with facet filters, using values exactly as `list_topics` gives them, or with `deliverable_type`. Facet values are retrieval aids, not evidence about a work. When nothing relevant turns up for part of the question, tell the operator instead of widening without end.
+Retrieve a small set of candidates, about four to eight, that answer the question in visibly different ways. Use `search` for the design question, and `grep` for exact names, dates, identifiers, URLs, and source terms, and as the fallback when `search` errors or returns nothing useful.
+
+Start unfiltered. Narrow with facet filters or `deliverable_type` when one source dominates the hits or a part of the question gets no relevant hits. Take facet keys and values from a live `list_topics` call on the selected server, exactly as it gives them; [Facets](references/topic-retrieval.md#facets) explains why. Broaden by dropping filters or rewording in the source's own language. Facet values are retrieval aids, not evidence about a work. When nothing relevant turns up for part of the question, tell the operator instead of widening without end.
 
 ### 3. Pair facts with an inspected image
 
@@ -49,7 +59,7 @@ Visual evidence means an image you viewed and matched to the record's work. A ca
 For a topic candidate, a hit can land on the record or on the image, so pair from whichever side you hit, using the folder path as described in [references/topic-retrieval.md](references/topic-retrieval.md#pairing-a-record-with-its-image). Then:
 
 1. Read the record with `read_section`: title, maker, date, source identifiers, original source link, and rights as the record states them.
-2. If the folder has an `item.pdf`, call `view_page` on it and look at the returned image. If the folder has no `item.pdf`, the topic holds no image of the work. Use an image from another source when you have one that shows this work; otherwise the candidate is metadata only.
+2. If the folder has an `item.pdf`, call `view_page` on it and look at the returned image, unless the record says the file is only a link preview (see [Traps](references/topic-retrieval.md#traps)); a preview is not an image of the work. If the folder has no `item.pdf`, the topic holds no image of the work. Use an image from another source when you have one that shows this work; otherwise the candidate is metadata only.
 
 For a file or link the operator supplies, including one that matches a topic record, follow [Operator-supplied files and links](references/topic-retrieval.md#operator-supplied-files-and-links).
 
@@ -76,6 +86,7 @@ Write the brief after the choice and before the first production decision it gov
 
 Status: research evidence for design decisions; not a pinned look or world.
 Design question: <the question from step 1>
+Retrieved from: <the MCP server name as attached in this session>, topic `design-precedents`
 Direction: <the chosen precedent and the relationship it sets in this work, or "none: no useful transfer">
 Chosen by: <operator | agent, under the operator's grant: "<their words>">. Reason: <the operator's words, or the agent's reason labelled as the agent's>
 
