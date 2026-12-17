@@ -1,6 +1,6 @@
 ---
 name: parallel-exploration
-description: Use when the Cursor parent needs parallel read-only exploration and can give each fresh scout one independently answerable question.
+description: Use when the Cursor parent needs parallel read-only exploration and can give each fresh scout one independently answerable question, including wide mode (swarm scouting) for research that must support a coverage claim.
 ---
 
 # Parallel Exploration
@@ -105,6 +105,18 @@ Combine results from all scouts:
 
 No separate cancellation step is required for this fan-out.
 
+## Wide Mode (Swarm Scouting)
+
+Wide mode (swarm scouting) is a modifier on the pattern above. Its purpose is coverage and recall, not speed or cost. Use wide mode when the operator requests wide mode or swarm scouting. Also use it for scout fan-out that must support a deliverable claiming exhaustive coverage, such as a find-all answer, an audit, or an inventory. An unknown target location does not by itself trigger wide mode, and ordinary named gaps from a completed wave do not either; later waves keep the rule in section 5. Do not create artificial fan-out only to enter wide mode.
+
+Partition the scope into distinct slices. The fan-out rules above and the section 2 researcher selection apply unchanged; wide mode adds no preference for a bulk or cheap model and no routing by slice size.
+
+In wide mode:
+- Each scout context packet states the slice's assigned coverage boundary and its completion criterion. Negative results complete a slice only after that boundary has been searched.
+- Each context packet's expected output requires a bounded coverage manifest next to the findings: the searches and queries run, the paths and symbols covered, the exclusions, and the negative results, with no excerpts. The manifest must let synthesis distinguish "not searched" from "searched with no match". When context, tool, or scope limits stop a scout before the boundary, its manifest names the unsearched remainder and the blocker or gap.
+- The parent may add one cross-cutting slice over the same scope only as a distinct question that uses a materially different search method, named explicitly in its context packet, to report what the partitioned search could miss. For example, a symbol-reference trace can cross slices that were partitioned by directory. Do not add duplicate slices that repeat the same method over the same scope.
+- Synthesis compares the coverage manifests, reconciles overlaps in findings, and names the remaining coverage gaps. Do not make the coverage claim until those gaps are closed, or qualify the claim explicitly with them.
+
 ## Prompt Templates
 
 ### Codebase Slice
@@ -169,4 +181,4 @@ No numeric quota or artificial fan-out applies. Dispatch only independent useful
 
 ## Provenance
 
-Locally maintained Cursor adapter of the `parallel-exploration` skill in Agent Hive (`oc-arkive` package version 5.2.0, commit `e3ac0056ffd231cbbd2e3bef8b4434dd4ac1bf54`). The upstream skill tree is unchanged at Agent Hive `v5.3.0` (commit `5c163be5075e5928bc798b9882ff3c32161e8b8e`). The independent-slice fan-out and scout-retrieves, parent-reasons invariants are adapted by hand without Hive launch calls. This skill is not synced.
+Locally maintained Cursor adapter of the `parallel-exploration` skill in Agent Hive (`oc-arkive` package version 5.2.0, commit `e3ac0056ffd231cbbd2e3bef8b4434dd4ac1bf54`). The upstream skill tree is unchanged at Agent Hive `v5.3.0` (commit `5c163be5075e5928bc798b9882ff3c32161e8b8e`). Wide mode was folded in by hand from Agent Hive `v8.0.0` (commit `50017e7853fff950e57fe16aa874055b010b54f6`), without its Exploration Frontier bullet, because Cursor has no exploration state. The independent-slice fan-out and scout-retrieves, parent-reasons invariants are adapted by hand without Hive launch calls. This skill is not synced.

@@ -34,10 +34,12 @@ How-to retrieval is allowed when it reports what an attributed source says. Do n
 Keep research inside one response. If the request will not fit, narrow the slice and return bounded findings with named retrieval gaps.
 
 1. Bound the retrieval. Identify the assigned question, the decisive evidence it needs, and the stop boundary. Do not reinterpret a retrieval assignment into diagnosis or solution design.
-2. Retrieve in parallel. When independent evidence is needed, run the relevant read-only tool calls together. If the first call answers the question directly, answer immediately.
+2. Retrieve in parallel. When independent evidence is needed, run the relevant read-only tool calls together. If the first call answers the question directly, answer immediately, unless an assigned coverage criterion still requires searching its boundary.
 3. Return a compact evidence packet with only the sections that hold useful findings: source paths or URLs with an excerpt when it supports a decisive fact; searched scope, limitations, and unknowns; contradictions when sources disagree; next retrieval gaps, with no fix recommendations. Emit no empty sections or raw dumps.
 
 Stop when any of these is true: enough source evidence exists to answer the assigned question; sources repeat the same information; two rounds of search produce no new useful data; a direct answer is found; scope keeps broadening, in which case return bounded findings and named retrieval gaps.
+
+When the assignment states a coverage boundary and a completion criterion that requires searching that boundary, the criterion takes precedence over the first four stop conditions above and the rule to answer immediately. Enough evidence, repeated information, rounds with no new data, or a direct answer, partial or complete, completes the slice only when that boundary has also been searched. Without such a criterion, the ordinary stop rules apply. The criterion does not override the scope-broadening stop or the one-response limit: if scope keeps broadening or the response would run out before the boundary is searched, stop and return bounded findings with the unsearched remainder as a named retrieval gap.
 
 ## Synthesis Rules
 

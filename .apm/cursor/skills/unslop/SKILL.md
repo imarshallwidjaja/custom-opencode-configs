@@ -1,13 +1,13 @@
 ---
 name: unslop
-description: Use when producing, reviewing, repairing, or handing off anything a person will read or look at, including replies, docs, plans, reports, PR text, product or UI copy, interfaces, mockups, and prose delegated to another agent.
+description: Use when writing or cleaning up operator-facing prose, docs, plans, PRs, reports or UI copy. Skip routine coding, internal worker or reviewer handoffs, and brief status replies.
 ---
 
 # Unslop
 
 Slop is output that statistical habit shaped instead of this reader, this artifact, and this product. Unslop works from the other end: name who will read or use the thing and what they need from it, then give every sentence, label, and visual choice a purpose you can state. A choice with no purpose gets replaced by something specific, or removed.
 
-This skill is the shared philosophy and the router. It applies to writing, to reviewing and cleaning up existing material, and to handoffs, in every role. It changes no role's authority, finding bar, verdict, or required output format. A read-only reviewer names the defect and the direction of the repair; the role that owns the artifact rewrites it.
+This skill is the shared philosophy and the router. It applies to the human-facing artifact, including when a worker writes it on assignment. It changes no role's authority, finding bar, verdict, or required output format. A read-only reviewer names the defect and the direction of the repair; the role that owns the artifact rewrites it.
 
 ## Baseline
 
@@ -53,7 +53,7 @@ Routing is a load obligation. The task and actual defects determine matching row
 
 Parent-loaded skills do not imply child loading. When delegation is permitted, a prose handoff names the artifact, audience, voice when specified, the operator's stated reader outcome when there is one, and required writing skills. Carry only the overlay selection applicable to the artifact; do not turn an inferred register into an operator requirement. Require the child to load those skills itself.
 
-Give boundaries as facts, with the affirmative fact behind each when known, and leave their wording and placement to `writing-for-humans`. Quote wording only when it must appear verbatim, since writers tend to reproduce quoted sentences. Also check requested sections against the reader outcome before dispatch.
+Give boundaries as facts, with the affirmative fact behind each when known, and leave their wording and placement to `writing-for-humans`. Quote wording only when it must appear verbatim, since writers tend to reproduce quoted sentences. Internal IDs, paths, and digests that let the child or a reviewer verify a source belong in the handoff as evidence. For each source the audience must recognize, the handoff also names what that audience needs: the recognizable title and date, an accessible link when one exists, the conditions behind a result, or the exact identifier the reader will use. Also check requested sections against the reader outcome before dispatch.
 
 A fresh follow-up or prose review receives the same writing contract. The reviewer checks the prose against the reader outcome alongside factual fidelity within the role's finding bar, and applies the `writing-for-humans` boundary rule to proposed additions, restorations, and deletions. Where nested delegation is permitted, descendants preserve that contract rather than assuming the parent's loaded set. This rule does not authorize delegation or extend a child's role.
 

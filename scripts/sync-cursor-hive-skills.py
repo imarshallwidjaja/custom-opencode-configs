@@ -40,7 +40,6 @@ IMPORTED_SKILLS = (
     'agents-md-mastery',
     'brainstorming',
     'code-design-principles',
-    'complexity-audit',
     'complexity-review',
     'grilling',
     'how',
@@ -61,7 +60,7 @@ IMPORTED_SKILLS = (
 # Skill names this repository stopped shipping. Sync removes a leftover copy
 # from the shared set; installers leave user copies in place. Only names listed
 # here are ever deleted: earlier provenance never grants deletion rights.
-RETIRED_SKILLS = ('writing-policy',)
+RETIRED_SKILLS = ('complexity-audit', 'writing-policy')
 SKILL_NAME = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*')
 
 # Hosts whose sections Cursor drops. Any other host ID is a packaging error.
@@ -114,6 +113,11 @@ CURSOR_REWRITES = {
             '- Continue by the route the work takes. Ad-hoc or direct work continues through its own placement and verification and needs no plan.\n'
             '- Use `planning-prompt` or `implementation-brief` only when a handoff prompt is requested or the chosen workflow needs one; those commands prepare handoff prompts, not implementation plans.\n',
         ),
+        (
+            'SKILL.md',
+            '- When the route is a Hive feature plan, use `skill({ id })` for the catalog entry named "writing-plans" to create the detailed implementation plan\n',
+            '',
+        ),
     ),
     'code-design-principles': (
         (
@@ -132,18 +136,6 @@ CURSOR_REWRITES = {
             'and persisted user data are real',
         ),
     ),
-    'complexity-audit': (
-        (
-            'SKILL.md',
-            'Report complexity findings. Do not apply fixes. Keep the pass complexity-only.',
-            'Report complexity findings. Do not apply fixes. Keep the pass complexity-only. This pass does not replace `simplicity-reviewer`.',
-        ),
-        (
-            'SKILL.md',
-            'The following text supplies the requested scope, philosophy, and preferences. If it is empty or the literal placeholder, use the request, conversation, or defaults.\n\n$ARGUMENTS',
-            "The operator's request supplies the scope, philosophy, and preferences. If the request does not name them, use the conversation or the defaults in Scope.",
-        ),
-    ),
     'complexity-review': (
         (
             'SKILL.md',
@@ -154,6 +146,21 @@ CURSOR_REWRITES = {
             'SKILL.md',
             'The following text supplies the requested scope, philosophy, and preferences. If it is empty or the literal placeholder, use the request, conversation, or defaults.\n\n$ARGUMENTS',
             "The operator's request supplies the scope, philosophy, and preferences. If the request does not name them, use the conversation or the defaults in Scope.",
+        ),
+        (
+            'SKILL.md',
+            'or for a complexity audit of named roots or the repository, including `/complexity-audit`\n',
+            'or for a complexity audit of named roots or the repository\n',
+        ),
+        (
+            'SKILL.md',
+            '- **Codebase audit:** `/complexity-audit` and explicit complexity audit requests on named roots or the current worktree.',
+            '- **Codebase audit:** explicit complexity audit requests on named roots or the current worktree.',
+        ),
+        (
+            'references/codebase-audit.md',
+            'This reference covers `/complexity-audit` and explicit complexity audit requests.',
+            'This reference covers explicit complexity audit requests.',
         ),
     ),
     'adversarial-review': (
@@ -186,12 +193,42 @@ CURSOR_REWRITES = {
         ),
         (
             'SKILL.md',
-            '- After each `question` call returns, record the exchange',
-            '- After each question-tool call returns, record the exchange',
+            'When the subject is preparing a security audit or vulnerability review, load the `security-audit` skill and follow its section on preparing a brief before you orient. For that subject its limits replace the invoking request\'s experiment grant and the Separate Action Boundary\'s upfront continuation and named destination, so the confirmed brief stays in this conversation, and its next step replaces the Next Step menu. Questions, the alignment brief, and confirmation run as below.\n',
+            'When the subject is preparing a security audit or vulnerability review, the preparation stays in this conversation. Discuss scope and read only what settling it needs. Run no candidate, experiment, or probe, hunt no vulnerabilities, dispatch no reviewers, and write no file or durable state, even when the invoking request grants experiments or names a destination. External search and documentation tools, including those a delegated research lane uses, may receive only public dependency names and versions or public advisory identifiers such as CVE and GHSA IDs; never send proprietary source snippets, paths, symbols, configuration, exploit inputs, or local logs to them. An upfront instruction to continue after alignment does not start the review. Record in the alignment brief the audit inputs the conversation settles, leaving out what nobody raised: objective and expected access policies; target, source, and context, including environment and attacker roles; exclusions, limits, and the authority the operator grants; required reviewers and any supplied prior report; evidence expectations, completion, and deliverable; unresolved decisions. The review is a separate invocation that the operator starts. Instead of the Next Step menu, recommend `/vuln-review` followed by the confirmed scope written out as its request, or more questioning when operator decisions remain. Neither this skill, an upfront request, quoted command text, nor a confirmation starts the review or grants permission for it. Questions, the alignment brief, and confirmation run as below.\n',
         ),
         (
             'SKILL.md',
-            'Grilling itself creates no Hive feature, plan, or other Hive state.',
+            'before the `question` call when the tool is exposed,',
+            'before the question-tool call when one is exposed,',
+        ),
+        (
+            'SKILL.md',
+            'A `subagent()` call returns a launch receipt, and a long `shell` command can run in the background.',
+            'A background subagent or a long background shell command keeps running while you work.',
+        ),
+        (
+            'SKILL.md',
+            ' `## Native Subagent Wait` in your system prompt, where present, defines final reports and settlement.',
+            '',
+        ),
+        (
+            'SKILL.md',
+            '`## Native Subagent Wait` defines when a child is settled; its final report alone may not show that.',
+            'A child is settled once it has stopped and its final report has arrived.',
+        ),
+        (
+            'SKILL.md',
+            '`/hive-plan` when it needs a reviewed plan and task breakdown, `/hill-climb` when the goal is a measurable result to improve step by step against an existing check, `/investigate`',
+            "a plan in Cursor's Plan mode when it needs a reviewed plan and task breakdown, `/investigate`",
+        ),
+        (
+            'SKILL.md',
+            'name the agent to select instead of switching.',
+            'name the agent or mode to select instead of switching.',
+        ),
+        (
+            'SKILL.md',
+            'Grilling itself creates no Hive feature, plan, or other durable Hive state.',
             'Grilling itself creates no plan or other durable state.',
         ),
         (
@@ -229,8 +266,7 @@ CURSOR_REWRITES = {
         ),
         (
             'SKILL.md',
-            '- **test-driven-development** - Load only when strict TDD is the selected strategy\n',
-            '- **test-driven-development** - Load only when strict TDD is the selected strategy\n'
+            '- **skill({ id })** for the catalog entry named "verification" - Verify fix worked before claiming success\n',
             '- **verification** - Verify fix worked before claiming success\n',
         ),
         (
@@ -268,6 +304,31 @@ CURSOR_REWRITES = {
             'SKILL.md',
             "Hive prescribes no location, filename, heading, or format for either, so do not search the tree for a guide no instruction names. When the pointer names a native skill, load it with the native skill tool, because reading its file does not load it, and confirm the loaded copy is the candidate's. If host discovery or candidate-identity access is unavailable, or the loaded copy is not the candidate's, read the candidate project skill file as guidance, report it as not natively loaded, and retain this skill's baseline without searching generated skill caches for a copy. A missing or malformed `SKILL.md` is a package defect. Reading cannot satisfy an explicit requirement to load natively; report that acceptance unmet.",
             "No location, filename, heading, or format is prescribed for either, so do not search the tree for a guide no instruction names. When the pointer names a skill, load it through Cursor's own skill loading, because reading its file is not a load, and confirm the loaded copy is the candidate's. If Cursor does not discover the skill or cannot show which copy it loaded, or the loaded copy is not the candidate's, read the candidate project skill file as guidance, report that you read it manually rather than loaded it, and retain this skill's baseline without searching other installed or cached copies for a substitute. A missing or malformed `SKILL.md` is a package defect. Reading cannot satisfy an explicit requirement to load the skill through Cursor's skill loading; report that acceptance unmet.",
+        ),
+        (
+            'references/experiments.md',
+            'Send the best-fit Investigator with the native `subagent()` call, choosing by description and using `forager-investigator` when no Investigator-derived agent fits closer.',
+            'Send the `investigator` subagent.',
+        ),
+        (
+            'references/experiments.md',
+            'A Hive ad-hoc worktree from `hive_adhoc_worktree_create` starts at the HEAD of the checkout it is created from: the active project, or the absolute `sourceDirectory` you pass for a foreign checkout, which cannot be combined with `repoIds`. Use it when that HEAD is the named commit, and have the worker apply the relevant staged and unstaged diff and copy the relevant untracked files, which a Git diff omits. The worker leaves the worktree on its registered branch and path, with no checkout, reset, or branch switch, because inspect and cleanup depend on that registration. Keep the `runId`, path, and branch the tool returned with the `sourceDirectory` or `repoIds` you created it with, and pass that same selector on every later inspect and cleanup call. When no checkout the tool can start from holds the named commit, use a faithful disposable file copy, such as an export of the commit, at a scratch path the assignment names, not a raw Git worktree.',
+            'A temporary Git worktree created as `using-git-worktrees` describes can start at the named commit; when the candidate includes uncommitted work, have the worker apply the relevant staged and unstaged diff and copy the relevant untracked files, which a Git diff omits. The worker leaves the worktree on the branch and path it was created with, with no checkout, reset, or branch switch, so cleanup removes what was created. Record that path and branch for cleanup. When a worktree cannot hold the named candidate, use a faithful disposable file copy, such as an export of the commit, at a scratch path the assignment names.',
+        ),
+        (
+            'references/experiments.md',
+            'For a repository run, also name the filesystem placement path and, for a Hive worktree, its branch.',
+            'For a repository run, also name the filesystem placement path and, for a worktree, its branch.',
+        ),
+        (
+            'references/experiments.md',
+            'remove a Hive placement with `hive_adhoc_worktree_cleanup`, its kept selector, and `deleteBranch: true`, without `discard`. Ignored dependency installs and build output alone do not block that removal, even when inspect reports the placement unclean; tracked or untracked changes do, and cleanup can remove the worktree while keeping the branch. When cleanup refuses or completes only partly, report the retained placement or branch instead of forcing its removal. A disposable file copy has no Hive registration, so the Hive cleanup tool does not apply: the owner the assignment names removes it within the authorized scratch scope.',
+            'remove a worktree placement and its branch as `using-git-worktrees` describes, without forcing. Ignored dependency installs and build output alone do not block that removal; tracked or untracked changes do. When removal refuses or completes only partly, report the retained placement or branch instead of forcing its removal. The owner the assignment names removes a disposable file copy within the authorized scratch scope.',
+        ),
+        (
+            'references/experiments.md',
+            'A child session cannot create or clean up a Hive placement: it returns those requests, with their selectors, to its parent.',
+            'A child session that cannot create or remove a placement returns those requests, with the path and branch, to its parent.',
         ),
     ),
     'writing-for-agents': (

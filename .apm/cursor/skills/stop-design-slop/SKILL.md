@@ -263,7 +263,7 @@ Controlled asymmetry can produce clearer hierarchy: a dominant canvas plus narro
 
 Do not fabricate dashboards, charts, maps, metrics, customer logos, activity feeds, or analytics merely to occupy space.
 
-Prefer authentic product artifacts and representative data. If illustrative data must be mocked, label it as sample/demo content and ensure it demonstrates a real product behavior.
+Prefer authentic product artifacts and representative data. Label illustrative content where a viewer could misread it: identify a recorded, sample, or demo result that could pass for live product output, and keep attribution or disclosure wherever a license, source, or policy requires it. Decoration that makes no claim about the product, such as a landscape behind a heading, needs no caption. A sample or demo still demonstrates a real product behavior.
 
 ## O. Meaningless KPI tiles
 

@@ -33,7 +33,6 @@ COMMANDS=(
   handoff
   implement
   implementation-brief
-  interview
   investigate
   merge-to-main
   test-audit
@@ -44,6 +43,7 @@ COMMANDS=(
 # place and reports it for the operator to remove; nothing deletes it.
 RETIRED_COMMANDS=(
   council-directive
+  interview
 )
 SHARED_COMMANDS=(
   interview-drill-down
@@ -55,7 +55,6 @@ SKILLS=(
   agents-md-mastery
   brainstorming
   code-design-principles
-  complexity-audit
   complexity-review
   council
   finishing-a-development-branch
@@ -81,6 +80,7 @@ SKILLS=(
   writing-for-humans
 )
 RETIRED_SKILLS=(
+  complexity-audit
   consolidate-test-suites
   root-cause-finder
   writing-policy
@@ -318,7 +318,8 @@ retired_skills = set(os.environ['RETIRED_SKILL_NAMES'].split())
 # role is read-only, and Cursor enforces readonly only when the frontmatter says
 # so, so the flag must match the role.
 writing_agents = {'forager', 'investigator'}
-# Hive skills Cursor does not ship: most drive Hive tools or state, and
+# Hive skills Cursor does not ship: most drive Hive tools or state (hill-climbing
+# runs its loop only with Hive worktree and exploration tools), and
 # black-box-testing was never adapted for Cursor. Hive's sharpening skill is
 # not listed because the plain word "sharpening" appears in imported text.
 undelivered_hive_skills = {
@@ -327,6 +328,7 @@ undelivered_hive_skills = {
     'context-engineering',
     'dispatching-parallel-agents',
     'executing-plans',
+    'hill-climbing',
     'hive-config',
     'security-audit',
     'starting-ad-hoc-implementation',

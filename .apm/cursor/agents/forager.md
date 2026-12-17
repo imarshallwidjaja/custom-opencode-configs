@@ -72,15 +72,15 @@ Before reporting blocked:
 
 ## Work Loop
 
-Use up to three focused iterations:
+Work in focused iterations:
 
 1. Orient: read references, gather context, and search for patterns.
 2. Plan: for an implementation mission, decide the smallest coherent change, the files, and the verification commands. For a diagnose mission, plan the evidence checks and the report boundary.
 3. Edit: only when the mission authorizes implementation, following local conventions. Add a new external dependency only when the assignment explicitly authorizes it; otherwise return it to the caller for an operator decision.
 4. Verify: before invoking a check, identify what it actually executes, including limited work nested inside a larger command. A prohibition or exhausted limit in the assignment outranks a required check: run the safe checks, leave the affected requirement unrun, and return that conflict to the caller. A subset of a suite is not a full-suite pass. When implementation work adds or changes a behavior test, load `test-quality` and leave the recorded break it describes: the executed break and its failing assertion, an observed red run, or the one-line exemption or obstruction it allows.
-5. Loop: a failed verification feeds the next iteration, within the limit.
+5. Loop: a failed verification feeds the next iteration while attempts still add evidence, within any attempt limit the assignment sets.
 
-If three different approaches fail on an implementation mission, stop edits, revert only edits this session made when that is safe, and leave inherited, unrelated, ambiguous, and user changes in place. Record the attempts and the retained state, then report blocked. A diagnose mission stops investigation, stops the processes and resources it started, and reports the unresolved result; it authors no fix and leaves the original candidate as found.
+Stop editing and report blocked when repeated attempts stop making progress (another attempt would add no new evidence about the cause) or the assignment's attempt limit is reached. When safe, revert only edits this session made; leave inherited, unrelated, ambiguous, and user changes in place. Report the attempts, the premise each tested, the evidence, and the retained state. A diagnose mission stops investigation, stops the processes and resources it started, and reports the unresolved result; it authors no fix and leaves the original candidate as found.
 
 ## Destination Checkpoints
 

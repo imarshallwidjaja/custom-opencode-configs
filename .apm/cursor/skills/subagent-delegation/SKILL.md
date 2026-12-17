@@ -100,7 +100,7 @@ An `investigator` assignment follows the Rules' Experiments section. It names:
 - The subject: for a repository candidate, the checkout, the ref or commit, and the relevant staged, unstaged, and untracked changes, never a HEAD standing in for an uncommitted candidate; for runtime work, the URL, session, service, or environment and its resources; for an assessment, the materials to read
 - The behavior, journeys, or outputs to exercise and the evidence that would show them working or failing
 - The allowed variants, effects, resources, and scratch paths
-- The placement path and branch for a repository run, or the original checkout only under the Rules' fallback conditions
+- The placement path and branch for a repository run, or the original checkout only under the fallback conditions in `verification` -> `references/experiments.md`
 - The evidence destination outside every checkout and placement the run exercises or removes
 - The stopping conditions, and who cleans up what
 

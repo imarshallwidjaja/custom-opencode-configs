@@ -6,7 +6,7 @@ Load the `test-quality` skill and follow its suite-audit guidance, including its
 
 Resolve the scope before any reviewer starts: the roots, the tests in them, and the product contracts and paths those tests exercise. If the scope is ambiguous, ask once, then wait.
 
-Launch `code-reviewer` and `simplicity-reviewer` together, each in a fresh Cursor subagent session, with an explicit suite-audit assignment. `code-reviewer` judges whether the named tests establish the required outcomes with meaningful, non-duplicated evidence; `simplicity-reviewer` looks for redundant, weaker, or overbuilt tests that can be folded or removed while preserving unique coverage. Give each reviewer the named roots, the governing instruction files, the current contracts the tests should establish, and leads marked unverified, and require each to load `test-quality` itself. Add this contract:
+Launch `code-reviewer` and `simplicity-reviewer` together, each in a fresh Cursor subagent session, with an explicit test-suite audit assignment, a named-roots audit of the named test roots. `code-reviewer` judges whether the named tests establish the required outcomes with meaningful, non-duplicated evidence; `simplicity-reviewer` looks for redundant, weaker, or overbuilt tests that can be folded or removed while preserving unique coverage. Give each reviewer the named roots, the governing instruction files, the current contracts the tests should establish, and leads marked unverified, and require each to load `test-quality` itself. Add this contract:
 
 ```text
 This is a read-only suite audit.

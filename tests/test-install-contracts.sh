@@ -130,7 +130,7 @@ AGENT
   done
 
   # Cursor commands
-  for cmd in compact-summary council dash-review grill handoff implement implementation-brief interview investigate merge-to-main test-audit vuln-review walkthrough; do
+  for cmd in compact-summary council dash-review grill handoff implement implementation-brief investigate merge-to-main test-audit vuln-review walkthrough; do
     echo "# ${cmd}" > "${REPO_FIXTURE}/.apm/cursor/commands/${cmd}.md"
   done
 
@@ -213,7 +213,7 @@ provenance = {
 PY
 
   # Cursor skills
-  for skill in adversarial-review agents-md-mastery brainstorming code-design-principles complexity-audit complexity-review council finishing-a-development-branch grilling how humanizer modern-web-guidance orchestrating-ad-hoc-work parallel-exploration pr-writing project-verification stop-slop subagent-delegation systematic-debugging test-driven-development test-quality unslop using-git-worktrees verification why writing-for-agents writing-for-humans; do
+  for skill in adversarial-review agents-md-mastery brainstorming code-design-principles complexity-review council finishing-a-development-branch grilling how humanizer modern-web-guidance orchestrating-ad-hoc-work parallel-exploration pr-writing project-verification stop-slop subagent-delegation systematic-debugging test-driven-development test-quality unslop using-git-worktrees verification why writing-for-agents writing-for-humans; do
     mkdir -p "${REPO_FIXTURE}/.apm/cursor/skills/${skill}"
     cat > "${REPO_FIXTURE}/.apm/cursor/skills/${skill}/SKILL.md" <<SKILL
 ---
@@ -3988,13 +3988,17 @@ import sys
 from pathlib import Path
 
 root = Path(sys.argv[1])
+expected_release = {
+    'commit': '50017e7853fff950e57fe16aa874055b010b54f6',
+    'packageVersion': '8.0.0',
+}
 docs = ('README.md', 'CURSOR.md', 'FOR-LLM-AGENTS.md', '.apm/cursor/README.md')
 errors = []
 for relative in docs:
     text = (root / relative).read_text(encoding='utf-8')
     lowered = text.casefold()
     required = (
-        ('c132afa648c92f821fd7ab51f28cc0f4b92e0ee2', 'Engineering Judgment provenance pin'),
+        (expected_release['commit'], 'Engineering Judgment provenance pin'),
         ('opencode receives engineering judgment from the installed plugin', 'OpenCode delivery'),
         ('cursor cannot load the plugin prompt directly', 'Cursor plugin limitation'),
         ('each installed agent file carries', 'agent composition'),
@@ -4010,10 +4014,6 @@ for relative in docs:
 
 vendor = root / 'vendor/oc-arkive/engineering-judgment/engineering-judgment.md'
 provenance = json.loads((vendor.parent / 'provenance.json').read_text(encoding='utf-8'))
-expected_release = {
-    'commit': 'c132afa648c92f821fd7ab51f28cc0f4b92e0ee2',
-    'packageVersion': '7.0.0',
-}
 for field, expected in expected_release.items():
     if provenance.get(field) != expected:
         errors.append(f'provenance {field} is {provenance.get(field)!r}, expected {expected!r}')
@@ -4141,8 +4141,6 @@ provenance = json.loads(provenance_path.read_text(encoding='utf-8'))
 errors = []
 if provenance.get('schemaVersion') != 2:
     errors.append('provenance schemaVersion must be 2')
-if provenance.get('commit') != 'c132afa648c92f821fd7ab51f28cc0f4b92e0ee2' or provenance.get('packageVersion') != '7.0.0':
-    errors.append(f'unexpected Hive skill pin: {provenance.get("commit")!r} {provenance.get("packageVersion")!r}')
 engineering = json.loads((root / 'vendor/oc-arkive/engineering-judgment/provenance.json').read_text(encoding='utf-8'))
 if engineering.get('commit') != provenance.get('commit') or engineering.get('packageVersion') != provenance.get('packageVersion'):
     errors.append('skills and Engineering Judgment must share one source pin')
@@ -4686,12 +4684,12 @@ paths = {
     'worktrees': 'skills/using-git-worktrees/SKILL.md',
     'dash-review': 'commands/dash-review.md',
     'vuln-review': 'commands/vuln-review.md',
-    'interview': 'commands/interview.md',
     'council': 'skills/council/SKILL.md',
     'council-command': 'commands/council.md',
     'simplicity-reviewer': 'agents/simplicity-reviewer.md',
     'approach-advisor': 'agents/approach-advisor.md',
     'grill': 'commands/grill.md',
+    'grilling': 'skills/grilling/SKILL.md',
     'implement': 'commands/implement.md',
     'investigate': 'commands/investigate.md',
     'walkthrough': 'commands/walkthrough.md',
@@ -4809,11 +4807,35 @@ required = [
     ('caller-check gate has one owner', 'delegation', "apply the caller-check gate in the Rules' Review Follow-Up before integrating"),
     ('parent and contract callers are distinct', 'forager', 'In this prompt, "the caller" is the parent Agent that assigned this work.'),
     ('parent and contract callers are distinct', 'forager', 'naming the check for the parent Agent to have run before integration'),
-    ('interview alignment', 'interview', 'Load the `grilling` skill'),
-    ('interview alignment', 'interview', 'three-way alignment confirmation'),
-    ('interview alignment', 'interview', "Cursor's Plan mode"),
-    ('interview alignment', 'interview', 'closing readback'),
-    ('grill next step', 'grill', 'the closing readback is given, recommend the next step the result calls for'),
+    ('grill alignment', 'grill', 'Load the `grilling` skill'),
+    ('grill alignment', 'grill', 'the three-way confirmation'),
+    ('grill takes an idea or context', 'grill', 'Grill the operator on the idea or context supplied in this conversation'),
+    ('grill experiments stay disposable', 'grill', "In the operator's checkout, run read-only probes only."),
+    ('grill experiments stay disposable', 'grill', "report the gap instead of running it in the operator's checkout"),
+    ('grill experiments stay disposable', 'grill', 'this grant covers this `/grill` invocation only'),
+    ('grill next step', 'grill', 'Once alignment is confirmed, recommend the next step the result calls for'),
+    ('security review preparation stays in conversation', 'grilling', 'When the subject is preparing a security audit or vulnerability review, the preparation stays in this conversation.'),
+    ('security review preparation stays in conversation', 'grilling', 'Run no candidate, experiment, or probe, hunt no vulnerabilities, dispatch no reviewers, and write no file or durable state, even when the invoking request grants experiments or names a destination.'),
+    ('security review preparation stays in conversation', 'grilling', 'An upfront instruction to continue after alignment does not start the review.'),
+    ('security review preparation stays in conversation', 'grilling', 'The review is a separate invocation that the operator starts. Instead of the Next Step menu, recommend `/vuln-review` followed by the confirmed scope written out as its request'),
+    ('forager stops on lost progress', 'forager', "Stop editing and report blocked when repeated attempts stop making progress (another attempt would add no new evidence about the cause) or the assignment's attempt limit is reached."),
+    ('forager stops on lost progress', 'forager', 'Report the attempts, the premise each tested, the evidence, and the retained state.'),
+    ('forager stops on lost progress', 'forager', 'When safe, revert only edits this session made; leave inherited, unrelated, ambiguous, and user changes in place.'),
+    ('experiments follow the verification reference', 'rules', 'Before any experiment, read `verification` -> `references/experiments.md`.'),
+    ('experiments follow the verification reference', 'rules', 'a timing comparison whose measured resources another run competes for'),
+    ('experiments follow the verification reference', 'rules', 'where they differ, the reference governs'),
+    ('code review probes limits and scale', 'code-reviewer', 'At each threshold or limit, probe values just below and just above it against the rule the code itself implements'),
+    ('code review probes limits and scale', 'code-reviewer', 'check for check-then-write races, duplicate work across processes'),
+    ('code review probes limits and scale', 'code-reviewer', "judged against the operating scale the repository's docs or deploy config imply; state that assumption in Review Basis"),
+    ('security review preparation stays in conversation', 'grilling', 'never send proprietary source snippets, paths, symbols, configuration, exploit inputs, or local logs to them'),
+    ('security review preparation stays in conversation', 'grilling', 'including those a delegated research lane uses'),
+    ('large named-roots audit traces flows', 'code-reviewer', 'When the roots are too large to read whole, map entry points and trace the high-consequence flows end to end'),
+    ('large named-roots audit traces flows', 'code-reviewer', 'report the roots and flows you did not trace as coverage gaps under Not inspected'),
+    ('large named-roots audit traces flows', 'simplicity-reviewer', 'When the roots are too large to read whole, map entry points and trace the high-consequence flows end to end'),
+    ('large named-roots audit traces flows', 'simplicity-reviewer', 'report the roots and flows you did not trace as coverage gaps under Not inspected'),
+    ('code review numbers concrete failures', 'code-reviewer', 'Number findings continuously (1., 2., ...) across severity sections so each has one reference.'),
+    ('code review numbers concrete failures', 'code-reviewer', 'Fails when (defects only): [concrete input or situation] -> [wrong result]; if skipped: [what breaks]'),
+    ('grill next step', 'grill', "Cursor's Plan mode"),
     ('grill next step', 'grill', '`/investigate` when an open question needs evidence first'),
     ('grill next step', 'grill', 'name it and let the operator switch; do not switch for them'),
     ('council trailing text is prose', 'council-command', 'nothing is parsed out of it as an option'),
@@ -4931,11 +4953,14 @@ required = [
     ('scoped claims', 'orchestration', 'the claim each lane proves with its focused checks and the affected consumers they reach'),
     ('scoped claims', 'plan-reviewer', 'A broad union copied into a task without such a reason is a Verification Observation.'),
     ('scoped claims', 'plan-reviewer', 'An affected consumer with neither task proof nor a named deferral is a blocker when the omission conceals required acceptance.'),
-    ('reviewer suite audit', 'code-reviewer', 'For an assigned suite audit, use the named roots, existing tests, exercised product paths, and current contracts as evidence; no diff or implementing change is required.'),
-    ('reviewer suite audit', 'code-reviewer', 'Diff-only restrictions in this prompt apply to diff reviews.'),
-    ('reviewer suite audit', 'code-reviewer', 'This is a scoped review obligation, not a repository-wide audit or TDD selection.'),
-    ('reviewer suite audit', 'simplicity-reviewer', 'For an assigned suite audit, use the named roots, existing tests, exercised product paths, and current contracts as evidence; no diff or implementing change is required.'),
-    ('reviewer suite audit', 'simplicity-reviewer', 'Diff-only restrictions in this prompt apply to diff reviews.'),
+    ('reviewer named-roots audit', 'code-reviewer', 'For a named-roots audit, use the named roots, existing code and tests, exercised product paths, and current contracts as evidence; no diff or implementing change is required.'),
+    ('reviewer named-roots audit', 'code-reviewer', 'Diff-only restrictions in this prompt apply to diff reviews.'),
+    ('reviewer named-roots audit', 'code-reviewer', 'This is a scoped review obligation, not a repository-wide audit or TDD selection.'),
+    ('reviewer named-roots audit', 'code-reviewer', "For a test-suite audit, use the suite-audit branch of `test-quality`; when another named-roots audit names an audit skill, use its audit method; otherwise apply this role's method alone."),
+    ('reviewer named-roots audit', 'simplicity-reviewer', 'For a named-roots audit, use the named roots, existing code and tests, exercised product paths, and current contracts as evidence; no diff or implementing change is required.'),
+    ('reviewer named-roots audit', 'simplicity-reviewer', 'Diff-only restrictions in this prompt apply to diff reviews.'),
+    ('reviewer named-roots audit', 'simplicity-reviewer', 'does the code or test suite under the named roots contain such complexity under its current requirements?'),
+    ('reviewer named-roots audit', 'simplicity-reviewer', 'such as a complexity audit under `complexity-review`, use its audit method; otherwise apply this role\'s method alone.'),
     ('reviewer output labels', 'simplicity-reviewer', 'Equivalence: [why required and pre-existing behavior stays the same]'),
     ('reviewer output labels', 'simplicity-reviewer', 'Structural Proposals: - [anchor] `quoted line` - [alternative]'),
     # A simplification that changes pre-existing behavior, a contract, or external
@@ -5009,7 +5034,14 @@ required = [
 ]
 forbidden = [
     ('retired forager reproduction rule', 'forager', 'needs an explicit implementation mission with isolation'),
-    ('fictional Hive command in interview', 'interview', '/hive-plan'),
+    ('fictional Hive command in grill', 'grill', '/hive-plan'),
+    ('fictional Hive command in grill', 'grill', '/hill-climb'),
+    ('retired grill readback', 'grill', 'closing readback'),
+    ('fixed forager attempt ceiling', 'forager', 'three different approaches'),
+    ('fixed forager attempt ceiling', 'forager', 'Use up to three focused iterations'),
+    ('suite-only reviewer audit', 'code-reviewer', 'For an assigned suite audit'),
+    ('suite-only reviewer audit', 'simplicity-reviewer', 'For an assigned suite audit'),
+    ('unnumbered code-review findings', 'code-reviewer', '- [file:line] `quoted line` - [issue and consequence]'),
     ('stale adapter baseline', 'delegation', 'e1d968c5e53cdb03c95849b32b7bc9cbb7de47fc'),
     ('stale adapter baseline', 'orchestration', 'e1d968c5e53cdb03c95849b32b7bc9cbb7de47fc'),
     ('stale adapter baseline', 'exploration', 'e1d968c5e53cdb03c95849b32b7bc9cbb7de47fc'),
@@ -5030,7 +5062,6 @@ forbidden = [
     ('presence-based implementation choice', 'forager', 'reuse existing helpers before adding new code'),
     ('presence-based implementation choice', 'approach-advisor', 'Prefer a local solution that already matches the codebase'),
     ('behavior-changing simplification as finding', 'simplicity-reviewer', 'A simplification survives only when none does and behavior stays equivalent.'),
-    ('fictional Hive command in grill', 'grill', '/hive-plan'),
     ('blanket one-accent mandate', 'sds', 'one deliberate accent'),
     ('mandatory rubric wording', 'sds-rubric', '## Mandatory tests'),
     ('placement compared as destination', 'delegation', 'Dispatching into a placement whose repository, path, or ref does not match the intended target'),
@@ -5276,6 +5307,9 @@ mkdir -p "${td68q}/skills/consolidate-test-suites" "${td68q}/skills/root-cause-f
 printf '%s\n' 'stale leftover consolidate-test-suites' > "${td68q}/skills/consolidate-test-suites/SKILL.md"
 printf '%s\n' 'stale leftover root-cause-finder' > "${td68q}/skills/root-cause-finder/SKILL.md"
 printf '%s\n' 'operator copy of council-directive' > "${td68q}/commands/council-directive.md"
+mkdir -p "${td68q}/skills/complexity-audit"
+printf '%s\n' 'operator copy of complexity-audit' > "${td68q}/skills/complexity-audit/SKILL.md"
+printf '%s\n' 'operator copy of interview' > "${td68q}/commands/interview.md"
 sandbox_agents_skills
 dry68q_status=0
 env -u CURSOR_CONFIG_DIRS CURSOR_CONFIG_DIR="${td68q}" "${BASELINE_PWD}/scripts/cursor-assets.sh" install --dry-run >"${TMPDIR}/dry68q.out" 2>"${TMPDIR}/dry68q.err" || dry68q_status=$?
@@ -5289,6 +5323,15 @@ if [[ "${dry68q_status}" -eq 1 ]]; then
     pass "68q-c3: dry-run reports the retired council-directive command and changes nothing"
   else
     fail "68q-d3: dry-run omitted or changed the retired council-directive command: $(cat "${TMPDIR}/dry68q.err")"
+  fi
+  if grep -Fqx "decision needed: unversioned: ${td68q}/skills/complexity-audit is not packaged by this install; left in place" "${TMPDIR}/dry68q.err" \
+    && grep -Fqx "decision needed: unversioned: ${td68q}/commands/interview.md is not packaged by this install; left in place" "${TMPDIR}/dry68q.err" \
+    && grep -Fqx 'operator copy of complexity-audit' "${td68q}/skills/complexity-audit/SKILL.md" \
+    && grep -Fqx 'operator copy of interview' "${td68q}/commands/interview.md" \
+    && [[ ! -e "${td68q}/commands/grill.md" ]]; then
+    pass "68q-c4: dry-run reports the retired complexity-audit skill and interview command and changes nothing"
+  else
+    fail "68q-d4: dry-run omitted or changed the retired complexity-audit skill or interview command: $(cat "${TMPDIR}/dry68q.err")"
   fi
 else
   fail "68q-a: leftover Cursor retired-skill dry-run exited ${dry68q_status}: $(cat "${TMPDIR}/dry68q.err")"
@@ -5317,6 +5360,18 @@ if [[ "${install68q_status}" -eq 1 ]]; then
     pass "68q-s: retired council-directive is preserved without backup and reported after the managed council assets install"
   else
     fail "68q-t: retired council-directive was removed, backed up, or unreported, or the council assets were not installed: $(cat "${TMPDIR}/install68q.err")"
+  fi
+  if grep -Fqx 'operator copy of complexity-audit' "${td68q}/skills/complexity-audit/SKILL.md" \
+    && grep -Fqx 'operator copy of interview' "${td68q}/commands/interview.md" \
+    && grep -Fqx "decision needed: unversioned: ${td68q}/skills/complexity-audit is not packaged by this install; left in place" "${TMPDIR}/install68q.err" \
+    && grep -Fqx "decision needed: unversioned: ${td68q}/commands/interview.md is not packaged by this install; left in place" "${TMPDIR}/install68q.err" \
+    && ! ls "${td68q}/.backup/"*"/skills/complexity-audit" >/dev/null 2>&1 \
+    && ! ls "${td68q}/.backup/"*"/commands/interview.md" >/dev/null 2>&1 \
+    && cmp -s "${BASELINE_PWD}/.apm/cursor/commands/grill.md" "${td68q}/commands/grill.md" \
+    && cmp -s "${BASELINE_PWD}/.apm/cursor/skills/complexity-review/references/codebase-audit.md" "${td68q}/skills/complexity-review/references/codebase-audit.md"; then
+    pass "68q-s2: retired complexity-audit and interview are preserved without backup and reported after grill and complexity-review install"
+  else
+    fail "68q-t2: retired complexity-audit or interview was removed, backed up, or unreported, or grill or complexity-review was not installed: $(cat "${TMPDIR}/install68q.err")"
   fi
 else
   fail "68q-e: leftover Cursor retired-skill install exited ${install68q_status}: $(cat "${TMPDIR}/install68q.err")"
@@ -5398,6 +5453,15 @@ expect_validate_fail "reference to the undelivered security-audit skill is rejec
 
 printf '# council-directive\n' > "${REPO_FIXTURE}/.apm/cursor/commands/council-directive.md"
 expect_validate_fail "reintroduced retired council-directive command is rejected" "found ['compact-summary', 'council', 'council-directive',"
+
+printf '# interview\n' > "${REPO_FIXTURE}/.apm/cursor/commands/interview.md"
+expect_validate_fail "reintroduced retired interview command is rejected" "'implementation-brief', 'interview', 'investigate',"
+
+printf '\nLoad complexity-audit for this pass.\n' >> "${REPO_FIXTURE}/.apm/cursor/agents/simplicity-reviewer.md"
+expect_validate_fail "reference to the retired complexity-audit is rejected" "references skill complexity-audit"
+
+printf '\nLoad hill-climbing to run it.\n' >> "${REPO_FIXTURE}/.apm/cursor/commands/implement.md"
+expect_validate_fail "reference to the undelivered hill-climbing skill is rejected" "references skill hill-climbing"
 
 mkdir -p "${REPO_FIXTURE}/.apm/cursor/skills/how/references"
 printf '\nSee [notes](references/missing.md).\n' >> "${REPO_FIXTURE}/.apm/cursor/skills/how/SKILL.md"

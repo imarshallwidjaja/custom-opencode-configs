@@ -1,9 +1,11 @@
 ---
 name: verification
-description: Use when selecting checks that are not already settled, interpreting check results, or before claiming work is complete, fixed, passing, or independently verified; requires applicable command/tool evidence, proportional falsification checks, and concise PASS/FAIL/PARTIAL reporting
+description: Use when the right checks are unclear, their results are ambiguous, or a formal verification report is requested. A routine single-command test run on a local fix does not trigger it.
 ---
 
 # Verification
+
+Before commissioning or running an experiment, read [Experiment placement, evidence and cleanup](references/experiments.md). Routine tests do not need this playbook.
 
 ## Purpose
 
@@ -13,16 +15,7 @@ Core principle: evidence before claims, always.
 
 ## When To Use
 
-Use this skill when:
-- Selecting the checks for a claim when the assignment, plan, or a binding requirement has not already settled them
-- Interpreting a check result: what it proves, for which candidate, and whether a failure is the product's or the check's
-
-Use this skill before:
-- Claiming work is complete, fixed, passing, or verified
-- Committing, merging, creating a PR, or closing a task
-- Reporting that acceptance criteria are met
-- Confirming a bug fix resolves the reported symptom
-- Producing a standalone verification report
+When the check is already settled and its result is clear, run it and report what it proves. Use the method below when you need to choose checks, resolve ambiguous results or produce a formal verification report.
 
 Do not use this skill for:
 - Plan readiness review; use `plan-reviewer`
@@ -52,6 +45,7 @@ Unless the assignment also grants implementation authority, verifying reports an
 - Session recency neither proves nor invalidates evidence. Establish whether the tested candidate and relevant inputs still apply.
 - Verify the claim being made, not a nearby claim. Build proves build. Lint proves lint. Tests prove only what they exercise.
 - Check the real thing, not a proxy: read the written value, exercise the changed flow, or inspect the delivered artifact. If an observation is suspicious, investigate the observation method while preserving the original failure; do not explain a failed check away.
+  - Example: for an editable offline workshop, the check used only the packaged HTML file, opened away from the source assets and stored browser state. After a text edit and save, the reopened copy retained the edit, opened the attached report at the reviewer notes, navigated to the annual scores, and downloaded bytes identical to the original.
 
 ## Evidence Protocol
 

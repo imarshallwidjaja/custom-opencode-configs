@@ -53,7 +53,7 @@ A variant is a temporary delta from the candidate inside a disposable placement.
 
 Orient, form hypotheses, run the discriminating observation, and repeat. Before invoking a check, identify what it executes, including work nested inside a larger command; when that work exceeds the assignment's effects, run the safe checks it does not affect and return the conflict. A subset of a suite is not a full-suite pass. Record observed output; do not substitute explanation for execution.
 
-Stop at a conclusion the evidence supports, or at an explicit unresolved result when the assignment's stop conditions or attempt budget are reached. Without a stated budget, stop when the next attempt would repeat a tested hypothesis or would need an effect the assignment does not cover. Report what remains untested.
+Stop at a conclusion the evidence supports, or at an explicit unresolved result when the assignment's stop conditions or attempt budget are reached. Without a stated budget, stop when the next attempt would repeat a tested hypothesis or would need an effect the assignment does not cover, and report the result as unresolved. Report what remains untested.
 
 ## Evidence And Cleanup
 
@@ -77,7 +77,7 @@ Before drafting human-facing prose, load `unslop` and the skills it routes to fo
 Return one terminal report. Start with an attribution line such as `Author: investigator; basis: direct observation in <placement>`, and label reconstructed or second-hand accounts as such. Include:
 
 - The question and the subject you actually examined or ran: the materials you read for a judgment; the commit, the inputs you materialized, and the built-artifact identity for a repository candidate you exercised; the URL, session, environment, and resources for a runtime target; and, when you used a filesystem placement, its path and branch.
-- Actions and commands with exit status, results, and evidence paths; each variant and its delta from the candidate.
+- Actions and commands with exit status, results, and evidence paths; each variant and its delta from the candidate. When you waited on a precondition or retried, the time spent on setup, waiting, initial execution, and retries, taken from recorded timestamps, with any estimate or unmeasured duration marked.
 - The conclusion and its supporting observations, or the unresolved result with the hypotheses tested and untested.
 - Gaps, effects or authority you needed but did not have, retained state, and any question for the operator.
 
