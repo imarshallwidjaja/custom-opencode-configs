@@ -84,19 +84,24 @@ merge_json() {
   local tmpfile
 
   tmpfile="$(mktemp)"
-  jq -s '
-    .[0] as $base
-    | .[1] as $snippet
-    | ($base * $snippet)
-    | if ($snippet | has("plugin")) then
-        .plugin = (reduce (($base.plugin // []) + ($snippet.plugin // []))[] as $plugin ([]; if index($plugin) then . else . + [$plugin] end))
-      else
-        .
-      end
-  ' "${target_path}" "${snippet_path}" > "${tmpfile}"
+  jq -s '.[0] * .[1]' "${target_path}" "${snippet_path}" > "${tmpfile}"
   install -m 0644 "${tmpfile}" "${target_path}"
   rm -f "${tmpfile}"
 }
+
+if ! jq -se '
+  length == 1 and (.[0] |
+    type == "object" and
+    (has("plugin") or has("agent") | not) and
+    ((has("mcp") | not) or (.mcp |
+      type == "object" and (keys - ["servers"] == []) and
+      ((has("servers") | not) or (.servers | type == "object"))
+    ))
+  )
+' "${TARGET_JSON}" >/dev/null 2>&1; then
+  printf 'Expected a V2 profile in %s (plugins, agents, mcp.servers). Review your config and run ./scripts/install-profile.sh --apply before enabling bundles.\n' "${TARGET_JSON}" >&2
+  exit 1
+fi
 
 case "${SNIPPET_NAME}" in
   context-improved)
@@ -117,11 +122,6 @@ case "${SNIPPET_NAME}" in
     ;;
 esac
 
-if ! jq '.' "${TARGET_JSON}" >/dev/null 2>&1; then
-  printf 'Target config is not valid JSON: %s\n' "${TARGET_JSON}" >&2
-  exit 1
-fi
-
 backup_json "${TARGET_JSON}" "opencode.json"
 merge_json "${TARGET_JSON}" "${SNIPPET_FILE}"
 
@@ -136,7 +136,7 @@ fi
 printf 'Applied %s to %s\n' "${SNIPPET_NAME}" "${TARGET_JSON}"
 case "${SNIPPET_NAME}" in
   railway) printf 'The railway MCP reuses the Railway CLI sign-in; run `railway login` if it is not signed in.\n' ;;
-  atlassian) printf 'Run `opencode mcp auth atlassian` to complete the Atlassian OAuth sign-in, then restart Opencode.\n' ;;
+  atlassian) printf 'Open /mcps in OpenCode and select atlassian to complete the OAuth sign-in.\n' ;;
 esac
 if [[ -n "${BACKUP_DIR}" ]]; then
   printf 'Backed up the previous config to %s\n' "${BACKUP_DIR}"

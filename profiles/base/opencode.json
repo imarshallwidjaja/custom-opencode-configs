@@ -1,46 +1,51 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "snapshot": false,
-  "autoupdate": false,
-  "disabled_providers": [
-    "amazon-bedrock"
+  "snapshots": false,
+  "update": "disable",
+  "policies": [
+    {
+      "action": "provider.use",
+      "resource": "amazon-bedrock",
+      "effect": "deny"
+    }
   ],
-  "small_model": "openai/gpt-6.1-sol",
-  "agent": {
+  "model": "openai/gpt-6.3-astra",
+  "agents": {
     "explore": {
-      "disable": true
+      "disabled": true
+    },
+    "title": {
+      "model": "openai/gpt-6.2-sol"
     },
     "compaction": {
-      "model": "openai/gpt-6.1-sol",
-      "variant": "low"
-    },
-    "magic-compact-summarizer": {
-      "model": "openai/gpt-6.1-sol",
-      "variant": "low"
+      "model": "openai/gpt-6.2-sol#low"
     }
   },
-  "plugin": [
-    "oc-arkive@7.0.0",
-    "oc-multi-imagegen@2.0.0",
-    "arkive-compact@1.3.1"
+  "plugins": [
+    "oc-arkive@8.0.0",
+    "oc-multi-imagegen@3.0.0"
   ],
-  "compaction": {
-    "auto": false,
-    "prune": false
+  "experimental": {
+    "subagent_depth": 2
   },
-  "provider": {
+  "compaction": {
+    "auto": true
+  },
+  "providers": {
     "openai": {
-      "options": {
+      "settings": {
         "headerTimeout": 60000,
         "chunkTimeout": 1800000
       }
     }
   },
   "mcp": {
-    "context7": {
-      "type": "remote",
-      "url": "https://mcp.context7.com/mcp",
-      "enabled": false
+    "servers": {
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp",
+        "disabled": true
+      }
     }
   }
 }

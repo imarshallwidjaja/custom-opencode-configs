@@ -1,15 +1,17 @@
 {
   "mcp": {
-    "chrome-devtools": {
-      "type": "local",
-      "command": [
-        "npx",
-        "-y",
-        "chrome-devtools-mcp@latest",
-        "--isolated=true",
-        "--category-extensions=true"
-      ],
-      "enabled": true
+    "servers": {
+      "chrome-devtools": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "chrome-devtools-mcp@latest",
+          "--isolated=true",
+          "--category-extensions=true"
+        ],
+        "disabled": false
+      }
     }
   }
 }

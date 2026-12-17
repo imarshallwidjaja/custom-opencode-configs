@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/imarshallwidjaja/agent-hive/v7.0.0/packages/opencode-hive/schema/agent_hive.schema.json",
+  "$schema": "https://raw.githubusercontent.com/imarshallwidjaja/agent-hive/v8.0.0/packages/opencode-hive/schema/agent_hive.schema.json",
   "enableToolsFor": [],
   "disableSkills": [],
   "agentMode": "dedicated",
@@ -79,16 +79,22 @@
       "model": "openai/gpt-6.1-terra",
       "variant": "xhigh"
     },
+    "forager-capable": {
+      "baseAgent": "forager-worker",
+      "description": "Use upfront when the required outcome is defined but implementation must choose a consequential route that couples at least two of these boundaries: observable contracts and consumers, persisted state or migration, concurrency or atomicity, subsystem ownership, or runtime reconciliation and evidence. Also use when one such boundary has several plausible designs that are expensive to reverse. Work whose approach is already settled, including substantial review remediation, stays with forager-worker. When inspection leaves genuine uncertainty about whether these criteria apply, choose forager-capable.",
+      "model": "openai/gpt-6.3-astra",
+      "variant": "xhigh"
+    },
     "forager-smart": {
       "baseAgent": "forager-worker",
-      "description": "Exception only, not a default for hard-looking work. Dispatch only when (a) a forager-worker attempt on this same change returned a substantive dead end on the approach itself, not an infrastructure failure, interruption, or recovery need, or (b) before any attempt, you can name in the handoff the specific reasoning obstacle a medium-effort worker would likely get wrong. State, concurrency, coupled invariants, review remediation, recovery or adoption, long prompts, unknown mechanisms, and ordinary uncertainty do not qualify by themselves; they go to forager-worker. Standalone investigation and verify-only work go to forager-investigator.",
-      "model": "openai/gpt-6.1-sol",
+      "description": "Use after forager-worker or forager-capable reaches a substantive dead end on the approach, or upfront when the assignment names a specific exceptional obstacle: conflicting binding invariants, a novel algorithm or protocol with no applicable local pattern, or several approaches that cannot be cheaply falsified. It owns replacing or deriving the approach. Ordinary difficult implementation, review remediation, unfamiliar code, failing tests, concurrency, long context, and task importance do not qualify by themselves.",
+      "model": "openai/gpt-6.3-astra",
       "variant": "xhigh"
     },
     "forager-documents": {
       "baseAgent": "forager-worker",
       "description": "Use when the main deliverable is documentation, operator guidance, specs, or other substantial prose. forager-worker still owns code changes where documentation is incidental. A diagnostic or verification report goes to forager-investigator, because the reasoning behind the findings, not the prose format, decides the route.",
-      "model": "openai/gpt-6.1-terra",
+      "model": "openai/gpt-6.2-sol",
       "variant": "xhigh",
       "autoLoadSkills": [
         "unslop",
@@ -98,7 +104,7 @@
     "forager-ui": {
       "baseAgent": "forager-worker",
       "description": "Use when the main change is user-visible interface behavior, layout, styling, accessibility, React or component state, or UX polish. forager-worker still owns backend work and incidental UI text. Do not dispatch for review-only tasks.",
-      "model": "openai/gpt-6.1-sol",
+      "model": "openai/gpt-6.2-sol",
       "variant": "medium",
       "autoLoadSkills": [
         "modern-web-guidance",
@@ -107,8 +113,8 @@
     },
     "forager-browser": {
       "baseAgent": "forager-investigator",
-      "description": "Use only when browser operation is the main assignment: carry out a defined interaction, reproduce a specified visible symptom, or capture what the interface shows. Use the available browser tools, not whole-desktop control, and report the steps and observed evidence. Do not select this agent merely because the product has a UI, a test uses Playwright, or an investigation may need a screenshot. Use forager-investigator when the cause or the right check is unclear.",
-      "model": "openai/gpt-6.1-terra",
+      "description": "Use only when operating a browser or computer interface is the main assignment: carry out a defined interaction, reproduce a specified visible symptom, or capture what the interface shows. Use the available browser tools, not whole-desktop control, and report the steps and observed evidence. Do not select this agent merely because the product has a UI, a test uses Playwright, or an investigation may need a screenshot. Use forager-investigator when the cause or the right check is unclear.",
+      "model": "openai/gpt-6.3-astra",
       "variant": "xhigh"
     },
     "forager-qa": {
@@ -118,7 +124,7 @@
     "adversarial-plan-reviewer": {
       "baseAgent": "plan-reviewer",
       "description": "Dispatch in addition to plan-reviewer when the plan has irreversible steps, conflicting requirements, dependency races, or a worker is likely to execute the wrong thing; do not replace that pass. Tell it this is an adversarial pass. Look for evidence the handoff cannot be executed as written.",
-      "model": "openai/gpt-6.1-terra",
+      "model": "openai/gpt-6.3-astra",
       "variant": "high",
       "autoLoadSkills": [
         "adversarial-review"
@@ -127,7 +133,7 @@
     "ui-reviewer": {
       "baseAgent": "code-reviewer",
       "description": "Use when the primary review risk is user-visible behavior, accessibility, responsive layout, frontend state, visual regression, or design-system fit. code-reviewer still owns general correctness and backend review. After a behavior-changing UI diff, also dispatch adversarial-code-reviewer; do not replace this pass.",
-      "model": "openai/gpt-6.1-terra",
+      "model": "openai/gpt-6.3-astra",
       "variant": "high",
       "autoLoadSkills": [
         "modern-web-guidance",
@@ -137,7 +143,7 @@
     "documentation-reviewer": {
       "baseAgent": "code-reviewer",
       "description": "Use when the diff is mostly prose: setup flow, operator guidance, terminology, or human-facing documentation. code-reviewer still owns diffs whose primary risk is code correctness, even if docs changed too. When operators will treat the docs as a contract, also dispatch adversarial-documentation-reviewer; do not replace this pass.",
-      "model": "openai/gpt-6.1-terra",
+      "model": "openai/gpt-6.3-astra",
       "variant": "xhigh",
       "autoLoadSkills": [
         "unslop",
@@ -147,7 +153,7 @@
     "adversarial-documentation-reviewer": {
       "baseAgent": "code-reviewer",
       "description": "Dispatch in addition to documentation-reviewer when operators will treat the docs as the install, deploy, or recovery contract; do not replace that pass. Tell it this is an adversarial pass. Check guidance against evidence.",
-      "model": "openai/gpt-6.1-terra",
+      "model": "openai/gpt-6.3-astra",
       "variant": "xhigh",
       "autoLoadSkills": [
         "adversarial-review",
@@ -158,7 +164,7 @@
     "adversarial-code-reviewer": {
       "baseAgent": "code-reviewer",
       "description": "Dispatch in addition to code-reviewer or ui-reviewer when an implementation changes public contracts, persistence, authorization, concurrency, state transitions, destructive behavior, or other failure-sensitive logic; also use when the first review reports unresolved correctness risk. Skip routine, localized behavior changes with focused verification. Tell it this is an adversarial second pass. Probe false assumptions, missing edge cases, invalid state, and contract breaks.",
-      "model": "openai/gpt-6.1-terra",
+      "model": "openai/gpt-6.3-astra",
       "variant": "max",
       "autoLoadSkills": [
         "adversarial-review"
@@ -166,8 +172,8 @@
     },
     "complexity-reviewer": {
       "baseAgent": "simplicity-reviewer",
-      "description": "Dispatch alongside simplicity-reviewer, not as its replacement, for a bounded complexity pass on a diff or named scope: when the operator explicitly requests a bounded complexity review, or as a seat of the minimal-change council. Never use it as a routine or automatic extra review pass. Assign this reviewer coverage context; do not widen into a repository audit. The orchestrator owns triage and deduplication of findings.",
-      "model": "openai/gpt-6.1-terra",
+      "description": "Dispatch alongside simplicity-reviewer, not as its replacement, for a bounded pass. Assign this reviewer coverage context; do not widen into a repository audit. Orchestrator owns the triaging and deduplication of findings.",
+      "model": "openai/gpt-6.3-astra",
       "variant": "max",
       "autoLoadSkills": [
         "complexity-review"
@@ -176,7 +182,7 @@
     "adversarial-simplicity-reviewer": {
       "baseAgent": "simplicity-reviewer",
       "description": "Dispatch in addition to simplicity-reviewer when an implementation introduces or expands abstractions, helpers, configuration, flags, adapters, validation layers, fallback paths, or branching; also use when the diff is materially larger than the requested behavior appears to require. Tell it this is an adversarial pass. Look for deletions and consolidation that preserve behavior.",
-      "model": "openai/gpt-6.1-terra",
+      "model": "openai/gpt-6.3-astra",
       "variant": "max",
       "autoLoadSkills": [
         "adversarial-review"
@@ -185,13 +191,13 @@
     "approach-advisor-xhigh-reasoning": {
       "baseAgent": "approach-advisor",
       "description": "Use when a concrete decision would change architecture, persistence, deployment, or integration boundaries. approach-advisor still owns local tradeoffs. If no boundary-changing decision is on the table, stay with approach-advisor. When the route is costly to reverse or competing routes remain, also dispatch adversarial-approach-advisor.",
-      "model": "openai/gpt-6.1-sol",
+      "model": "openai/gpt-6.3-astra",
       "variant": "xhigh"
     },
     "adversarial-approach-advisor": {
       "baseAgent": "approach-advisor",
       "description": "Dispatch in addition to approach-advisor when the chosen route is costly to reverse, or competing routes remain plausible; do not replace that pass. Tell it this is an adversarial pass. Challenge the architecture, migration, persistence, deployment, or integration route.",
-      "model": "openai/gpt-6.1-terra",
+      "model": "openai/gpt-6.3-astra",
       "variant": "xhigh",
       "autoLoadSkills": [
         "adversarial-review"
@@ -200,7 +206,7 @@
     "ui-design-advisor": {
       "baseAgent": "approach-advisor",
       "description": "Use before planning when audience, information hierarchy, surface structure, interaction model, what the screen should emphasize, or design-system direction is still unresolved.",
-      "model": "openai/gpt-6.1-sol",
+      "model": "openai/gpt-6.3-astra",
       "variant": "high",
       "autoLoadSkills": [
         "stop-design-slop",
@@ -209,19 +215,19 @@
     }
   },
   "taskTraceSummarizer": {
-    "model": "openai/gpt-6.1-sol",
+    "model": "openai/gpt-6.2-sol",
     "variant": "low"
   },
   "agents": {
     "hive-master": {
-      "model": "openai/gpt-6.1-sol",
+      "model": "openai/gpt-6.3-astra",
       "autoLoadSkills": [
         "parallel-exploration"
       ],
       "variant": "high"
     },
     "architect-planner": {
-      "model": "openai/gpt-6.1-sol",
+      "model": "openai/gpt-6.3-astra",
       "autoLoadSkills": [
         "brainstorming",
         "writing-plans",
@@ -231,7 +237,7 @@
       "variant": "high"
     },
     "swarm-orchestrator": {
-      "model": "openai/gpt-6.1-sol",
+      "model": "openai/gpt-6.3-astra",
       "autoLoadSkills": [
         "dispatching-parallel-agents",
         "parallel-exploration",
@@ -240,7 +246,7 @@
       "variant": "high"
     },
     "scout-researcher": {
-      "model": "openai/gpt-6.1-sol",
+      "model": "openai/gpt-6.2-sol",
       "description": "Search agent for bounded evidence retrieval from source, documentation, logs, and counts. Independent search questions should be decomposed and fanned out across parallel dispatches rather than folded into one call. Causal diagnosis and experiments go to forager-investigator, and Hive session or worktree forensics to hive-helper.",
       "autoLoadSkills": [
         "cymbal"
@@ -248,15 +254,15 @@
       "variant": "low"
     },
     "forager-worker": {
-      "model": "openai/gpt-6.1-sol",
-      "description": "Default for every named implementation, fix, refactor, integration, review remediation, and recovery or adoption of an interrupted writer's work, including backend, API, multi-file, stateful, concurrent, and coupled-invariant changes, with the diagnosis and verification needed to finish it. Standalone investigation or verify-only work goes to forager-investigator. A failing test, a long handoff, review findings, recovery, or a change touching state or concurrency do not escalate. Escalate to forager-smart only under its stated conditions.",
+      "model": "openai/gpt-6.2-sol",
+      "description": "Default implementation owner when the assignment, accepted findings, or repository patterns already determine the implementation approach. Owns features, fixes, refactors, integration, recovery, adoption, review remediation, and migrations, including multi-file, stateful, concurrent, and cross-package work, when it is applying a settled design or prescribed correction. Use forager-capable when implementation must still choose a consequential route across coupled boundaries. Use forager-smart only under its named-obstacle criteria. Standalone investigation and verify-only work go to forager-investigator.",
       "autoLoadSkills": [
         "verification"
       ],
       "variant": "medium"
     },
     "forager-investigator": {
-      "model": "openai/gpt-6.1-sol",
+      "model": "openai/gpt-6.3-astra",
       "description": "Default for standalone diagnosis, experiments, stocktakes requiring judgment, and verify-only work when the cause, the right check, or the best specialist is unclear. Choose the evidence needed, run a focused probe when reading is insufficient, and report what the evidence establishes. Pick forager-qa or forager-browser only when the assignment clearly fits their scope. Diagnosis coupled to an authorized fix stays with its implementation owner. Bounded retrieval goes to scout-researcher, Hive session or worktree forensics to hive-helper, and architecture or tradeoff decisions to the advisors.",
       "autoLoadSkills": [
         "verification",
@@ -265,47 +271,56 @@
       "variant": "high"
     },
     "hive-helper": {
-      "model": "openai/gpt-6.1-sol",
+      "model": "openai/gpt-6.2-sol",
       "autoLoadSkills": [],
       "variant": "medium"
     },
     "plan-reviewer": {
-      "model": "openai/gpt-6.1-terra",
+      "model": "openai/gpt-6.3-astra",
       "description": "Plan reviewer. When the plan has irreversible steps, conflicting requirements, or a likely worker misdirect, also dispatch adversarial-plan-reviewer; do not replace this pass.",
       "autoLoadSkills": [],
       "variant": "high"
     },
     "code-reviewer": {
-      "model": "openai/gpt-6.1-terra",
+      "model": "openai/gpt-6.3-astra",
       "description": "Code reviewer. Also dispatch adversarial-code-reviewer when an implementation changes public contracts, persistence, authorization, concurrency, state transitions, destructive behavior, or other failure-sensitive logic, or when this review reports unresolved correctness risk. Skip the adversarial pass for routine, localized behavior changes with focused verification.",
       "autoLoadSkills": [],
       "variant": "max"
     },
     "simplicity-reviewer": {
-      "model": "openai/gpt-6.1-terra",
+      "model": "openai/gpt-6.3-astra",
       "description": "Simplicity reviewer. Also dispatch adversarial-simplicity-reviewer when an implementation introduces or expands abstractions, helpers, configuration, flags, adapters, validation layers, fallback paths, or branching, or when the diff is materially larger than the requested behavior appears to require.",
       "autoLoadSkills": [],
       "variant": "max"
     },
     "approach-advisor": {
-      "model": "openai/gpt-6.1-sol",
+      "model": "openai/gpt-6.3-astra",
       "description": "Approach advisor. When the route is costly to reverse or competing routes remain, also dispatch adversarial-approach-advisor; do not replace this pass.",
       "autoLoadSkills": [],
       "variant": "high"
     },
     "vulnerability-reviewer": {
-      "model": "openai/gpt-6.1-terra",
+      "model": "openai/gpt-6.3-astra",
       "description": "Vulnerability reviewer. Default for application-security review focused on evidenced attacker-to-impact paths and root-cause triage.",
       "autoLoadSkills": [],
       "variant": "max"
     },
     "hive-builder": {
-      "model": "openai/gpt-6.1-sol",
+      "model": "openai/gpt-6.3-astra",
       "autoLoadSkills": [
         "parallel-exploration",
-        "dispatching-parallel-agents"
+        "dispatching-parallel-agents",
+        "verification"
       ],
       "variant": "high"
+    },
+    "dash-reviewer": {
+      "model": "openai/gpt-6.3-astra",
+      "variant": "xhigh"
+    },
+    "vulnerability-review-primary": {
+      "model": "openai/gpt-6.3-astra",
+      "variant": "max"
     }
   }
 }

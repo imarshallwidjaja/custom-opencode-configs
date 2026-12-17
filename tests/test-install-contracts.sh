@@ -42,8 +42,8 @@ HIVE_BUNDLED_NAMES="humanizer modern-web-guidance stop-design-slop stop-slop uns
 # Personal skills the Cursor installer copies into the agents dir when CURSOR_INSTALL_PERSONAL_SKILLS=1.
 PERSONAL_SKILL_NAMES="explain-for-ivan ivan-writing"
 HIVE_RETIRED_NAME=writing-policy
-OPENCODE_HIVE_BUNDLED_NAMES="adversarial-review agents-md-mastery black-box-testing brainstorming code-design-principles complexity-audit complexity-review context-engineering council dispatching-parallel-agents executing-plans grilling hive-config how humanizer modern-web-guidance orchestrating-ad-hoc-work parallel-exploration pr-writing project-verification security-audit sharpening starting-ad-hoc-implementation stop-design-slop stop-slop systematic-debugging test-driven-development test-quality unslop verification why writing-for-agents writing-for-humans writing-plans"
-OPENCODE_RETIRED_NAMES="writing-policy code-reviewer docker-mastery verification-before-completion verification-reviewer ast-grep using-git-worktrees finishing-a-development-branch consolidate-test-suites root-cause-finder context-mode background-delegation"
+OPENCODE_HIVE_BUNDLED_NAMES="adversarial-review agents-md-mastery black-box-testing brainstorming code-design-principles complexity-review context-engineering council dispatching-parallel-agents executing-plans grilling hill-climbing hive-config how humanizer modern-web-guidance orchestrating-ad-hoc-work parallel-exploration pr-writing project-verification security-audit sharpening starting-ad-hoc-implementation stop-design-slop stop-slop systematic-debugging test-driven-development test-quality unslop verification why writing-for-agents writing-for-humans writing-plans"
+OPENCODE_RETIRED_NAMES="writing-policy code-reviewer docker-mastery verification-before-completion verification-reviewer ast-grep using-git-worktrees finishing-a-development-branch consolidate-test-suites root-cause-finder context-mode background-delegation complexity-audit"
 OPENCODE_SHADOW_NAMES="${OPENCODE_HIVE_BUNDLED_NAMES} ${OPENCODE_RETIRED_NAMES}"
 
 stub_canonical_skill_tree() {
@@ -266,7 +266,6 @@ SKILL
   mkdir -p "${REPO_FIXTURE}/profiles/base"
   echo '{"source":"profiles/base/opencode.json"}' > "${REPO_FIXTURE}/profiles/base/opencode.json"
   echo '{"source":"profiles/base/agent_hive.json"}' > "${REPO_FIXTURE}/profiles/base/agent_hive.json"
-  cp "${BASELINE_PWD}/profiles/base/tui.json" "${REPO_FIXTURE}/profiles/base/tui.json"
   mkdir -p "${REPO_FIXTURE}/profiles/base/plugins"
   printf '%s\n' '// fixture shell-agents' > "${REPO_FIXTURE}/profiles/base/plugins/shell-agents.js"
   cp -a "${BASELINE_PWD}/profiles/base/snippet" "${REPO_FIXTURE}/profiles/base/snippet"
@@ -280,7 +279,6 @@ SKILL
   # Copy real scripts so BASH_SOURCE resolves the fixture root.
   cp "${BASELINE_PWD}/scripts/cursor-assets.sh" "${REPO_FIXTURE}/scripts/cursor-assets.sh"
   cp "${BASELINE_PWD}/scripts/install-profile.sh" "${REPO_FIXTURE}/scripts/install-profile.sh"
-  cp "${BASELINE_PWD}/scripts/merge-tui-plugin.py" "${REPO_FIXTURE}/scripts/merge-tui-plugin.py"
   if [[ -f "${BASELINE_PWD}/scripts/sync-engineering-judgment.py" ]]; then
     cp "${BASELINE_PWD}/scripts/sync-engineering-judgment.py" "${REPO_FIXTURE}/scripts/sync-engineering-judgment.py"
   fi
@@ -368,7 +366,7 @@ cursor_target_unmodified() {
 
 opencode_target_unmodified() {
   local dir="$1"
-  [[ ! -e "${dir}/opencode.json" && ! -e "${dir}/agent_hive.json" && ! -e "${dir}/tui.json" && ! -e "${dir}/AGENTS.md" && ! -e "${dir}/agents" && ! -e "${dir}/commands" && ! -e "${dir}/skills" && ! -e "${dir}/snippet" && ! -e "${dir}/.backup" ]]
+  [[ ! -e "${dir}/opencode.json" && ! -e "${dir}/agent_hive.json" && ! -e "${dir}/AGENTS.md" && ! -e "${dir}/agents" && ! -e "${dir}/commands" && ! -e "${dir}/skills" && ! -e "${dir}/snippet" && ! -e "${dir}/.backup" ]]
 }
 
 replace_fixture_text() {
@@ -390,6 +388,22 @@ PY
 # Ensure fresh fixture
 build_fixture
 
+# Keep host checks deterministic even on machines without OpenCode.
+host_bin="${TMPDIR}/host-bin"
+mkdir -p "${host_bin}"
+cat > "${host_bin}/opencode" <<'HOST'
+#!/bin/sh
+[ "$1" = --version ] || exit 2
+if [ "${TEST_OPENCODE_VERSION:-}" = broken ]; then
+  echo 'binary unavailable' >&2
+  exit 3
+fi
+printf '%s\n' "${TEST_OPENCODE_VERSION:-opencode v2.5.1}"
+HOST
+chmod +x "${host_bin}/opencode"
+export PATH="${host_bin}:${PATH}"
+unset TEST_OPENCODE_VERSION
+
 # CLI entry points must not reach installation, validation, or hooks.
 printf '=== OpenCode installer argument safety ===\n'
 cli_scope="${TMPDIR}/installer-cli"
@@ -404,6 +418,17 @@ exit 1
 HOOK
 chmod +x "${TMPDIR}/cli-bin/cymbal"
 cli_before="$(snapshot_tree "${cli_scope}")"
+for unsupported in 'opencode v2.5.0' 'opencode v2.4.10' 'opencode v3.0.0' 'unrecognized' broken; do
+  if ! TEST_OPENCODE_VERSION="${unsupported}" HOME="${cli_scope}/home" PATH="${host_bin}:${TMPDIR}/cli-bin:/usr/bin:/bin" \
+    OPENCODE_CONFIG_DIR="${cli_scope}/target" AGENTS_SKILLS_DIR="${cli_scope}/shared" \
+    bash "${INSTALL_HELPER}" --apply >"${TMPDIR}/cli-output" 2>&1 \
+    && grep -Fq 'OpenCode 2.x >= 2.5.1 required' "${TMPDIR}/cli-output" \
+    && [[ "${cli_before}" == "$(snapshot_tree "${cli_scope}")" ]]; then
+    pass "host preflight: ${unsupported} refused before writes and hooks"
+  else
+    fail "host preflight: ${unsupported} was accepted or mutated the install"
+  fi
+done
 for cli_case in preview help unknown positional empty duplicate-apply duplicate-help conflict reverse-conflict extra; do
   case "${cli_case}" in
     preview) set -- ; expected=0; marker='Would install' ;;
@@ -434,6 +459,46 @@ for cli_case in preview help unknown positional empty duplicate-apply duplicate-
 done
 set --
 
+legacy_tui="${TMPDIR}/legacy-tui"
+mkdir -p "${legacy_tui}"
+printf '%s\n' '{"theme":"custom","plugin":["arkive-compact@1.3.1"]}' > "${legacy_tui}/tui.json"
+cp "${legacy_tui}/tui.json" "${TMPDIR}/tui-original"
+for action in preview apply; do
+  set --
+  if [[ "${action}" == apply ]]; then set -- --apply; fi
+  status=0
+  OPENCODE_CONFIG_DIR="${legacy_tui}" PATH="${host_bin}:/usr/bin:/bin" \
+    bash "${INSTALL_HELPER}" "$@" >"${TMPDIR}/tui-${action}.log" 2>&1 || status=$?
+  if [[ "${action}" == preview ]]; then
+    [[ ! -e "${legacy_tui}/opencode.json" ]] || fail "tui.json preview installed the profile"
+  else
+    cmp -s "${REPO_FIXTURE}/profiles/base/opencode.json" "${legacy_tui}/opencode.json" || fail "tui.json blocked the managed install"
+  fi
+  if [[ "${status}" == 1 ]] && grep -F 'decision needed:' "${TMPDIR}/tui-${action}.log" | grep -Fq "${legacy_tui}/tui.json" \
+    && cmp -s "${TMPDIR}/tui-original" "${legacy_tui}/tui.json" && [[ ! -e "${legacy_tui}/cli.json" ]]; then
+    pass "${action}: preserved and reported leftover tui.json"
+  else
+    fail "${action}: expected a tui.json decision without editing terminal settings"
+  fi
+done
+printf '%s\n' '{"theme":"existing"}' > "${legacy_tui}/cli.json"
+cp "${legacy_tui}/cli.json" "${TMPDIR}/cli-original"
+for action in preview apply; do
+  set --
+  if [[ "${action}" == apply ]]; then set -- --apply; fi
+  if OPENCODE_CONFIG_DIR="${legacy_tui}" PATH="${host_bin}:/usr/bin:/bin" \
+    bash "${INSTALL_HELPER}" "$@" >"${TMPDIR}/cli-${action}.log" 2>&1 \
+    && ! grep -Fq 'decision needed:' "${TMPDIR}/cli-${action}.log" \
+    && cmp -s "${TMPDIR}/tui-original" "${legacy_tui}/tui.json" \
+    && cmp -s "${TMPDIR}/cli-original" "${legacy_tui}/cli.json"; then
+    pass "${action}: existing cli.json leaves both terminal files alone without a decision"
+  else
+    fail "${action}: existing cli.json should suppress the tui.json decision and preserve both files"
+  fi
+done
+set --
+sandbox_agents_skills
+
 # Every current or retired Hive name is preserved and reported in both roots.
 printf '\n=== OpenCode Hive shadow classification ===\n'
 shadow_scope="${TMPDIR}/hive-shadows"
@@ -446,14 +511,14 @@ for shadow_name in ${OPENCODE_SHADOW_NAMES}; do
 done
 shadow_before="$(snapshot_tree "${shadow_scope}")"
 shadow_status=0
-HOME="${shadow_scope}/home" PATH=/usr/bin:/bin OPENCODE_CONFIG_DIR="${shadow_scope}/target" AGENTS_SKILLS_DIR="${shadow_scope}/shared" \
+HOME="${shadow_scope}/home" PATH="${host_bin}:/usr/bin:/bin" OPENCODE_CONFIG_DIR="${shadow_scope}/target" AGENTS_SKILLS_DIR="${shadow_scope}/shared" \
   bash "${INSTALL_HELPER}" >"${TMPDIR}/hive-shadow-preview.log" 2>&1 || shadow_status=$?
 [[ "${shadow_status}" -eq 1 && "${shadow_before}" == "$(snapshot_tree "${shadow_scope}")" ]] \
   && pass "Hive shadow preview exits 1 without mutation" || fail "Hive shadow preview status or preservation"
 for shadow_mode in preview apply; do
   if [[ "${shadow_mode}" == apply ]]; then
     shadow_status=0
-    HOME="${shadow_scope}/home" PATH=/usr/bin:/bin OPENCODE_CONFIG_DIR="${shadow_scope}/target" AGENTS_SKILLS_DIR="${shadow_scope}/shared" \
+    HOME="${shadow_scope}/home" PATH="${host_bin}:/usr/bin:/bin" OPENCODE_CONFIG_DIR="${shadow_scope}/target" AGENTS_SKILLS_DIR="${shadow_scope}/shared" \
       bash "${INSTALL_HELPER}" --apply >"${TMPDIR}/hive-shadow-apply.log" 2>&1 || shadow_status=$?
     [[ "${shadow_status}" -eq 1 && -f "${shadow_scope}/target/agent_hive.json" ]] \
       && pass "Hive shadow apply completes managed install then exits 1" || fail "Hive shadow apply aggregate exit"
@@ -481,7 +546,7 @@ if [[ -x "${CURSOR_HELPER}" ]]; then pass "cursor-assets.sh exists and is execut
 if [[ -x "${INSTALL_HELPER}" ]]; then pass "install-profile.sh exists and is executable"; else fail "install-profile.sh missing or not executable"; fi
 if [[ -f "${BASELINE_PWD}/profiles/base/opencode.json" && -f "${BASELINE_PWD}/profiles/base/agent_hive.json" ]]; then pass "base payloads live under profiles/base"; else fail "base payloads missing from profiles/base"; fi
 # Tracked files only: a maintainer's ignored local opencode.json override is not shipped.
-if [[ -z "$(git -C "${BASELINE_PWD}" ls-files -- opencode.json agent_hive.json tui.json)" ]]; then pass "repository root ships no auto-discovered config payloads"; else fail "repository root still tracks config payloads"; fi
+if [[ -z "$(git -C "${BASELINE_PWD}" ls-files -- opencode.json agent_hive.json cli.json)" ]]; then pass "repository root ships no auto-discovered config payloads"; else fail "repository root still tracks config payloads"; fi
 if [[ -f "${BASELINE_PWD}/.apm/prompts/reflect.prompt.md" ]]; then pass "canonical shared reflect prompt exists"; else fail "canonical shared reflect prompt missing"; fi
 if [[ ! -e "${BASELINE_PWD}/.apm/cursor/commands/reflect.md" ]]; then pass "stale Cursor reflect duplicate is absent"; else fail "stale Cursor reflect duplicate still exists"; fi
 if [[ -f "${BASELINE_PWD}/.apm/cursor/skills/agents-md-mastery/SKILL.md" ]]; then pass "Cursor agents-md-mastery skill exists"; else fail "Cursor agents-md-mastery skill missing"; fi
@@ -894,9 +959,9 @@ chmod +x "${optional_bin}/uvx" "${optional_bin}/cymbal"
 cat > "${optional_target}/opencode.json" <<'JSON'
 {
   "mcp": {
-    "unrelated": {
-      "type": "local",
-      "command": ["unrelated-server"]
+    "servers": {
+      "context7": {"type": "remote", "url": "https://mcp.context7.com/mcp", "disabled": true},
+      "unrelated": {"type": "local", "command": ["unrelated-server"]}
     }
   }
 }
@@ -911,7 +976,7 @@ if PATH="${optional_bin}:/usr/bin:/bin" CYMBAL_HOOK_LOG="${TMPDIR}/cymbal-hook.l
 else
   fail "0a: context-improved install with Cymbal should succeed"
 fi
-if jq -e '(.mcp.unrelated.command == ["unrelated-server"]) and (.mcp.ast_grep.command == ["uvx", "--from", "git+https://github.com/ast-grep/ast-grep-mcp", "--with", "fastmcp", "ast-grep-server"]) and (.mcp.context7.enabled == true) and (.mcp.context7.headers.CONTEXT7_API_KEY == "{file:secrets/context7}")' "${optional_target}/opencode.json" >/dev/null; then
+if jq -e '(.mcp.servers.unrelated.command == ["unrelated-server"]) and (.mcp.servers.ast_grep.command == ["uvx", "--from", "git+https://github.com/ast-grep/ast-grep-mcp", "--with", "fastmcp", "ast-grep-server"]) and (.mcp.servers.context7.disabled == false) and (.mcp.servers.context7.url == "https://mcp.context7.com/mcp") and (.mcp.servers.context7.headers.CONTEXT7_API_KEY == "{file:secrets/context7}")' "${optional_target}/opencode.json" >/dev/null; then
   pass "0b: context-improved preserves unrelated MCPs and adds context tools"
 else
   fail "0b: context-improved preserves unrelated MCPs and adds context tools"
@@ -927,7 +992,7 @@ exit 23
 SH
 printf '{}\n' > "${optional_target_failing_cymbal}/opencode.json"
 printf '{}\n' > "${optional_target_failing_cymbal}/agent_hive.json"
-if PATH="${optional_bin}:/usr/bin:/bin" OPENCODE_CONFIG_DIR="${optional_target_failing_cymbal}" OPENCODE_OPTIONAL_SKIP_BACKUP=1 bash "${BASELINE_PWD}/scripts/enable-optional.sh" context-improved >/dev/null 2>"${TMPDIR}/optional-failing-cymbal.err" && grep -q 'Warning: failed to install optional Cymbal OpenCode hook.' "${TMPDIR}/optional-failing-cymbal.err" && jq -e '(.mcp.ast_grep.command == ["uvx", "--from", "git+https://github.com/ast-grep/ast-grep-mcp", "--with", "fastmcp", "ast-grep-server"]) and (.mcp.context7.enabled == true)' "${optional_target_failing_cymbal}/opencode.json" >/dev/null; then
+if PATH="${optional_bin}:/usr/bin:/bin" OPENCODE_CONFIG_DIR="${optional_target_failing_cymbal}" OPENCODE_OPTIONAL_SKIP_BACKUP=1 bash "${BASELINE_PWD}/scripts/enable-optional.sh" context-improved >/dev/null 2>"${TMPDIR}/optional-failing-cymbal.err" && grep -q 'Warning: failed to install optional Cymbal OpenCode hook.' "${TMPDIR}/optional-failing-cymbal.err" && jq -e '(.mcp.servers.ast_grep.command == ["uvx", "--from", "git+https://github.com/ast-grep/ast-grep-mcp", "--with", "fastmcp", "ast-grep-server"]) and (.mcp.servers.context7.disabled == false)' "${optional_target_failing_cymbal}/opencode.json" >/dev/null; then
   pass "0c: failed Cymbal hook warns without failing or rolling back bundle"
 else
   fail "0c: failed Cymbal hook should warn without failing or rolling back bundle"
@@ -941,7 +1006,7 @@ td_missing_ah="${TMPDIR}/test-missing-ah"; mkdir -p "${td_missing_ah}"
 write_secret "${td_missing_ah}" context7
 printf '{"mcp":{}}\n' > "${td_missing_ah}/opencode.json"
 if PATH="${optional_bin}:/usr/bin:/bin" OPENCODE_CONFIG_DIR="${td_missing_ah}" OPENCODE_OPTIONAL_SKIP_BACKUP=1 bash "${BASELINE_PWD}/scripts/enable-optional.sh" context-improved >/dev/null 2>&1 \
-  && jq -e '(.mcp.ast_grep.command[0] == "uvx") and (.mcp.context7.enabled == true)' "${td_missing_ah}/opencode.json" >/dev/null \
+  && jq -e '(.mcp.servers.ast_grep.command[0] == "uvx") and (.mcp.servers.context7.disabled == false)' "${td_missing_ah}/opencode.json" >/dev/null \
   && [[ ! -e "${td_missing_ah}/agent_hive.json" ]]; then
   pass "0d: context-improved merges OpenCode MCPs without Agent Hive"
 else
@@ -957,7 +1022,7 @@ write_secret "${td_malformed_ah}" context7
 printf '{"mcp":{}}\n' > "${td_malformed_ah}/opencode.json"
 printf 'not json\n' > "${td_malformed_ah}/agent_hive.json"
 if PATH="${optional_bin}:/usr/bin:/bin" OPENCODE_CONFIG_DIR="${td_malformed_ah}" OPENCODE_OPTIONAL_SKIP_BACKUP=1 bash "${BASELINE_PWD}/scripts/enable-optional.sh" context-improved >/dev/null 2>&1 \
-  && jq -e '(.mcp.ast_grep.command[0] == "uvx") and (.mcp.context7.enabled == true)' "${td_malformed_ah}/opencode.json" >/dev/null \
+  && jq -e '(.mcp.servers.ast_grep.command[0] == "uvx") and (.mcp.servers.context7.disabled == false)' "${td_malformed_ah}/opencode.json" >/dev/null \
   && grep -Fqx 'not json' "${td_malformed_ah}/agent_hive.json"; then
   pass "0e: context-improved does not read or alter Agent Hive"
 else
@@ -995,11 +1060,43 @@ for secret_case in "${secret_cases[@]}"; do
   done
 done
 
+td_context7="${TMPDIR}/test-context7-only"
+write_secret "${td_context7}" context7
+cp "${BASELINE_PWD}/profiles/base/opencode.json" "${td_context7}/opencode.json"
+if OPENCODE_CONFIG_DIR="${td_context7}" bash "${BASELINE_PWD}/scripts/enable-optional.sh" mcp-context7-enabled >/dev/null \
+  && jq -e --slurpfile base "${BASELINE_PWD}/profiles/base/opencode.json" '
+    . == ($base[0] | .mcp.servers.context7.disabled = false
+                   | .mcp.servers.context7.headers = {"CONTEXT7_API_KEY":"{file:secrets/context7}"})
+  ' "${td_context7}/opencode.json" >/dev/null; then
+  pass "0f: standalone Context7 preserves the base URL, type and unrelated settings"
+else
+  fail "0f: standalone Context7 must only enable the existing server and add its secret reference"
+fi
+
+for legacy_key in mcp plugin agent; do
+  legacy_target="${TMPDIR}/test-legacy-${legacy_key}"
+  mkdir -p "${legacy_target}"
+  case "${legacy_key}" in
+    mcp) config='{"mcp":{"servers":{},"atlassian":{"enabled":false}}}' ;;
+    plugin) config='{"plugin":[]}' ;;
+    agent) config='{"agent":{}}' ;;
+  esac
+  printf '%s\n' "${config}" > "${legacy_target}/opencode.json"
+  before="$(snapshot_tree "${legacy_target}")"
+  if ! OPENCODE_CONFIG_DIR="${legacy_target}" bash "${BASELINE_PWD}/scripts/enable-optional.sh" atlassian >"${TMPDIR}/legacy-error" 2>&1 \
+    && grep -Fq 'install-profile.sh' "${TMPDIR}/legacy-error" \
+    && [[ "${before}" == "$(snapshot_tree "${legacy_target}")" ]]; then
+    pass "0f: legacy ${legacy_key} target refused before backup or merge"
+  else
+    fail "0f: legacy ${legacy_key} target must be preserved and directed to the installer"
+  fi
+done
+
 td_keenable="${TMPDIR}/test-keenable"; mkdir -p "${td_keenable}"
 write_secret "${td_keenable}" keenable
-printf '{"mcp":{"unrelated":{"type":"local","command":["unrelated-server"]}}}\n' > "${td_keenable}/opencode.json"
+printf '{"mcp":{"servers":{"unrelated":{"type":"local","command":["unrelated-server"]}}}}\n' > "${td_keenable}/opencode.json"
 if PATH="${optional_bin}:/usr/bin:/bin" OPENCODE_CONFIG_DIR="${td_keenable}" OPENCODE_OPTIONAL_SKIP_BACKUP=1 bash "${BASELINE_PWD}/scripts/enable-optional.sh" keenable >/dev/null \
-  && jq -e '(.mcp.unrelated.command == ["unrelated-server"]) and (.mcp.keenable == {"type": "remote", "url": "https://api.keenable.ai/mcp", "headers": {"X-API-Key": "{file:secrets/keenable}"}, "enabled": true})' "${td_keenable}/opencode.json" >/dev/null; then
+  && jq -e '(.mcp.servers.unrelated.command == ["unrelated-server"]) and (.mcp.servers.keenable == {"type": "remote", "url": "https://api.keenable.ai/mcp", "headers": {"X-API-Key": "{file:secrets/keenable}"}, "disabled": false})' "${td_keenable}/opencode.json" >/dev/null; then
   pass "0f: keenable enables the remote MCP with a relative secret-file header"
 else
   fail "0f: keenable enables the remote MCP with a relative secret-file header"
@@ -1007,7 +1104,7 @@ fi
 
 # Railway reuses the Railway CLI sign-in and Atlassian uses Opencode's MCP OAuth; neither reads a secret file.
 td_railway="${TMPDIR}/test-railway"; mkdir -p "${td_railway}"
-printf '{"mcp":{"unrelated":{"type":"local","command":["unrelated-server"]}}}\n' > "${td_railway}/opencode.json"
+printf '{"mcp":{"servers":{"unrelated":{"type":"local","command":["unrelated-server"]}}}}\n' > "${td_railway}/opencode.json"
 cp "${td_railway}/opencode.json" "${td_railway}/opencode.json.before"
 if ! PATH="${optional_bin}:/usr/bin:/bin" OPENCODE_CONFIG_DIR="${td_railway}" OPENCODE_OPTIONAL_SKIP_BACKUP=1 bash "${BASELINE_PWD}/scripts/enable-optional.sh" railway >/dev/null 2>"${td_railway}/err" \
   && grep -q 'Missing prerequisite on PATH: railway' "${td_railway}/err" \
@@ -1019,17 +1116,17 @@ fi
 railway_bin="${TMPDIR}/railway-bin"; mkdir -p "${railway_bin}"
 printf '#!/bin/sh\nexit 0\n' > "${railway_bin}/railway"; chmod +x "${railway_bin}/railway"
 if PATH="${railway_bin}:${optional_bin}:/usr/bin:/bin" OPENCODE_CONFIG_DIR="${td_railway}" OPENCODE_OPTIONAL_SKIP_BACKUP=1 bash "${BASELINE_PWD}/scripts/enable-optional.sh" railway >/dev/null \
-  && jq -e '(.mcp.unrelated.command == ["unrelated-server"]) and (.mcp.railway == {"type": "local", "command": ["railway", "mcp"], "enabled": true})' "${td_railway}/opencode.json" >/dev/null \
+  && jq -e '(.mcp.servers.unrelated.command == ["unrelated-server"]) and (.mcp.servers.railway == {"type": "local", "command": ["railway", "mcp"], "disabled": false})' "${td_railway}/opencode.json" >/dev/null \
   && [[ ! -e "${td_railway}/secrets" ]]; then
   pass "0f: railway adds the CLI-backed MCP and preserves unrelated MCPs"
 else
   fail "0f: railway must add the CLI-backed MCP and preserve unrelated MCPs"
 fi
 td_atlassian="${TMPDIR}/test-atlassian"; mkdir -p "${td_atlassian}"
-printf '{"mcp":{"unrelated":{"type":"local","command":["unrelated-server"]}}}\n' > "${td_atlassian}/opencode.json"
+printf '{"mcp":{"servers":{"unrelated":{"type":"local","command":["unrelated-server"]}}}}\n' > "${td_atlassian}/opencode.json"
 if PATH="${optional_bin}:/usr/bin:/bin" OPENCODE_CONFIG_DIR="${td_atlassian}" OPENCODE_OPTIONAL_SKIP_BACKUP=1 bash "${BASELINE_PWD}/scripts/enable-optional.sh" atlassian >"${td_atlassian}/out" \
-  && grep -q 'opencode mcp auth atlassian' "${td_atlassian}/out" \
-  && jq -e '(.mcp.unrelated.command == ["unrelated-server"]) and (.mcp.atlassian == {"type": "remote", "url": "https://mcp.atlassian.com/v2/mcp", "enabled": true})' "${td_atlassian}/opencode.json" >/dev/null \
+  && grep -q '/mcps.*atlassian' "${td_atlassian}/out" \
+  && jq -e '(.mcp.servers.unrelated.command == ["unrelated-server"]) and (.mcp.servers.atlassian == {"type": "remote", "url": "https://mcp.atlassian.com/v2/mcp", "disabled": false})' "${td_atlassian}/opencode.json" >/dev/null \
   && [[ ! -e "${td_atlassian}/secrets" ]]; then
   pass "0f: atlassian adds the OAuth remote MCP and names the sign-in command"
 else
@@ -1042,7 +1139,7 @@ printf '#!/bin/sh\nprintf "20250101-000000\\n"\n' > "${backup_bin}/date"
 printf '#!/bin/sh\nexit 0\n' > "${backup_bin}/npx"
 chmod +x "${backup_bin}/date" "${backup_bin}/npx"
 mkdir -p "${td_backup}/config"
-printf '{"mcp":{"unrelated":{"type":"local","command":["unrelated-server"]}}}\n' > "${td_backup}/config/opencode.json"
+printf '{"mcp":{"servers":{"unrelated":{"type":"local","command":["unrelated-server"]}}}}\n' > "${td_backup}/config/opencode.json"
 cp "${td_backup}/config/opencode.json" "${td_backup}/original.json"
 backup_ok=1
 PATH="${backup_bin}:${optional_bin}:/usr/bin:/bin" OPENCODE_CONFIG_DIR="${td_backup}/config" bash "${BASELINE_PWD}/scripts/enable-optional.sh" atlassian >"${td_backup}/first.out" 2>&1 || backup_ok=0
@@ -1131,7 +1228,7 @@ else
 fi
 
 td_ci_install="${TMPDIR}/test-context-improved-install"
-if ! PATH="${optional_bin}:/usr/bin:/bin" OPENCODE_CONFIG_DIR="${td_ci_install}" OPENCODE_AGENTS_PROFILE=shared-context-improved bash "${INSTALL_HELPER}" --apply >/dev/null 2>"${TMPDIR}/ci-install.err" \
+if ! PATH="${host_bin}:${optional_bin}:/usr/bin:/bin" OPENCODE_CONFIG_DIR="${td_ci_install}" OPENCODE_AGENTS_PROFILE=shared-context-improved bash "${INSTALL_HELPER}" --apply >/dev/null 2>"${TMPDIR}/ci-install.err" \
   && grep -q "${td_ci_install}/secrets/context7" "${TMPDIR}/ci-install.err" \
   && opencode_target_unmodified "${td_ci_install}"; then
   pass "0f: context-improved install preflights secrets/context7 under OPENCODE_CONFIG_DIR before mutation"
@@ -1139,7 +1236,7 @@ else
   fail "0f: context-improved install must preflight secrets/context7 under OPENCODE_CONFIG_DIR before mutation"
 fi
 write_secret "${td_ci_install}" context7
-if PATH="${optional_bin}:/usr/bin:/bin" OPENCODE_CONFIG_DIR="${td_ci_install}" OPENCODE_AGENTS_PROFILE=shared-context-improved bash "${INSTALL_HELPER}" --apply >/dev/null 2>"${TMPDIR}/ci-install.err" \
+if PATH="${host_bin}:${optional_bin}:/usr/bin:/bin" OPENCODE_CONFIG_DIR="${td_ci_install}" OPENCODE_AGENTS_PROFILE=shared-context-improved bash "${INSTALL_HELPER}" --apply >/dev/null 2>"${TMPDIR}/ci-install.err" \
   && [[ -f "${td_ci_install}/opencode.json" && "$(cat "${td_ci_install}/secrets/context7")" == "test-key" ]]; then
   pass "0f: context-improved install proceeds and preserves an existing secret file"
 else
@@ -1166,17 +1263,17 @@ base = json.loads((root / "profiles/base/opencode.json").read_text(encoding="utf
 if "{file:" in json.dumps(base):
     errors.append("base opencode.json must not reference secret files; Opencode fails startup when one is missing")
 chrome = json.loads((root / "profiles/optional/opencode.chrome-devtools.json").read_text(encoding="utf-8"))
-command = chrome["mcp"]["chrome-devtools"]["command"]
+command = chrome["mcp"]["servers"]["chrome-devtools"]["command"]
 if command != ["npx", "-y", "chrome-devtools-mcp@latest", "--isolated=true", "--category-extensions=true"]:
     errors.append(f"chrome-devtools command={command!r}")
 credential_free_bundles = {
-    "railway": {"railway": {"type": "local", "command": ["railway", "mcp"], "enabled": True}},
-    "atlassian": {"atlassian": {"type": "remote", "url": "https://mcp.atlassian.com/v2/mcp", "enabled": True}},
+    "railway": {"railway": {"type": "local", "command": ["railway", "mcp"], "disabled": False}},
+    "atlassian": {"atlassian": {"type": "remote", "url": "https://mcp.atlassian.com/v2/mcp", "disabled": False}},
 }
 for bundle, expected in credential_free_bundles.items():
     path = root / f"profiles/optional/opencode.{bundle}.json"
     actual = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
-    if actual != {"mcp": expected}:
+    if actual != {"mcp": {"servers": expected}}:
         errors.append(f"{path.name} must hold only {expected!r} and no credentials, got {actual!r}")
 gitignore = (root / ".gitignore").read_text(encoding="utf-8").splitlines()
 if "secrets/" not in gitignore:
@@ -1637,128 +1734,10 @@ fi
 build_fixture
 
 # ---------------------------------------------------------------------------
-# 12t. tui.json: only the pinned arkive-compact entry is managed
+# 12t. Backups on rapid reinstall
 # ---------------------------------------------------------------------------
-printf '\n=== 12t. TUI plugin merge ===\n'
-tui_legacy='file:///home/example/workspaces/magic-compact/packages/opencode-plugin/src/tui.ts'
 td12t="${TMPDIR}/test12t"
 sandbox_agents_skills
-
-# Existing live-shaped file: legacy local Compact entry first, another TUI plugin kept.
-mkdir -p "${td12t}/legacy"
-printf '{\n  "theme": "keep",\n  "plugin": ["%s", "oc-go-multi-auth@0.1.3"]\n}\n' "${tui_legacy}" > "${td12t}/legacy/tui.json"
-cp "${td12t}/legacy/tui.json" "${TMPDIR}/test12t-legacy.before"
-before12t="$(snapshot_tree "${td12t}/legacy")"
-OPENCODE_CONFIG_DIR="${td12t}/legacy" bash "${INSTALL_HELPER}" >"${TMPDIR}/test12t-preview.out" 2>&1 \
-  && grep -Fq "Would update ${td12t}/legacy/tui.json replacing '${tui_legacy}' with arkive-compact@1.3.1" "${TMPDIR}/test12t-preview.out" \
-  && [[ "${before12t}" == "$(snapshot_tree "${td12t}/legacy")" ]] \
-  && pass "12t-a: preview reports the legacy replacement without writing" || fail "12t-a: preview changed the target or misreported: $(cat "${TMPDIR}/test12t-preview.out")"
-OPENCODE_CONFIG_DIR="${td12t}/legacy" bash "${INSTALL_HELPER}" --apply >"${TMPDIR}/test12t-apply.out" 2>&1 || fail "12t-b0: apply failed: $(cat "${TMPDIR}/test12t-apply.out")"
-python3 - "${td12t}/legacy/tui.json" <<'PY' && pass "12t-b: legacy entry replaced in place; other plugins and keys kept" || fail "12t-b: merged tui.json is wrong"
-import json, sys
-data = json.load(open(sys.argv[1]))
-assert data == {"theme": "keep", "plugin": ["arkive-compact@1.3.1", "oc-go-multi-auth@0.1.3"]}, data
-PY
-cmp -s "${TMPDIR}/test12t-legacy.before" "$(ls -d "${td12t}"/legacy/.backup/*/tui.json | head -n 1)" \
-  && pass "12t-c: original tui.json backed up before the merge" || fail "12t-c: tui.json backup missing or changed"
-legacy_snapshot="$(snapshot_tree "${td12t}/legacy/tui.json")"
-OPENCODE_CONFIG_DIR="${td12t}/legacy" bash "${INSTALL_HELPER}" --apply >"${TMPDIR}/test12t-reapply.out" 2>&1 \
-  && [[ "${legacy_snapshot}" == "$(snapshot_tree "${td12t}/legacy/tui.json")" ]] \
-  && grep -Fq "Left unchanged ${td12t}/legacy/tui.json" "${TMPDIR}/test12t-reapply.out" \
-  && pass "12t-d: matching reinstall leaves tui.json untouched" || fail "12t-d: matching reinstall rewrote tui.json"
-
-# Clean target: created from the base payload, then idempotent.
-OPENCODE_CONFIG_DIR="${td12t}/clean" bash "${INSTALL_HELPER}" --apply >/dev/null 2>&1 \
-  && cmp -s "${REPO_FIXTURE}/profiles/base/tui.json" "${td12t}/clean/tui.json" \
-  && pass "12t-e: clean install writes the base tui.json" || fail "12t-e: clean install did not write the base tui.json"
-clean_snapshot="$(snapshot_tree "${td12t}/clean/tui.json")"
-OPENCODE_CONFIG_DIR="${td12t}/clean" bash "${INSTALL_HELPER}" --apply >/dev/null 2>&1 \
-  && [[ "${clean_snapshot}" == "$(snapshot_tree "${td12t}/clean/tui.json")" ]] \
-  && pass "12t-f: clean reinstall is idempotent" || fail "12t-f: clean reinstall changed tui.json"
-
-# Old pin with tuple options, a bare duplicate, and an unrelated local path.
-mkdir -p "${td12t}/tuple"
-printf '{"plugin": [["arkive-compact@1.2.0", {"opt": true}], "/somewhere/else/tui.ts", "arkive-compact"], "keybinds": {"leader": "ctrl+x"}}\n' > "${td12t}/tuple/tui.json"
-chmod 600 "${td12t}/tuple/tui.json"
-OPENCODE_CONFIG_DIR="${td12t}/tuple" bash "${INSTALL_HELPER}" --apply >/dev/null 2>&1 || fail "12t-g0: tuple apply failed"
-python3 - "${td12t}/tuple/tui.json" <<'PY' && pass "12t-g: old pin replaced with options kept, duplicate dropped, unknown path and keys kept, mode kept" || fail "12t-g: tuple merge is wrong"
-import json, os, stat, sys
-data = json.load(open(sys.argv[1]))
-assert data == {"plugin": [["arkive-compact@1.3.1", {"opt": True}], "/somewhere/else/tui.ts"], "keybinds": {"leader": "ctrl+x"}}, data
-assert stat.S_IMODE(os.stat(sys.argv[1]).st_mode) == 0o600
-PY
-
-# Numeric spellings compare by value recursively; retain the first tuple's options.
-mkdir -p "${td12t}/numeric-options"
-printf '{"plugin": [["arkive-compact@1.2.0", {"count": 1.0, "nested": [{"zero": 0, "enabled": true}], "empty": {}}], ["arkive-compact", {"empty": {}, "nested": [{"enabled": true, "zero": -0.0}], "count": 1}]]}\n' > "${td12t}/numeric-options/tui.json"
-OPENCODE_CONFIG_DIR="${td12t}/numeric-options" bash "${INSTALL_HELPER}" --apply >"${TMPDIR}/test12t-numeric-options.out" 2>&1 || fail "12t-g1: numeric-equivalent options apply failed: $(cat "${TMPDIR}/test12t-numeric-options.out")"
-python3 - "${td12t}/numeric-options/tui.json" <<'PY' && pass "12t-g2: numeric-equivalent nested options merged; first options retained" || fail "12t-g2: numeric-equivalent options merge is wrong"
-import json, sys
-data = json.load(open(sys.argv[1]))
-assert data == {"plugin": [["arkive-compact@1.3.1", {"count": 1.0, "nested": [{"zero": 0, "enabled": True}], "empty": {}}]]}, data
-options = data["plugin"][0][1]
-assert type(options["count"]) is float
-assert type(options["nested"][0]["zero"]) is int
-assert type(options["nested"][0]["enabled"]) is bool
-assert list(options) == ["count", "nested", "empty"]
-PY
-
-# Known local Compact checkout entries in relative and Windows forms are replaced;
-# other local paths, including near-miss names, are kept.
-mkdir -p "${td12t}/local-forms"
-python3 - "${td12t}/local-forms/tui.json" <<'PY'
-import json, sys
-plugins = [
-    "./magic-compact/packages/opencode-plugin/src/tui.ts",
-    "./my-plugins/tui.ts",
-    "C:\\Users\\me\\magic-compact\\packages\\opencode-plugin\\src\\tui.ts",
-    r"\\server\share\magic-compact\packages\opencode-plugin\src\tui.ts",
-    r"\Users\me\magic-compact\packages\opencode-plugin\src\tui.ts",
-    "..\\magic-compact\\packages\\opencode-plugin\\src\\tui.ts",
-    "file:///C:/Users/me/magic-compact/packages/opencode-plugin/src/tui.ts",
-    "./not-magic-compact/packages/opencode-plugin/src/tui.ts",
-    "D:\\tools\\other\\tui.ts",
-    r"\\server\share\other\tui.ts",
-    r"\Users\me\other\tui.ts",
-]
-json.dump({"plugin": plugins}, open(sys.argv[1], "w"))
-PY
-OPENCODE_CONFIG_DIR="${td12t}/local-forms" bash "${INSTALL_HELPER}" --apply >"${TMPDIR}/test12t-local-forms.out" 2>&1 || fail "12t-h0: local-forms apply failed: $(cat "${TMPDIR}/test12t-local-forms.out")"
-python3 - "${td12t}/local-forms/tui.json" <<'PY' && pass "12t-h: relative and Windows Compact checkout entries replaced; unknown local paths kept" || fail "12t-h: local-form merge is wrong"
-import json, sys
-data = json.load(open(sys.argv[1]))
-assert data == {"plugin": [
-    "arkive-compact@1.3.1",
-    "./my-plugins/tui.ts",
-    "./not-magic-compact/packages/opencode-plugin/src/tui.ts",
-    "D:\\tools\\other\\tui.ts",
-    r"\\server\share\other\tui.ts",
-    r"\Users\me\other\tui.ts",
-]}, data
-PY
-
-# Nested {"tui": {...}} shape: OpenCode reads {...tui, ...outer}, so the merge edits
-# the plugin array that is in effect and leaves a shadowed nested array alone.
-mkdir -p "${td12t}/nested-only" "${td12t}/nested-shadowed"
-printf '{"tui": {"plugin": ["oc-go-multi-auth@0.1.3"], "theme": "nested"}, "keybinds": {"leader": "ctrl+x"}}\n' > "${td12t}/nested-only/tui.json"
-printf '{"plugin": ["arkive-compact@1.2.0"], "tui": {"plugin": ["hidden-plugin@1.0.0"], "theme": "nested"}}\n' > "${td12t}/nested-shadowed/tui.json"
-nested_ok=1
-for nested_case in nested-only nested-shadowed; do
-  OPENCODE_CONFIG_DIR="${td12t}/${nested_case}" bash "${INSTALL_HELPER}" --apply >"${TMPDIR}/test12t-${nested_case}.out" 2>&1 || nested_ok=0
-done
-[[ "${nested_ok}" -eq 1 ]] || fail "12t-i0: nested apply failed: $(cat "${TMPDIR}"/test12t-nested-*.out)"
-python3 - "${td12t}/nested-only/tui.json" "${td12t}/nested-shadowed/tui.json" <<'PY' && pass "12t-i: nested tui plugin array merged where OpenCode reads it; shadowed nested plugins stay inactive" || fail "12t-i: nested tui merge is wrong"
-import json, sys
-def effective(data):
-    outer = {key: value for key, value in data.items() if key != "tui"}
-    return {**data["tui"], **outer}
-only = json.load(open(sys.argv[1]))
-assert only == {"tui": {"plugin": ["oc-go-multi-auth@0.1.3", "arkive-compact@1.3.1"], "theme": "nested"}, "keybinds": {"leader": "ctrl+x"}}, only
-assert effective(only)["plugin"] == ["oc-go-multi-auth@0.1.3", "arkive-compact@1.3.1"]
-shadowed = json.load(open(sys.argv[2]))
-assert shadowed == {"plugin": ["arkive-compact@1.3.1"], "tui": {"plugin": ["hidden-plugin@1.0.0"], "theme": "nested"}}, shadowed
-assert effective(shadowed)["plugin"] == ["arkive-compact@1.3.1"]
-PY
 
 # Two installs in the same second get separate backup directories, so the
 # second run cannot overwrite the first run's copy of the original config.
@@ -1770,7 +1749,6 @@ EOF
 chmod +x "${TMPDIR}/fixed-date-bin/date"
 printf '{"original": "opencode"}\n' > "${td12t}/rapid/opencode.json"
 printf '{"original": "agent-hive"}\n' > "${td12t}/rapid/agent_hive.json"
-printf '{"theme": "original", "plugin": ["%s"]}\n' "${tui_legacy}" > "${td12t}/rapid/tui.json"
 cp -a "${td12t}/rapid/." "${TMPDIR}/test12t-rapid.before/"
 rapid_ok=1
 for rapid_run in 1 2; do
@@ -1783,86 +1761,10 @@ from pathlib import Path
 backups, before = Path(sys.argv[1]), Path(sys.argv[2])
 dirs = sorted(backups.iterdir())
 assert len(dirs) == 2 and all(d.name.startswith("20260101-000000") for d in dirs), dirs
-names = ("opencode.json", "agent_hive.json", "tui.json")
+names = ("opencode.json", "agent_hive.json")
 originals = [d for d in dirs if all((d / n).read_bytes() == (before / n).read_bytes() for n in names)]
 assert len(originals) == 1, [(d.name, sorted(p.name for p in d.iterdir())) for d in dirs]
 PY
-
-# Refusals happen before the first managed write, in preview and apply.
-for tui_case in malformed jsonc-comment non-object plugin-object plugin-entry option-conflict option-bool-number option-false-zero nested-plugin-object nan infinity negative-infinity number-overflow symlink directory unreadable dual-file jsonc-only; do
-  if [[ "${tui_case}" == unreadable && "$(id -u)" -eq 0 ]]; then
-    pass "12t-${tui_case}: SKIP - effective UID is root"
-    continue
-  fi
-  case_dir="${td12t}/refuse-${tui_case}"
-  mkdir -p "${case_dir}"
-  printf '{"existing":"opencode"}\n' > "${case_dir}/opencode.json"
-  case "${tui_case}" in
-    malformed) printf '{"plugin": [' > "${case_dir}/tui.json" ;;
-    jsonc-comment) printf '{\n  // comment\n  "plugin": []\n}\n' > "${case_dir}/tui.json" ;;
-    non-object) printf '["arkive-compact@1.2.0"]\n' > "${case_dir}/tui.json" ;;
-    plugin-object) printf '{"plugin": {"arkive-compact": true}}\n' > "${case_dir}/tui.json" ;;
-    plugin-entry) printf '{"plugin": ["arkive-compact@1.2.0", 7]}\n' > "${case_dir}/tui.json" ;;
-    option-conflict) printf '{"plugin": [["arkive-compact@1.2.0", {"a": 1}], ["arkive-compact", {"a": 2}]]}\n' > "${case_dir}/tui.json" ;;
-    option-bool-number) printf '{"plugin": [["arkive-compact@1.2.0", {"a": true}], ["arkive-compact", {"a": 1}]]}\n' > "${case_dir}/tui.json" ;;
-    option-false-zero) printf '{"plugin": [["arkive-compact@1.2.0", {"a": [false]}], ["arkive-compact", {"a": [0]}]]}\n' > "${case_dir}/tui.json" ;;
-    nested-plugin-object) printf '{"tui": {"plugin": {"arkive-compact": true}}}\n' > "${case_dir}/tui.json" ;;
-    nan) printf '{"plugin": [["other-plugin@1.0.0", {"ratio": NaN}]]}\n' > "${case_dir}/tui.json" ;;
-    infinity) printf '{"plugin": [["other-plugin@1.0.0", {"ratio": Infinity}]]}\n' > "${case_dir}/tui.json" ;;
-    negative-infinity) printf '{"plugin": [], "scroll": {"speed": -Infinity}}\n' > "${case_dir}/tui.json" ;;
-    number-overflow) printf '{"plugin": [["other-plugin@1.0.0", {"ratio": 1e400}]]}\n' > "${case_dir}/tui.json" ;;
-    symlink) printf '{"plugin": []}\n' > "${case_dir}/real-tui.json"; ln -s real-tui.json "${case_dir}/tui.json" ;;
-    directory) mkdir -p "${case_dir}/tui.json" ;;
-    unreadable) printf '{"plugin": []}\n' > "${case_dir}/tui.json"; chmod 000 "${case_dir}/tui.json" ;;
-    dual-file) printf '{"plugin": []}\n' > "${case_dir}/tui.json"; printf '{}\n' > "${case_dir}/tui.jsonc" ;;
-    jsonc-only) printf '{}\n' > "${case_dir}/tui.jsonc" ;;
-  esac
-  case_before="$(snapshot_tree "${case_dir}")"
-  skills_before="$(snapshot_tree "${AGENTS_SKILLS_DIR}")"
-  preview_status=0
-  OPENCODE_CONFIG_DIR="${case_dir}" bash "${INSTALL_HELPER}" >"${TMPDIR}/test12t-${tui_case}-preview.out" 2>&1 || preview_status=$?
-  apply_status=0
-  OPENCODE_CONFIG_DIR="${case_dir}" bash "${INSTALL_HELPER}" --apply >"${TMPDIR}/test12t-${tui_case}-apply.out" 2>&1 || apply_status=$?
-  if [[ "${preview_status}" -eq 1 && "${apply_status}" -eq 1 ]] \
-    && grep -q '^ERROR: ' "${TMPDIR}/test12t-${tui_case}-apply.out" \
-    && [[ "${case_before}" == "$(snapshot_tree "${case_dir}")" && "${skills_before}" == "$(snapshot_tree "${AGENTS_SKILLS_DIR}")" ]]; then
-    pass "12t-${tui_case}: preview and apply refuse before any write"
-  else
-    fail "12t-${tui_case}: preview=${preview_status} apply=${apply_status} or a write happened: $(cat "${TMPDIR}/test12t-${tui_case}-apply.out")"
-  fi
-  [[ "${tui_case}" != unreadable ]] || chmod 644 "${case_dir}/tui.json"
-done
-
-# The packaged source must be a regular file holding one exact name@version pin.
-tui_source="${REPO_FIXTURE}/profiles/base/tui.json"
-for source_case in range dist-tag empty-version bare-name nonfinite symlink; do
-  rm -f "${tui_source}"
-  case "${source_case}" in
-    range) printf '{"plugin": ["arkive-compact@^1.3.0"]}\n' > "${tui_source}" ;;
-    dist-tag) printf '{"plugin": ["arkive-compact@next"]}\n' > "${tui_source}" ;;
-    empty-version) printf '{"plugin": ["arkive-compact@"]}\n' > "${tui_source}" ;;
-    bare-name) printf '{"plugin": ["arkive-compact"]}\n' > "${tui_source}" ;;
-    nonfinite) printf '{"plugin": ["arkive-compact@1.3.1"], "ratio": NaN}\n' > "${tui_source}" ;;
-    symlink) printf '{"plugin": ["arkive-compact@1.3.1"]}\n' > "${tui_source}.real"; ln -s tui.json.real "${tui_source}" ;;
-  esac
-  case_dir="${td12t}/source-${source_case}"
-  mkdir -p "${case_dir}"
-  printf '{"existing":"opencode"}\n' > "${case_dir}/opencode.json"
-  printf '{"plugin": []}\n' > "${case_dir}/tui.json"
-  case_before="$(snapshot_tree "${case_dir}")"
-  preview_status=0
-  OPENCODE_CONFIG_DIR="${case_dir}" bash "${INSTALL_HELPER}" >"${TMPDIR}/test12t-source-${source_case}-preview.out" 2>&1 || preview_status=$?
-  apply_status=0
-  OPENCODE_CONFIG_DIR="${case_dir}" bash "${INSTALL_HELPER}" --apply >"${TMPDIR}/test12t-source-${source_case}-apply.out" 2>&1 || apply_status=$?
-  if [[ "${preview_status}" -eq 1 && "${apply_status}" -eq 1 ]] \
-    && grep -q '^ERROR: .*source' "${TMPDIR}/test12t-source-${source_case}-apply.out" \
-    && [[ "${case_before}" == "$(snapshot_tree "${case_dir}")" ]]; then
-    pass "12t-source-${source_case}: invalid packaged source refused before any write"
-  else
-    fail "12t-source-${source_case}: preview=${preview_status} apply=${apply_status} or a write happened: $(cat "${TMPDIR}/test12t-source-${source_case}-apply.out")"
-  fi
-done
-build_fixture
 
 # ---------------------------------------------------------------------------
 # 13. Dry-run non-mutation
@@ -2924,7 +2826,7 @@ printf '%s\n' "$*" >> "${CYMBAL_HOOK_LOG}"
 printf '%s\n' "${HOME}" "${XDG_CONFIG_HOME:-}" >> "${CYMBAL_HOOK_LOG}"
 SH
 chmod +x "${cymbal_bin}/cymbal"
-if PATH="${cymbal_bin}:/usr/bin:/bin" CYMBAL_HOOK_LOG="${TMPDIR}/install-cymbal-hook.log" OPENCODE_CONFIG_DIR="${td64}" OPENCODE_AGENTS_PROFILE=shared bash "${INSTALL_HELPER}" --apply >/dev/null; then
+if PATH="${host_bin}:${cymbal_bin}:/usr/bin:/bin" CYMBAL_HOOK_LOG="${TMPDIR}/install-cymbal-hook.log" OPENCODE_CONFIG_DIR="${td64}" OPENCODE_AGENTS_PROFILE=shared bash "${INSTALL_HELPER}" --apply >/dev/null; then
   if [[ "$(sed -n '1p' "${TMPDIR}/install-cymbal-hook.log" 2>/dev/null)" == "${td64}" && "$(sed -n '2p' "${TMPDIR}/install-cymbal-hook.log" 2>/dev/null)" == "hook install opencode --scope user" ]]; then
     pass "64a: base install installs Cymbal hook for selected config dir"
   else
@@ -2946,7 +2848,7 @@ cat > "${cymbal_bin}/cymbal" <<'SH'
 #!/bin/sh
 exit 23
 SH
-if PATH="${cymbal_bin}:/usr/bin:/bin" OPENCODE_CONFIG_DIR="${td64_fail}" OPENCODE_AGENTS_PROFILE=shared bash "${INSTALL_HELPER}" --apply >/dev/null 2>"${TMPDIR}/install-failing-cymbal.err" && grep -q 'Warning: failed to install optional Cymbal OpenCode hook.' "${TMPDIR}/install-failing-cymbal.err" && [[ -f "${td64_fail}/opencode.json" ]]; then
+if PATH="${host_bin}:${cymbal_bin}:/usr/bin:/bin" OPENCODE_CONFIG_DIR="${td64_fail}" OPENCODE_AGENTS_PROFILE=shared bash "${INSTALL_HELPER}" --apply >/dev/null 2>"${TMPDIR}/install-failing-cymbal.err" && grep -q 'Warning: failed to install optional Cymbal OpenCode hook.' "${TMPDIR}/install-failing-cymbal.err" && [[ -f "${td64_fail}/opencode.json" ]]; then
   pass "64c: failed Cymbal hook warns without failing base install"
 else
   fail "64c: failed Cymbal hook should warn without failing base install"
@@ -2954,7 +2856,7 @@ fi
 build_fixture
 
 # ---------------------------------------------------------------------------
-# 65. Repository payloads use the portable Sol/Terra Hive policy and pinned plugins
+# 65. Repository payloads use the portable Astra/Sol Hive policy and pinned plugins
 # ---------------------------------------------------------------------------
 printf '\n=== 65. Repository OpenAI-only payload contracts ===\n'
 if python3 - "${BASELINE_PWD}" <<'PY'
@@ -2985,23 +2887,26 @@ except json.JSONDecodeError as exc:
     print(f"invalid JSON: {exc}")
     raise SystemExit(1)
 
-# Native OpenAI catalog efforts: Sol has no "none"; Terra adds it. Fast, ultrafast, and other providers stay out.
-SOL = "openai/gpt-6.1-sol"
+# models.dev OpenAI reasoning efforts. Only the backup may use Terra.
+ASTRA = "openai/gpt-6.3-astra"
+SOL = "openai/gpt-6.2-sol"
 TERRA = "openai/gpt-6.1-terra"
 model_efforts = {
+    ASTRA: {"low", "medium", "high", "xhigh", "max"},
     SOL: {"low", "medium", "high", "xhigh", "max"},
     TERRA: {"none", "low", "medium", "high", "xhigh", "max"},
 }
-blocked_substrings = ("opencode-go/", "magic-compact", "opencode-go-multi-auth", "9router", "meridian", "-fast", "-ultrafast")
+blocked_substrings = ("opencode-go/", "opencode-go-multi-auth", "9router", "meridian", "-fast", "-ultrafast")
 for source_name, payload in ((hive_path.name, hive), (open_path.name, opencode)):
     for path, value in walk(payload):
         if not isinstance(value, str):
             continue
         if source_name == open_path.name and any(part in value for part in blocked_substrings):
             errors.append(f"{source_name} {path}={value}")
-        if path.endswith(".model") or path == "$.small_model":
-            if value not in model_efforts:
-                errors.append(f"{source_name} {path}={value} is not exactly Sol or Terra")
+        if path.endswith(".model"):
+            model = value.split("#", 1)[0] if source_name == open_path.name else value
+            if model not in (ASTRA, SOL) and (source_name, path, model) != (hive_path.name, "$.customAgents.forager-backup.model", TERRA):
+                errors.append(f"unexpected model: {source_name} {path}={value}")
     for path, value in walk(payload):
         if path.endswith(".variant"):
             parent = payload
@@ -3011,41 +2916,28 @@ for source_name, payload in ((hive_path.name, hive), (open_path.name, opencode))
             if model in model_efforts and value not in model_efforts[model]:
                 errors.append(f"{source_name} {path}={value} is not a native effort for {model}")
 
-plugin = opencode.get("plugin") or []
-if plugin != ["oc-arkive@7.0.0", "oc-multi-imagegen@2.0.0", "arkive-compact@1.3.1"]:
-    errors.append(f"opencode.json plugin must pin exactly oc-arkive@7.0.0, oc-multi-imagegen@2.0.0, arkive-compact@1.3.1: {plugin!r}")
-tui = json.loads((root / "profiles/base/tui.json").read_text(encoding="utf-8"))
-if tui != {"$schema": "https://opencode.ai/tui.json", "plugin": ["arkive-compact@1.3.1"]}:
-    errors.append(f"profiles/base/tui.json must hold only the schema and the arkive-compact@1.3.1 pin: {tui!r}")
-# The V2 template carries only the Hive plugin entry, which the operator points at the absolute
-# dist directory of a dedicated npm install, and the helper depth Architect delegation needs.
-v2_template = json.loads((root / "profiles/opencode-v2/opencode.json").read_text(encoding="utf-8"))
-if v2_template != {
-    "$schema": "https://opencode.ai/config.json",
-    "plugins": [{"package": "/absolute/install/node_modules/oc-arkive/dist"}],
-    "experimental": {"subagent_depth": 2},
+if opencode.get("plugins") != ["oc-arkive@8.0.0", "oc-multi-imagegen@3.0.0"]:
+    errors.append(f"unexpected plugin pins: {opencode.get('plugins')!r}")
+if opencode.get("experimental") != {"subagent_depth": 2}:
+    errors.append("delegated Architects need subagent depth 2")
+if hive.get("$schema") != "https://raw.githubusercontent.com/imarshallwidjaja/agent-hive/v8.0.0/packages/opencode-hive/schema/agent_hive.schema.json":
+    errors.append(f"agent_hive.json $schema must be the v8.0.0 tagged schema: {hive.get('$schema')!r}")
+if opencode.get("snapshots") is not False or opencode.get("update") != "disable":
+    errors.append("snapshots and automatic updates must be disabled")
+if opencode.get("compaction") != {"auto": True}:
+    errors.append("automatic compaction must be enabled")
+if opencode.get("model") != ASTRA or opencode.get("agents") != {
+    "explore": {"disabled": True}, "title": {"model": SOL}, "compaction": {"model": SOL + "#low"},
 }:
-    errors.append(f"profiles/opencode-v2/opencode.json must hold only the oc-arkive dist placeholder and subagent depth 2: {v2_template!r}")
-if hive.get("$schema") != "https://raw.githubusercontent.com/imarshallwidjaja/agent-hive/v7.0.0/packages/opencode-hive/schema/agent_hive.schema.json":
-    errors.append(f"agent_hive.json $schema must be the v7.0.0 tagged schema: {hive.get('$schema')!r}")
-if opencode.get("snapshot") is not False or opencode.get("autoupdate") is not False:
-    errors.append("opencode.json must set snapshot and autoupdate to false")
-if opencode.get("compaction") != {"auto": False, "prune": False}:
-    errors.append(f"native compaction must stay manual without pruning: {opencode.get('compaction')!r}")
-open_agents = opencode.get("agent") or {}
-if open_agents.get("explore") != {"disable": True}:
-    errors.append(f"built-in explore must be disabled without a model override: {open_agents.get('explore')!r}")
-for name in ("compaction", "magic-compact-summarizer"):
-    if open_agents.get(name) != {"model": SOL, "variant": "low"}:
-        errors.append(f"{name} agent={open_agents.get(name)!r}, expected Sol low")
-if opencode.get("small_model") != SOL:
-    errors.append(f"small_model={opencode.get('small_model')!r}, expected {SOL}")
-if opencode.get("disabled_providers") != ["amazon-bedrock"]:
-    errors.append(f"disabled_providers={opencode.get('disabled_providers')!r}")
-if "permission" in opencode:
-    errors.append("opencode.json must not set permission; the profile keeps OpenCode's default permission policy")
-if opencode.get("provider") != {"openai": {"options": {"headerTimeout": 60000, "chunkTimeout": 1800000}}}:
-    errors.append(f"opencode.json provider={opencode.get('provider')!r}, expected only the OpenAI timeouts")
+    errors.append("expected Astra default, disabled explore, Sol title and Sol low for compaction")
+if opencode.get("policies") != [{"action": "provider.use", "resource": "amazon-bedrock", "effect": "deny"}]:
+    errors.append("expected only the amazon-bedrock provider deny policy")
+if "permissions" in opencode:
+    errors.append("the profile keeps OpenCode's default permission policy")
+if opencode.get("providers") != {"openai": {"settings": {"headerTimeout": 60000, "chunkTimeout": 1800000}}}:
+    errors.append("expected only OpenAI provider timeouts")
+if opencode.get("mcp") != {"servers": {"context7": {"type": "remote", "url": "https://mcp.context7.com/mcp", "disabled": True}}}:
+    errors.append("expected a disabled Context7 server with no credentials")
 
 required_custom = {
     "documentation-reviewer",
@@ -3057,10 +2949,6 @@ agents = hive.get("agents") or {}
 missing = sorted(required_custom - set(custom))
 if missing:
     errors.append(f"missing customAgents: {missing}")
-if "code-reviewer-documentation" in custom:
-    errors.append("legacy customAgents.code-reviewer-documentation still present")
-if "code-reviewer-ui" in custom:
-    errors.append("legacy customAgents.code-reviewer-ui still present")
 
 def declared_skills(entry):
     return list((entry or {}).get("autoLoadSkills") or [])
@@ -3090,8 +2978,6 @@ docs_specialists = {
 docs_members = (((hive.get("council") or {}).get("groups") or {}).get("documents") or {}).get("members") or []
 if "documentation-reviewer" not in docs_members:
     errors.append("council.groups.documents missing documentation-reviewer")
-if "code-reviewer-documentation" in docs_members:
-    errors.append("council.groups.documents still references code-reviewer-documentation")
 
 groups = ((hive.get("council") or {}).get("groups") or {})
 # oc-arkive 6.0.0 and later ignore council caps and exclusions and its schema marks them deprecated.
@@ -3099,50 +2985,51 @@ council = hive.get("council") or {}
 deprecated_council = [key for key in ("maxMembers", "excludedAgents") if key in council]
 deprecated_council += [f"groups.{name}.maxMembers" for name, group in groups.items() if "maxMembers" in group]
 if deprecated_council:
-    errors.append(f"council must not set settings oc-arkive 7.0.0 ignores: {deprecated_council}")
+    errors.append(f"council must not set settings oc-arkive 8.0.0 ignores: {deprecated_council}")
 for group_name in ("design", "ui"):
     members = (groups.get(group_name) or {}).get("members") or []
     if "ui-reviewer" not in members:
         errors.append(f"council.groups.{group_name} missing ui-reviewer")
-    if "code-reviewer-ui" in members:
-        errors.append(f"council.groups.{group_name} still references code-reviewer-ui")
 
-# Exact seat map: every model is an unsuffixed native Sol or Terra ID and every effort is explicit.
+# Exact seat map, including private review primaries and the inherited QA role.
 exact_seats = {
     "scout-researcher": (SOL, "low"),
     "taskTraceSummarizer": (SOL, "low"),
     "forager-worker": (SOL, "medium"),
     "forager-ui": (SOL, "medium"),
     "hive-helper": (SOL, "medium"),
-    "hive-master": (SOL, "high"),
-    "architect-planner": (SOL, "high"),
-    "swarm-orchestrator": (SOL, "high"),
-    "hive-builder": (SOL, "high"),
-    "forager-investigator": (SOL, "high"),
-    "approach-advisor": (SOL, "high"),
-    "ui-design-advisor": (SOL, "high"),
-    "forager-smart": (SOL, "xhigh"),
-    "approach-advisor-xhigh-reasoning": (SOL, "xhigh"),
-    "plan-reviewer": (TERRA, "high"),
-    "ui-reviewer": (TERRA, "high"),
-    "adversarial-plan-reviewer": (TERRA, "high"),
+    "hive-master": (ASTRA, "high"),
+    "architect-planner": (ASTRA, "high"),
+    "swarm-orchestrator": (ASTRA, "high"),
+    "hive-builder": (ASTRA, "high"),
+    "forager-investigator": (ASTRA, "high"),
+    "approach-advisor": (ASTRA, "high"),
+    "ui-design-advisor": (ASTRA, "high"),
+    "forager-smart": (ASTRA, "xhigh"),
+    "approach-advisor-xhigh-reasoning": (ASTRA, "xhigh"),
+    "plan-reviewer": (ASTRA, "high"),
+    "ui-reviewer": (ASTRA, "high"),
+    "adversarial-plan-reviewer": (ASTRA, "high"),
     "forager-backup": (TERRA, "xhigh"),
-    "forager-documents": (TERRA, "xhigh"),
-    "forager-browser": (TERRA, "xhigh"),
-    "documentation-reviewer": (TERRA, "xhigh"),
-    "adversarial-documentation-reviewer": (TERRA, "xhigh"),
-    "adversarial-approach-advisor": (TERRA, "xhigh"),
-    "code-reviewer": (TERRA, "max"),
-    "simplicity-reviewer": (TERRA, "max"),
-    "vulnerability-reviewer": (TERRA, "max"),
-    "complexity-reviewer": (TERRA, "max"),
-    "adversarial-code-reviewer": (TERRA, "max"),
-    "adversarial-simplicity-reviewer": (TERRA, "max"),
-    # Sets neither field, so Hive runs it on its base role's model and effort (forager-investigator, Sol high).
+    "forager-documents": (SOL, "xhigh"),
+    "forager-browser": (ASTRA, "xhigh"),
+    "documentation-reviewer": (ASTRA, "xhigh"),
+    "adversarial-documentation-reviewer": (ASTRA, "xhigh"),
+    "adversarial-approach-advisor": (ASTRA, "xhigh"),
+    "code-reviewer": (ASTRA, "max"),
+    "simplicity-reviewer": (ASTRA, "max"),
+    "vulnerability-reviewer": (ASTRA, "max"),
+    "complexity-reviewer": (ASTRA, "max"),
+    "adversarial-code-reviewer": (ASTRA, "max"),
+    "adversarial-simplicity-reviewer": (ASTRA, "max"),
+    "dash-reviewer": (ASTRA, "xhigh"),
+    "vulnerability-review-primary": (ASTRA, "max"),
+    "forager-capable": (ASTRA, "xhigh"),
+    # Sets neither field, so Hive runs it on its base role's model and effort (forager-investigator, Astra high).
     "forager-qa": (None, None),
 }
-if len(exact_seats) != 30 or len(agents) != 13 or len(custom) != 16:
-    errors.append(f"seat counts: map={len(exact_seats)} builtin={len(agents)} custom={len(custom)}, expected 30/13/16")
+if len(exact_seats) != 33 or len(agents) != 15 or len(custom) != 17:
+    errors.append(f"seat counts: map={len(exact_seats)} builtin={len(agents)} custom={len(custom)}, expected 33/15/17")
 seats = {**agents, **custom, "taskTraceSummarizer": hive.get("taskTraceSummarizer") or {}}
 if set(seats) != set(exact_seats):
     errors.append(f"unexpected role set: {sorted(set(seats) ^ set(exact_seats))}")
@@ -3163,8 +3050,8 @@ for name, entry in custom.items():
 for name in ("forager-browser", "forager-qa"):
     if (custom.get(name) or {}).get("baseAgent") != "forager-investigator":
         errors.append(f"{name} must derive from forager-investigator")
-if "forager-capable" in custom:
-    errors.append("forager-capable is retired; forager-worker owns state, concurrency, and coupled-invariant changes")
+if (custom.get("forager-capable") or {}).get("baseAgent") != "forager-worker":
+    errors.append("forager-capable must derive from forager-worker")
 complexity = custom.get("complexity-reviewer") or {}
 if complexity.get("baseAgent") != "simplicity-reviewer" or complexity.get("autoLoadSkills") != ["complexity-review"]:
     errors.append(f"complexity-reviewer must derive from simplicity-reviewer and autoload only complexity-review: {complexity!r}")
@@ -3172,7 +3059,7 @@ complexity_groups = sorted(name for name, group in groups.items() if "complexity
 if complexity_groups != ["minimal-change"]:
     errors.append(f"complexity-reviewer must sit only on the minimal-change council: {complexity_groups!r}")
 
-# Council resolution, mirroring oc-arkive 7.0.0 (unchanged from 6.0.0): a seat is usable only when it is a registered role
+# Council resolution, mirroring oc-arkive 8.0.0 (unchanged from 6.0.0): a seat is usable only when it is a registered role
 # derived from one of the six council base roles, and every usable seat a group lists runs. Every
 # configured member must resolve, so no group silently loses a seat.
 read_only_bases = {"scout-researcher", "plan-reviewer", "code-reviewer", "simplicity-reviewer", "approach-advisor", "vulnerability-reviewer"}
@@ -3203,7 +3090,7 @@ orchestration_skills = {
     "hive-master": ["parallel-exploration"],
     "architect-planner": ["brainstorming", "writing-plans", "parallel-exploration", "dispatching-parallel-agents"],
     "swarm-orchestrator": ["dispatching-parallel-agents", "parallel-exploration", "executing-plans"],
-    "hive-builder": ["parallel-exploration", "dispatching-parallel-agents"],
+    "hive-builder": ["parallel-exploration", "dispatching-parallel-agents", "verification"],
     "scout-researcher": ["cymbal"],
     "forager-worker": ["verification"],
     "forager-investigator": ["verification", "cymbal"],
@@ -3228,13 +3115,14 @@ for name, phrases in {
     "adversarial-code-reviewer": ("failure-sensitive logic", "unresolved correctness risk", "Skip routine, localized behavior changes"),
     "code-reviewer": ("failure-sensitive logic", "Skip the adversarial pass for routine, localized behavior changes"),
     "adversarial-simplicity-reviewer": ("introduces or expands abstractions", "materially larger"),
-    "forager-smart": ("Exception only", "substantive dead end on the approach itself", "specific reasoning obstacle", "review remediation, recovery or adoption", "they go to forager-worker", "go to forager-investigator"),
-    "forager-worker": ("Default for every named implementation", "recovery or adoption", "stateful, concurrent, and coupled-invariant changes", "Escalate to forager-smart only under its stated conditions"),
+    "forager-smart": ("forager-worker or forager-capable", "substantive dead end on the approach", "specific exceptional obstacle"),
+    "forager-capable": ("couples at least two", "expensive to reverse", "stays with forager-worker"),
+    "forager-worker": ("Default implementation owner", "settled design", "Use forager-capable", "forager-investigator"),
     "forager-backup": ("Last-resort technical failover only", "model-availability failure", "Sol-backed foragers", "Terra model is still available", "cannot recover from a Terra or account-wide outage", "Never use for task difficulty"),
     "forager-investigator": ("standalone diagnosis", "verify-only", "stays with its implementation owner"),
     "documentation-reviewer": ("treat the docs as a contract",),
-    "complexity-reviewer": ("when the operator explicitly requests a bounded complexity review", "seat of the minimal-change council", "alongside simplicity-reviewer, not as its replacement", "Never use it as a routine or automatic extra review pass"),
-    "forager-browser": ("browser operation", "not whole-desktop control"),
+    "complexity-reviewer": ("alongside simplicity-reviewer, not as its replacement", "bounded pass", "do not widen into a repository audit"),
+    "forager-browser": ("operating a browser or computer interface", "not whole-desktop control"),
     "forager-qa": ("known, focused check on a settled candidate", "without changing the candidate", "open-ended diagnosis to forager-investigator"),
     "scout-researcher": ("Search agent", "decomposed and fanned out", "parallel dispatches"),
 }.items():
@@ -3388,26 +3276,15 @@ if "preserve requested neutral, team, or third-party authorship" not in cursor_r
 if "PR and review drafts require explicit operator selection of personal voice under `pr-writing`." not in cursor_rules:
     errors.append("default-agent.md must require explicit personal-voice selection for PR and review drafts")
 
-shell_agents = root / "profiles/base/plugins/shell-agents.js"
-if not shell_agents.is_file():
-    errors.append("profiles/base/plugins/shell-agents.js missing")
-else:
-    text = shell_agents.read_text(encoding="utf-8")
-    if "tool.execute.after" not in text or 'ctx.tool.hook("execute.after"' not in text:
-        errors.append("shell-agents.js is not the shell AGENTS.md discovery plugin")
-shell_tests = root / "tests/shell-agents.test.js"
-if not shell_tests.is_file() or 'from "../profiles/base/plugins/shell-agents.js"' not in shell_tests.read_text(encoding="utf-8"):
-    errors.append("tests/shell-agents.test.js must exercise profiles/base/plugins/shell-agents.js")
-
 if errors:
     print("\n".join(errors))
     raise SystemExit(1)
 print("ok")
 PY
 then
-  pass "65a: base payloads enforce pinned plugins, Sol/Terra roles, native efforts, and usable council seats"
+  pass "65a: base payloads enforce pinned plugins, Astra/Sol roles and Terra backup, native efforts, and usable council seats"
 else
-  fail "65b: base payloads enforce pinned plugins, Sol/Terra roles, native efforts, and usable council seats"
+  fail "65b: base payloads enforce pinned plugins, Astra/Sol roles and Terra backup, native efforts, and usable council seats"
 fi
 
 # ---------------------------------------------------------------------------
@@ -5596,7 +5473,7 @@ for profile in shared shared-context-improved personal-default personal-context-
   profile_target="${TMPDIR}/profile-copy-${profile}"
   mkdir -p "${profile_target}/home" "${profile_target}/agents-skills"
   write_secret "${profile_target}" context7
-  if HOME="${profile_target}/home" PATH="${optional_bin}:/usr/bin:/bin" \
+  if HOME="${profile_target}/home" PATH="${host_bin}:${optional_bin}:/usr/bin:/bin" \
     OPENCODE_CONFIG_DIR="${profile_target}" AGENTS_SKILLS_DIR="${profile_target}/agents-skills" \
     OPENCODE_AGENTS_PROFILE="${profile}" OPENCODE_AGENTS_MODE=install \
     bash "${INSTALL_HELPER}" --apply >"${profile_target}/install.log" 2>&1 \
@@ -5627,32 +5504,25 @@ for name, heading in (
 ):
     text = (root / name).read_text(encoding='utf-8')
     prereq = re.split(r'^#{1,3} ', text.split(heading + '\n', 1)[1], maxsplit=1, flags=re.MULTILINE)[0]
-    if 'OpenCode v1 >= 1.18.30' not in prereq or 'This profile targets OpenCode v1 only.' not in prereq:
-        errors.append(f'{name}: base prerequisites must retain the v1 floor and v1-only scope')
-    if re.search(r'\bv2\b|OpenCode 2', prereq, re.IGNORECASE):
-        errors.append(f'{name}: base prerequisites must not claim v2 support')
-    if 'It must report a 1.x version at 1.18.30 or later.' not in prereq:
-        errors.append(f'{name}: base prerequisites must require an OpenCode 1.x version, not only a minimum version')
-    if 'It did not inspect the published npm package or a running Opencode process.' not in ' '.join(prereq.split()):
-        errors.append(f'{name}: base prerequisites must scope the source-tag check')
+    if 'OpenCode 2.x >= 2.5.1' not in prereq or 'opencode --version' not in prereq:
+        errors.append(f'{name}: require the OpenCode 2.x version check and 2.5.1 floor')
+    if 'pin `oc-arkive@7.0.0`' not in text:
+        errors.append(f'{name}: V1 users need the final compatible Hive pin')
 for name in ('README.md', 'FOR-LLM-AGENTS.md', 'profiles/agents/README.md', 'profiles/optional/README.md'):
     text = (root / name).read_text(encoding='utf-8')
-    if 'Ownership and skill inventory were checked against the Agent Hive `v7.0.0` source tag' not in text:
+    if 'Ownership and skill inventory were checked against the Agent Hive `v8.0.0` source tag' not in text:
         errors.append(f'{name}: missing scoped ownership/inventory baseline')
-    if 'checked against `oc-arkive` 7.0.0' in text:
-        errors.append(f'{name}: presents a source check as a package check')
 # Effective Hive auto-load is prompt guidance resolved per name, not preloaded skill bodies.
 # README carries the per-role reference; FOR-LLM points to it.
 readme_flat = ' '.join((root / 'README.md').read_text(encoding='utf-8').split())
 forllm_flat = ' '.join((root / 'FOR-LLM-AGENTS.md').read_text(encoding='utf-8').split())
 for phrase in (
-    "Configured `autoLoadSkills` add to Agent Hive's built-in defaults and cannot remove them",
+    'Hive 8 defaults to empty lists',
     'Skill bodies are not preloaded, so a listed skill takes effect only when the model makes that tool call.',
-    'to load `unslop` ahead of the configured names',
+    'explicitly list `unslop` and `writing-for-humans`',
     '`hive-helper` uses its shipped default `hive-config` and ignores configured additions',
     "A custom agent inherits its base agent's effective list and adds its own names.",
     'takes precedence over Hive\'s bundled copy',
-    'it leaves out a disabled `unslop` without a warning',
 ):
     if phrase not in readme_flat:
         errors.append(f'README.md: effective auto-load reference is missing: {phrase}')
@@ -5690,24 +5560,23 @@ forllm_setup = ' '.join(section(forllm_text, 'Interview And Setup Workflow').spl
 for phrase in (
     'Keep those overrides unless the operator approves moving a key into `opencode.json`',
     'A scalar such as `model` replaces the profile value',
-    'an object such as `provider` merges field by field',
-    'Arrays such as `plugin` and `instructions` combine differently across OpenCode releases and config directories',
-    "keep the profile's other fields and the three plugin pins",
-    'list the top-level key names in each and the entry names in each `plugin` list',
+    'an object such as `providers` merges field by field',
+    'Check arrays such as `plugins` and `instructions` separately',
+    "keep the profile's other fields and the two plugin pins",
+    'list the top-level key names in each and the entry names in each `plugins` list',
     'Report how the other kept or moved values resolved as unverified',
 ):
     if phrase not in readme_update:
         errors.append(f'README.md: opencode.jsonc migration contract is missing: {phrase}')
 for phrase in (
     'keep each override unless the operator approves moving it',
-    'list the top-level key names in each and the entry names in each `plugin` list',
+    'list the top-level key names in each and the entry names in each `plugins` list',
     'Report how the kept or moved values resolved as unverified',
 ):
     if phrase not in forllm_update:
         errors.append(f'FOR-LLM-AGENTS.md: opencode.jsonc migration contract is missing: {phrase}')
 
-# OpenCode keeps the last plugin entry per package name, and a `plugin` list kept in
-# opencode.jsonc still replaces or adds to opencode.json. So the `plugin` key moves as
+# A `plugins` list in opencode.jsonc can change the effective set. Move it as
 # one approved complete list or stays whole: a kept entry leaves both keys unchanged,
 # the operator approves the complete replacement list before either key is edited,
 # and the jsonc key is removed only after a private read-back equals the approved list
@@ -5715,26 +5584,26 @@ for phrase in (
 # dropped options.
 for name, text, phrases, ordered in (
     ('README.md', readme_update, (
-        'The `plugin` key moves as a whole list or not at all',
-        'leave the whole `plugin` key unchanged in both files',
-        "Compare each entry's package name with the three pinned packages",
+        'The `plugins` key moves as a whole list or not at all',
+        'leave the whole `plugins` key unchanged in both files',
+        "Compare each entry's package name with the two pinned packages",
         'carries the approved options onto that one entry',
         'ask the operator which to keep instead of combining them',
         'replaces the pin only when the operator explicitly chooses that divergence',
-    ), ('stop before you edit the `plugin` key in either file', 'get the operator\'s approval for the complete list', 'replace the `opencode.json` `plugin` list with it',
-        'read the written `plugin` list back privately and compare it with the approved list', 'equal entry for entry and in the same order', 'the same package names, versions, and options',
-        'Do not print the options or any option value', 'keep the `opencode.jsonc` `plugin` key',
-        'Only when the read-back equals the approved list, remove the whole `plugin` key from `opencode.jsonc`')),
+    ), ('stop before you edit the `plugins` key in either file', 'get the operator\'s approval for the complete list', 'replace the `opencode.json` `plugins` list with it',
+        'read the written `plugins` list back privately and compare it with the approved list', 'equal entry for entry and in the same order', 'the same package names, versions, and options',
+        'Do not print the options or any option value', 'keep the `opencode.jsonc` `plugins` key',
+        'Only when the read-back equals the approved list, remove the whole `plugins` key from `opencode.jsonc`')),
     ('FOR-LLM-AGENTS.md', forllm_update, (
-        'The `plugin` key moves as a whole list or not at all',
-        'leave the whole `plugin` key unchanged in both files',
-        'compare each package name with the three pinned packages',
+        'The `plugins` key moves as a whole list or not at all',
+        'leave the whole `plugins` key unchanged in both files',
+        'compare each package name with the two pinned packages',
         'carries its approved options onto that one entry',
         'stays only as a divergence the operator explicitly chose',
-    ), ('stop before editing the `plugin` key in either file', 'approval for the complete replacement list', 'replace the `opencode.json` `plugin` list',
-        'read the written `plugin` list back privately and compare it with the approved list', 'equal entry for entry and in the same order', 'the same package names, versions, and options',
-        'never options or option values', 'keep the `opencode.jsonc` `plugin` key',
-        'Only when the read-back equals the approved list, remove the whole `plugin` key from `opencode.jsonc`')),
+    ), ('stop before editing the `plugins` key in either file', 'approval for the complete replacement list', 'replace the `opencode.json` `plugins` list',
+        'read the written `plugins` list back privately and compare it with the approved list', 'equal entry for entry and in the same order', 'the same package names, versions, and options',
+        'never options or option values', 'keep the `opencode.jsonc` `plugins` key',
+        'Only when the read-back equals the approved list, remove the whole `plugins` key from `opencode.jsonc`')),
 ):
     for phrase in phrases:
         if phrase not in text:
@@ -5746,7 +5615,7 @@ for name, text, phrases, ordered in (
             errors.append(f'{name}: plugin move must get approval for the complete list, then verify a private read-back equals it, before removing the opencode.jsonc key: {marker}')
             break
         position = found
-    for partial in ('joins the existing list', 'next to the existing `plugin` entries', 'stays where it is', 'still has the three pins'):
+    for partial in ('joins the existing list', 'next to the existing `plugins` entries', 'stays where it is', 'still has the two pins'):
         if partial in text:
             errors.append(f'{name}: plugin entries must not move one at a time: {partial}')
 
@@ -5763,7 +5632,7 @@ for phrase in (
     '`opencode.json` and `opencode.jsonc` in the project the process runs in',
     'The file named by `OPENCODE_CONFIG`',
     'The inline `OPENCODE_CONFIG_CONTENT` value',
-    'read only the `plugin` entry names',
+    'read only the `plugins` entry names',
 ):
     if phrase not in readme_update:
         errors.append(f'README.md: cache diagnosis must cover every active config source safely: {phrase}')
@@ -5804,7 +5673,7 @@ if 'Apply an approved move only after the base install and every bundle you enab
 # JSONC decisions and move the Context7 key before the installer writes; reapply bundles,
 # apply approved moves, update Cursor and VS Code, restart, check the loaded plugin; only
 # then run pre-5.2 guarded recovery on the new host.
-upgrade_link = 'https://github.com/imarshallwidjaja/agent-hive/blob/v7.0.0/docs/OPERATOR-GUIDE.md#upgrade'
+upgrade_link = 'https://github.com/imarshallwidjaja/agent-hive/blob/v8.0.0/docs/OPERATOR-GUIDE.md#upgrade'
 ordered = {
     'README.md': (readme_update, './scripts/install-profile.sh --apply', (
         'finish or abandon live Hive workers on every host that uses this config, whichever `oc-arkive` release it runs',
@@ -5842,7 +5711,7 @@ ordered = {
         'Apply the `opencode.jsonc` moves the operator approved',
         'Only then remove the moved key from `opencode.jsonc`',
         './scripts/cursor-assets.sh install',
-        'install the `v7.0.0` `.vsix`',
+        'install the `v8.0.0` `.vsix`',
         'Restart every Opencode process',
         'Do not run `opencode debug config` for this check',
         'it does not qualify the host',
@@ -5888,8 +5757,8 @@ legacy_writer_gate = (
     'every VS Code instance that can write those projects or that shared file, whatever companion release it runs',
     'whatever config directory each host uses',
     'stopped through the whole update',
-    'restart only hosts that now run 7.0.0 or another release with native locking (5.2.0 or later); newly targeted work needs 5.3.0 or later',
-    'Every other pre-5.2.0 host stays stopped until it is upgraded to such a release or isolated from the shared projects and Hive config',
+    'restart only hosts that now run 8.0.0 with the matching companion',
+    'Every other pre-5.2.0 host stays stopped until it is upgraded to that release or isolated from the shared projects and Hive config',
     'Outside the pre-5.2 condition, skip this',
 )
 recovery_step = {'README.md': '7. Under the pre-5.2 condition, run the guarded recovery', 'FOR-LLM-AGENTS.md': '13. Under the pre-5.2 condition from step 2'}
@@ -5915,9 +5784,9 @@ for name, section_text in (('README.md', readme_update), ('FOR-LLM-AGENTS.md', f
 # Every OpenCode command that starts, signs in, or checks the host uses the selected
 # config directory, by prefix or by one export scoped to the update or setup shell.
 config_dir_rules = {
-    'README.md': (readme_update, ('`opencode serve`', '`opencode auth login`', '`opencode mcp auth`', '`opencode mcp list`', 'run `export OPENCODE_CONFIG_DIR=/path/to/opencode-config` once')),
-    'FOR-LLM-AGENTS.md update': (forllm_update, ('`opencode serve`', '`opencode auth login`', '`opencode mcp auth`', '`opencode mcp list`', 'run `export OPENCODE_CONFIG_DIR=/path/to/opencode-config` once')),
-    'FOR-LLM-AGENTS.md setup': (forllm_setup, ('`opencode auth login`', '`opencode mcp auth atlassian`', '`opencode mcp list`', 'run `export OPENCODE_CONFIG_DIR=/path/to/dir` once')),
+    'README.md': (readme_update, ('`opencode serve`', '`opencode auth login`', '`opencode mcp list`', 'run `export OPENCODE_CONFIG_DIR=/path/to/opencode-config` once')),
+    'FOR-LLM-AGENTS.md update': (forllm_update, ('`opencode serve`', '`opencode auth login`', '`opencode mcp list`', 'run `export OPENCODE_CONFIG_DIR=/path/to/opencode-config` once')),
+    'FOR-LLM-AGENTS.md setup': (forllm_setup, ('`opencode auth login`', '`opencode mcp list`', 'run `export OPENCODE_CONFIG_DIR=/path/to/dir` once')),
 }
 for name, (section_text, phrases) in config_dir_rules.items():
     if 'every `opencode` command that starts, signs in, or checks the host' not in section_text and 'each `opencode` command that starts, signs in, or checks the host' not in section_text:
@@ -5936,7 +5805,7 @@ for marker in (
     './scripts/install-profile.sh --apply',
     './scripts/enable-optional.sh atlassian',
     'apply them now, after the last bundle and before the Atlassian sign-in and the first start with the installed profile',
-    'opencode mcp auth atlassian',
+    'open `/mcps`',
     'download the pinned plugins',
 ):
     found = forllm_setup.find(marker, position + 1)
@@ -5945,22 +5814,21 @@ for marker in (
         break
     position = found
 
-# Final verification accepts approved plugin additions beside the three pins.
+# Final verification accepts approved plugin additions beside the two pins.
 for phrase in (
     'it is exactly the complete replacement list they approved',
-    'If the operator approved neither additional packages nor options for a pinned package, and chose no alternate version, it is exactly `["oc-arkive@7.0.0", "oc-multi-imagegen@2.0.0", "arkive-compact@1.3.1"]`',
+    'If the operator approved neither additional packages nor options for a pinned package, and chose no alternate version, it is exactly `["oc-arkive@8.0.0", "oc-multi-imagegen@3.0.0"]`',
 ):
     if phrase not in forllm_setup:
         errors.append(f'FOR-LLM-AGENTS.md: final plugin check is missing: {phrase}')
 
-# `opencode debug config` prints the complete resolved config with env and file
-# secrets substituted, so operator docs may name it only to forbid it.
+# Configuration sources can carry credentials. Never recommend dumping them.
 dump_docs = ['README.md', 'FOR-LLM-AGENTS.md', 'CURSOR.md', 'profiles/agents/README.md', 'profiles/optional/README.md']
 dump_docs += [p.relative_to(root).as_posix() for p in sorted((root / 'profiles/agents').glob('*.md'))]
 for name in dict.fromkeys(dump_docs):
     flat = ' '.join((root / name).read_text(encoding='utf-8').split())
     if flat.count('debug config') != flat.count('Do not run `opencode debug config`'):
-        errors.append(f'{name}: names `opencode debug config` outside a prohibition; it prints credentials')
+        errors.append(f'{name}: names `opencode debug config` outside a prohibition; it can expose credentials')
 
 # AGENTS_SKILLS_DIR redirects installer writes; hosts do not read a custom path.
 if 'The variable changes only where the installers write' not in ' '.join(section(readme_text, 'Install options').split()):
@@ -6107,7 +5975,7 @@ if errors:
     raise SystemExit('\n'.join(errors))
 PY
 then
-  pass "base docs retain v1-only compatibility; profiles retain shared policy, variant boundaries, and merge/recovery contract"
+  pass "base docs require OpenCode 2.x >= 2.5.1; profiles retain shared policy, variant boundaries, and merge/recovery contract"
 else
   fail "base compatibility, profile policy, variant boundaries, or merge/recovery contract drifted"
 fi

@@ -47,6 +47,7 @@ OPENCODE_RETIRED_SKILLS=(
   root-cause-finder
   context-mode
   background-delegation
+  complexity-audit
 )
 SHARED_SKILLS=(
   aero-design
@@ -72,13 +73,13 @@ HIVE_BUNDLED_SKILLS=(
   black-box-testing
   brainstorming
   code-design-principles
-  complexity-audit
   complexity-review
   context-engineering
   council
   dispatching-parallel-agents
   executing-plans
   grilling
+  hill-climbing
   hive-config
   how
   humanizer
@@ -107,8 +108,6 @@ AGENTS_MODE="${OPENCODE_AGENTS_MODE:-install}"
 BASE_PAYLOAD_DIR="${REPO_ROOT}/profiles/base"
 OPENCODE_SOURCE="${BASE_PAYLOAD_DIR}/opencode.json"
 AGENT_HIVE_SOURCE="${BASE_PAYLOAD_DIR}/agent_hive.json"
-TUI_SOURCE="${BASE_PAYLOAD_DIR}/tui.json"
-TUI_MERGE_SCRIPT="${SCRIPT_DIR}/merge-tui-plugin.py"
 BASE_PLUGINS=(
   shell-agents.js
 )
@@ -259,14 +258,20 @@ note_unversioned() {
   DECISION_COUNT=$((DECISION_COUNT + 1))
 }
 
-exit_if_skill_decisions() {
+exit_if_decisions() {
   if [[ "${DECISION_COUNT}" -gt 0 ]]; then
     exit 1
   fi
 }
 
-report_opencode_skill_decisions() {
+report_opencode_decisions() {
   local skill_name path personal_skills personal_entry personal_name
+
+  path="${TARGET_DIR}/tui.json"
+  if [[ -e "${path}" && ! -e "${TARGET_DIR}/cli.json" ]]; then
+    printf 'decision needed: %s left in place. Check for V1 plugins such as arkive-compact before OpenCode imports terminal settings into cli.json.\n' "${path}" >&2
+    DECISION_COUNT=$((DECISION_COUNT + 1))
+  fi
 
   for skill_name in "${SHARED_SKILLS[@]}"; do
     path="${TARGET_DIR}/skills/${skill_name}"
@@ -309,13 +314,6 @@ report_opencode_skill_decisions() {
       fi
       ;;
   esac
-}
-
-# tui.json is merged, not replaced: only the pinned arkive-compact entry is managed.
-# The plan step refuses an unsafe target before the install writes anything.
-plan_tui_plugin() {
-  check_command python3
-  python3 "${TUI_MERGE_SCRIPT}" plan "${TUI_SOURCE}" "${TARGET_DIR}"
 }
 
 # Checks the packaged snippet set and the target snippet paths without writing.
@@ -503,17 +501,23 @@ if [[ "${MODE}" == preview ]]; then
   printf 'Would install Opencode profile into %s\n' "${TARGET_DIR}"
   printf 'Would install shared skills into %s\n' "${AGENTS_SKILLS_DIR}"
   printf 'AGENTS profile: %s; mode: %s\n' "${AGENTS_PROFILE}" "${AGENTS_MODE}"
-  tui_status=0
-  plan_tui_plugin || tui_status=$?
   snippet_status=0
   plan_snippets || snippet_status=$?
   printf 'Run with --apply to install.\n'
-  report_opencode_skill_decisions
-  if [[ "${tui_status}" -ne 0 || "${snippet_status}" -ne 0 ]]; then
+  report_opencode_decisions
+  if [[ "${snippet_status}" -ne 0 ]]; then
     exit 1
   fi
-  exit_if_skill_decisions
+  exit_if_decisions
   exit 0
+fi
+
+check_command opencode
+version="$(opencode --version 2>&1)" || version="(failed)"
+if [[ ! "${version}" =~ ^opencode\ v2\.([0-9]+)\.([0-9]+)$ ]] ||
+   (( 10#${BASH_REMATCH[1]} < 5 || (10#${BASH_REMATCH[1]} == 5 && 10#${BASH_REMATCH[2]} < 1) )); then
+  printf 'OpenCode 2.x >= 2.5.1 required; found %s. On OpenCode V1, keep your existing profile and pin oc-arkive@7.0.0.\n' "${version}" >&2
+  exit 1
 fi
 
 if [[ ! -f "${AGENTS_SOURCE}" ]]; then
@@ -822,7 +826,6 @@ preflight_source_readable() {
   fi
 }
 preflight_source_readable
-plan_tui_plugin >/dev/null || exit 1
 plan_snippets >/dev/null || exit 1
 
 BACKUP_DIR=""
@@ -886,7 +889,6 @@ mkdir -p "${TARGET_DIR}"
 
 backup_path "${TARGET_DIR}/opencode.json"
 backup_path "${TARGET_DIR}/agent_hive.json"
-backup_path "${TARGET_DIR}/tui.json"
 backup_path "${TARGET_DIR}/snippet"
 for plugin_name in "${BASE_PLUGINS[@]}"; do
   backup_path "${TARGET_DIR}/plugins/${plugin_name}"
@@ -902,7 +904,6 @@ mkdir -p "${TARGET_DIR}/skills" "${TARGET_DIR}/agents" "${AGENTS_SKILLS_DIR}"
 
 install -m 0644 "${OPENCODE_SOURCE}" "${TARGET_DIR}/opencode.json"
 install -m 0644 "${AGENT_HIVE_SOURCE}" "${TARGET_DIR}/agent_hive.json"
-python3 "${TUI_MERGE_SCRIPT}" apply "${TUI_SOURCE}" "${TARGET_DIR}" || exit 1
 mkdir -p "${TARGET_DIR}/plugins"
 for plugin_name in "${BASE_PLUGINS[@]}"; do
   install -m 0644 "${BASE_PAYLOAD_DIR}/plugins/${plugin_name}" "${TARGET_DIR}/plugins/${plugin_name}"
@@ -963,7 +964,7 @@ case "${AGENTS_PROFILE}" in
     fi
     ;;
 esac
-report_opencode_skill_decisions
+report_opencode_decisions
 
 shopt -s nullglob
 if (( ${#LEGACY_PROMPT_COMMANDS[@]} > 0 )); then
@@ -1008,4 +1009,4 @@ fi
 if [[ -n "${BACKUP_DIR}" ]]; then
   printf 'Backed up replaced config into %s\n' "${BACKUP_DIR}"
 fi
-exit_if_skill_decisions
+exit_if_decisions

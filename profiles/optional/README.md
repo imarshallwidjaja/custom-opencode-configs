@@ -10,7 +10,7 @@ Each bundle is a partial `opencode.json` fragment. Optional bundles leave `agent
 
 The AGENTS profiles' UI and motion guidance requires `impeccable` and `animate` for matching work. These are separate skill dependencies; the MCP bundles do not install them. Report missing capabilities and obtain authorization before installing tools or skills, including MarkItDown conversion dependencies.
 
-The accompanying profile targets OpenCode v1 >= 1.18.30 and pins `oc-arkive@7.0.0`. These bundles are V1 `opencode.json` snippets: the manual OpenCode V2 setup in [docs/migrate-opencode-v2.md](../../docs/migrate-opencode-v2.md) does not include them, and `scripts/enable-optional.sh` must not be run against a V2 config. Ownership and skill inventory were checked against the Agent Hive `v7.0.0` source tag; the root [Requirements](../../README.md#requirements) say what that check covers. Before updating the plugin or profile and restarting its host process, check that `opencode --version` reports a 1.x version at 1.18.30 or later.
+The profile requires OpenCode 2.x >= 2.5.1 and pins `oc-arkive@8.0.0`. Ownership and skill inventory were checked against the Agent Hive `v8.0.0` source tag. See [Requirements](../../README.md#requirements) and [the V1 migration guide](../../docs/migrate-opencode-v2.md). Apply these V2 snippets to the installed base. They merge into `mcp.servers`; `disabled: false` enables a server. The Context7 snippets reuse the URL and type in the base.
 
 Purpose:
 
@@ -99,7 +99,7 @@ Prerequisites:
 Verification:
 
 - `npx --version`
-- after enable, confirm `mcp.chrome-devtools.command` is `["npx", "-y", "chrome-devtools-mcp@latest", "--isolated=true", "--category-extensions=true"]`
+- after enable, confirm `mcp.servers.chrome-devtools.command` is `["npx", "-y", "chrome-devtools-mcp@latest", "--isolated=true", "--category-extensions=true"]`
 
 Some notes:
 
@@ -129,7 +129,7 @@ Prerequisites:
 Verification:
 
 - `LC_ALL=C grep -q '[^[:space:]]' "${OPENCODE_CONFIG_DIR:-$HOME/.config/opencode}/secrets/keenable" && echo present`
-- after enable, confirm `mcp.keenable.headers["X-API-Key"]` is `{file:secrets/keenable}`
+- after enable, confirm `mcp.servers.keenable.headers["X-API-Key"]` is `{file:secrets/keenable}`
 
 Some notes:
 
@@ -157,7 +157,7 @@ Verification:
 
 - `railway --version`
 - `railway whoami`
-- after enable, confirm `mcp.railway.command` is `["railway", "mcp"]`
+- after enable, confirm `mcp.servers.railway.command` is `["railway", "mcp"]`
 
 Some notes:
 
@@ -186,7 +186,7 @@ Prerequisites:
 
 Verification:
 
-- after enable, run `opencode mcp auth atlassian` and complete the sign-in in the browser
+- after enabling, open `/mcps` in OpenCode, select `atlassian` and complete sign-in in the browser
 - `opencode mcp list` shows `atlassian` as connected after the next Opencode start
 
 Some notes:
@@ -230,6 +230,7 @@ Other examples:
 Some notes:
 
 - the script requires `jq`
+- it refuses `plugin`, `agent`, or keys under `mcp` other than `servers` before backup or merge. Check local overrides and use `./scripts/install-profile.sh --apply` to install the V2 base first
 - it backs up the current `opencode.json` before replacing it, into a new `.backup/<timestamp>.<suffix>/` directory per run, so two snippets applied in the same second keep separate backups. `OPENCODE_OPTIONAL_SKIP_BACKUP=1` skips the backup
 - it refuses to apply a snippet if a listed binary is missing, or if a secret file the snippet references is missing, unreadable, or blank; it checks secret files under the selected `OPENCODE_CONFIG_DIR`
 - it never creates, copies, or backs up `secrets/`; `scripts/write-secret.sh` writes key files

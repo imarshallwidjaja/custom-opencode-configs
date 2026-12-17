@@ -1,12 +1,14 @@
 {
   "mcp": {
-    "railway": {
-      "type": "local",
-      "command": [
-        "railway",
-        "mcp"
-      ],
-      "enabled": true
+    "servers": {
+      "railway": {
+        "type": "local",
+        "command": [
+          "railway",
+          "mcp"
+        ],
+        "disabled": false
+      }
     }
   }
 }
