@@ -1,6 +1,6 @@
 # custom-opencode-configs
 
-Portable OpenCode 2.5.1 profile for Agent Hive (`oc-arkive@8.0.0`).
+Portable profile for the latest OpenCode 2.x release (minimum 2.5.1) and Agent Hive (`oc-arkive@8.0.0`).
 
 This repo is for installing a ready-to-use Opencode profile. It keeps secrets, local proxy URLs, absolute home-directory paths, and machine-specific tools out of the base config.
 
@@ -33,7 +33,7 @@ Base setup requires:
 
 - `git`
 - `curl`
-- OpenCode 2.x >= 2.5.1 on `PATH`. Agent Hive qualifies **2.5.1**; later 2.x releases pass the installer gate but need their own runtime check. Ownership and skill inventory were checked against the Agent Hive `v8.0.0` source tag (commit `50017e7853fff950e57fe16aa874055b010b54f6`). See [Base plugins](#base-plugins) for the separate startup check.
+- The latest OpenCode 2.x release on `PATH`. The installer requires OpenCode 2.x >= 2.5.1. Upstream Agent Hive `v8.0.0` was qualified on 2.5.1. This repository's startup check ran on 2.6.3, and the maintainer uses 2.6.3 daily. Ownership and skill inventory were checked against the Agent Hive `v8.0.0` source tag (commit `50017e7853fff950e57fe16aa874055b010b54f6`). See [Base plugins](#base-plugins) for the separate startup check.
 - `python3` (standard library only) for snippet validation
 - OpenAI access to `openai/gpt-6.3-astra` and `openai/gpt-6.2-sol`. Only the backup Forager needs `openai/gpt-6.1-terra`.
 - For image tools, an OpenAI connection using **Codex browser (legacy)** or **Codex device code (legacy)**. The default image backend does not accept the newer **Sign in with ChatGPT** token or an API key ([backend guide](https://github.com/imarshallwidjaja/oc-multi-imagegen/blob/v3.0.0/docs/backends.md#codex)).
@@ -57,7 +57,7 @@ Optional features require their own tools:
 
 Cursor prompt-level assets have a separate setup path. They are validated and installed by `./scripts/cursor-assets.sh` from the repository root, not by the Opencode profile installer. It requires `python3`, defaults to `${HOME}/.cursor`, accepts `CURSOR_CONFIG_DIR=/path/to/cursor-config` for one custom target, and accepts semicolon-separated `CURSOR_CONFIG_DIRS="/path/one;/path/two"` for dual installs. `CURSOR_INSTALL_PERSONAL_SKILLS` accepts only unset/empty (opt-out) or exact `1` (opt-in). Opt-in installs the personal skills `ivan-writing` and `explain-for-ivan` into the agents dir and writes a `.cursor-managed` marker in each. Opt-in replaces both agents-dir copies, including unmarked ones such as an `explain-for-ivan` installed by an OpenCode personal profile, after backing each one up to `<target>/.backup/custom-opencode-configs-cursor-<timestamp>.<suffix>/agents-skills/<name>` in the Cursor target. On opt-out, a copy that still has its marker is left in place, reported as unversioned, and the installer exits 1; a copy with no marker is left untouched and is not reported, except that a directory the installer cannot read or traverse is reported as unversioned, and the installer exits 1, because its marker cannot be checked. The retired `CURSOR_INSTALL_IVAN_WRITING` fails before any write when it has any non-empty value; use `CURSOR_INSTALL_PERSONAL_SKILLS=1` instead. The sixteen shared canonical skills install once into `${AGENTS_SKILLS_DIR:-$HOME/.agents/skills}` for both Cursor and OpenCode and are not copied into Cursor `skills/` or the OpenCode config `skills/` directory. A Hive-bundled skill (`humanizer`, `modern-web-guidance`, `stop-design-slop`, `stop-slop`, `unslop`, `writing-for-agents`, `writing-for-humans`) found in the agents dir during a Cursor install is left in place and reported as a conflict with the Cursor config `skills/<name>` path where this repo installs that skill. Those seven skills are installed only into the Cursor config `skills/` directory; `stop-design-slop` is Cursor-only here because `oc-arkive` supplies it to OpenCode. Retired names `consolidate-test-suites`, `root-cause-finder`, and `writing-policy` found in Cursor `skills/` (or `writing-policy` in the agents dir) are left in place and reported as unversioned. Findings from every `CURSOR_CONFIG_DIRS` target are collected, and the installer exits 1 once at the end when any decision line was printed. A clean install exits 0. See `CURSOR.md` for details.
 
-Install the binary for your platform from the [OpenCode 2.5.1 release](https://github.com/anomalyco/opencode/releases/tag/v2.5.1). Check it with `opencode --version` before installing the profile. `--apply` checks the version before writing managed files; a preview does not start OpenCode.
+Install the latest 2.x binary for your platform from the [OpenCode releases page](https://github.com/anomalyco/opencode/releases). Check it with `opencode --version` before installing the profile. It must print a 2.x version at or above 2.5.1. `--apply` checks the version before writing managed files; a preview does not start OpenCode.
 
 ## Quick start
 
@@ -106,7 +106,7 @@ Where:
 
 ## Updating an existing install
 
-Run `opencode --version`. Follow [Requirements](#requirements) for the host version and [the migration guide](docs/migrate-opencode-v2.md) if the current install runs V1. Before upgrading an earlier V2 host, stop its writers and keep a copy of its native home. An older host may not read a database opened by 2.5.1.
+Run `opencode --version`. Follow [Requirements](#requirements) for the host version and [the migration guide](docs/migrate-opencode-v2.md) if the current install runs V1. Before upgrading an earlier V2 host, stop its writers and keep a copy of its native home. An older host may not read a database opened by a newer release.
 
 Find the active config directory before writing. Check the launcher or service environment and run `opencode debug paths` with that binary and environment. Use its `config` path. Without `OPENCODE_CONFIG_DIR`, OpenCode uses `${XDG_CONFIG_HOME:-$HOME/.config}/opencode`, while the repository scripts default to `$HOME/.config/opencode`. Hive always reads `$HOME/.config/opencode/agent_hive.json`; see [Target config directory](#target-config-directory) when the paths differ.
 
@@ -476,7 +476,7 @@ LC_ALL=C grep -q '[^[:space:]]' "${OPENCODE_CONFIG_DIR:-$HOME/.config/opencode}/
 
 OpenCode resolves `oc-arkive@8.0.0` and `oc-multi-imagegen@3.0.0` from npm. [Upstream](https://github.com/imarshallwidjaja/agent-hive/blob/v8.0.0/packages/opencode-hive/README.md#opencode-v2) qualifies only the installed Hive `dist` path. This repository uses a portable package spec per [AGENTS.md](AGENTS.md#configuration-rules). Cold resolution can take minutes (about 150 seconds observed). If startup stalls, preserve the server logs.
 
-The 2.5.1 startup check used the shared profile, a private home and a private foreground server without provider credentials. Both npm packages and `shell-agents` were active. All 15 built-in and 17 custom Hive agents matched their configured models and efforts. All 19 Hive commands registered alongside three profile prompts and four host commands. The check did not exercise model requests, image generation, shell calls, MCP authentication, the session reader or history conversion.
+The startup check ran on OpenCode 2.6.3 with the shared profile, a private home and a private foreground server without provider credentials. Both npm packages and `shell-agents` were active. OpenCode logged no configuration warnings, and every key in the base `opencode.json` survived config normalization. All 15 built-in and 17 custom Hive agents matched their configured models and efforts. All 19 Hive commands registered alongside three profile prompts and four host commands. An earlier run on 2.5.1 found the same plugins, agents and commands. The check did not exercise model requests, image generation, shell calls, MCP authentication, the session reader or history conversion.
 
 Hive keeps the [default Code Mode transport and managed-service reader](https://github.com/imarshallwidjaja/agent-hive/blob/v8.0.0/packages/opencode-hive/README.md#options). `experimental.subagent_depth: 2` lets a delegated Architect call its planning helpers. For a separate server or an environment that denies `execute`, see [Hive options](docs/migrate-opencode-v2.md#hive-options).
 

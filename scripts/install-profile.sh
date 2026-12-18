@@ -516,7 +516,7 @@ check_command opencode
 version="$(opencode --version 2>&1)" || version="(failed)"
 if [[ ! "${version}" =~ ^opencode\ v2\.([0-9]+)\.([0-9]+)$ ]] ||
    (( 10#${BASH_REMATCH[1]} < 5 || (10#${BASH_REMATCH[1]} == 5 && 10#${BASH_REMATCH[2]} < 1) )); then
-  printf 'OpenCode 2.x >= 2.5.1 required; found %s. On OpenCode V1, keep your existing profile and pin oc-arkive@7.0.0.\n' "${version}" >&2
+  printf 'OpenCode 2.x >= 2.5.1 required; found %s. Install the latest 2.x release. On OpenCode V1, keep your existing profile and pin oc-arkive@7.0.0.\n' "${version}" >&2
   exit 1
 fi
 

@@ -10,7 +10,7 @@ Each bundle is a partial `opencode.json` fragment. Optional bundles leave `agent
 
 The AGENTS profiles' UI and motion guidance requires `impeccable` and `animate` for matching work. These are separate skill dependencies; the MCP bundles do not install them. Report missing capabilities and obtain authorization before installing tools or skills, including MarkItDown conversion dependencies.
 
-The profile requires OpenCode 2.x >= 2.5.1 and pins `oc-arkive@8.0.0`. Ownership and skill inventory were checked against the Agent Hive `v8.0.0` source tag. See [Requirements](../../README.md#requirements) and [the V1 migration guide](../../docs/migrate-opencode-v2.md). Apply these V2 snippets to the installed base. They merge into `mcp.servers`; `disabled: false` enables a server. The Context7 snippets reuse the URL and type in the base.
+The profile targets the latest OpenCode 2.x release, requires OpenCode 2.x >= 2.5.1 and pins `oc-arkive@8.0.0`. Ownership and skill inventory were checked against the Agent Hive `v8.0.0` source tag. See [Requirements](../../README.md#requirements) and [the V1 migration guide](../../docs/migrate-opencode-v2.md). Apply these V2 snippets to the installed base. They merge into `mcp.servers`; `disabled: false` enables a server. The Context7 snippets reuse the URL and type in the base.
 
 Purpose:
 

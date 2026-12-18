@@ -398,7 +398,7 @@ if [ "${TEST_OPENCODE_VERSION:-}" = broken ]; then
   echo 'binary unavailable' >&2
   exit 3
 fi
-printf '%s\n' "${TEST_OPENCODE_VERSION:-opencode v2.5.1}"
+printf '%s\n' "${TEST_OPENCODE_VERSION:-opencode v2.6.3}"
 HOST
 chmod +x "${host_bin}/opencode"
 export PATH="${host_bin}:${PATH}"
@@ -427,6 +427,21 @@ for unsupported in 'opencode v2.5.0' 'opencode v2.4.10' 'opencode v3.0.0' 'unrec
     pass "host preflight: ${unsupported} refused before writes and hooks"
   else
     fail "host preflight: ${unsupported} was accepted or mutated the install"
+  fi
+done
+# The floor is a minimum: the current latest release and later minors must install.
+for supported in 'opencode v2.5.1' 'opencode v2.6.3' 'opencode v2.10.0'; do
+  supported_scope="${TMPDIR}/host-supported-${supported##* v}"
+  mkdir -p "${supported_scope}/home"
+  supported_status=0
+  TEST_OPENCODE_VERSION="${supported}" HOME="${supported_scope}/home" PATH="${host_bin}:/usr/bin:/bin" \
+    OPENCODE_CONFIG_DIR="${supported_scope}/target" AGENTS_SKILLS_DIR="${supported_scope}/shared" \
+    bash "${INSTALL_HELPER}" --apply >"${TMPDIR}/cli-output" 2>&1 || supported_status=$?
+  if [[ "${supported_status}" -eq 0 ]] && grep -Fq 'Installed Opencode profile into' "${TMPDIR}/cli-output" \
+    && [[ -f "${supported_scope}/target/opencode.json" ]]; then
+    pass "host preflight: ${supported} accepted and installed"
+  else
+    fail "host preflight: ${supported} was refused (status ${supported_status})"
   fi
 done
 for cli_case in preview help unknown positional empty duplicate-apply duplicate-help conflict reverse-conflict extra; do
@@ -5506,8 +5521,16 @@ for name, heading in (
     prereq = re.split(r'^#{1,3} ', text.split(heading + '\n', 1)[1], maxsplit=1, flags=re.MULTILINE)[0]
     if 'OpenCode 2.x >= 2.5.1' not in prereq or 'opencode --version' not in prereq:
         errors.append(f'{name}: require the OpenCode 2.x version check and 2.5.1 floor')
+    if 'latest OpenCode 2.x release' not in prereq:
+        errors.append(f'{name}: recommend the latest OpenCode 2.x release, with 2.5.1 only as the floor')
     if 'pin `oc-arkive@7.0.0`' not in text:
         errors.append(f'{name}: V1 users need the final compatible Hive pin')
+for name in ('README.md', 'FOR-LLM-AGENTS.md', 'docs/migrate-opencode-v2.md'):
+    text = (root / name).read_text(encoding='utf-8')
+    if 'https://github.com/anomalyco/opencode/releases)' not in text:
+        errors.append(f'{name}: link the OpenCode releases page for the download')
+    if 'anomalyco/opencode/releases/tag/' in text:
+        errors.append(f'{name}: do not pin the OpenCode download to one release tag')
 for name in ('README.md', 'FOR-LLM-AGENTS.md', 'profiles/agents/README.md', 'profiles/optional/README.md'):
     text = (root / name).read_text(encoding='utf-8')
     if 'Ownership and skill inventory were checked against the Agent Hive `v8.0.0` source tag' not in text:
@@ -5975,7 +5998,7 @@ if errors:
     raise SystemExit('\n'.join(errors))
 PY
 then
-  pass "base docs require OpenCode 2.x >= 2.5.1; profiles retain shared policy, variant boundaries, and merge/recovery contract"
+  pass "base docs recommend the latest OpenCode 2.x with a 2.5.1 floor and a releases-page download; profiles retain shared policy, variant boundaries, and merge/recovery contract"
 else
   fail "base compatibility, profile policy, variant boundaries, or merge/recovery contract drifted"
 fi
